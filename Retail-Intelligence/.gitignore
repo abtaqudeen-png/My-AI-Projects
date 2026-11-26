@@ -1,0 +1,104 @@
+# =========================
+# Python
+# =========================
+__pycache__/
+*.py[cod]
+*.pyo
+*.egg-info/
+build/
+dist/
+
+# =========================
+# Virtual Environment
+# =========================
+.venv/
+venv/
+env/
+
+# =========================
+# Environment Variables and Secrets
+# =========================
+.env
+.env.*
+!.env.example
+.streamlit/secrets.toml
+*.pem
+*.key
+credentials.json
+service-account*.json
+
+# =========================
+# Jupyter Notebook
+# =========================
+.ipynb_checkpoints/
+
+# =========================
+# IDE
+# =========================
+.vscode/
+.idea/
+
+# =========================
+# Operating System
+# =========================
+.DS_Store
+Thumbs.db
+
+# =========================
+# Temporary Files and Logs
+# =========================
+*.log
+*.tmp
+
+# =========================
+# Data (large files or restricted rights)
+# =========================
+data/raw/
+data/processed/
+*.csv
+*.xlsx
+*.parquet
+*.feather
+
+# Small sample for demo (must be synthetic or publishable)
+!data/sample/
+!data/sample/*.csv
+
+# =========================
+# Databases
+# =========================
+*.db
+*.sqlite
+*.sqlite3
+
+# =========================
+# Vector DB (ChromaDB)
+# =========================
+chroma_db/
+.chroma/
+
+# =========================
+# Machine Learning Artifacts
+# =========================
+*.pkl
+*.joblib
+*.h5
+*.onnx
+*.pt
+*.bin
+mlruns/
+mlartifacts/
+
+# Embedding models (large)
+/models/
+.huggingface/
+
+# =========================
+# Cache and Tools
+# =========================
+.cache/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+
