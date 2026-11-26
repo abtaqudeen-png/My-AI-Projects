@@ -1,0 +1,56 @@
+# Logs
+logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+lerna-debug.log*
+
+node_modules
+dist
+dist-ssr
+*.local
+
+# Editor directories and files
+.vscode/*
+!.vscode/extensions.json
+.idea
+.DS_Store
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?
+
+# Environment secrets
+.env
+.env.*
+!.env.example
+
+# Python environment and cache
+.venv/
+backend/.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+WF/key.txt
+WF/
+
+# Cloudflare secrets
+.dev.vars
+**/.dev.vars
+
+# Python and Cloudflare generated files
+**/.venv/
+**/__pycache__/
+**/.wrangler/
+**/python_modules/
+
+# Backend local environments and generated files
+backend/.venv/
+backend/.venv-workers/
+backend/.wrangler/
+backend/python_modules/
+backend/__pycache__/
+backend/pylock.toml

@@ -1,0 +1,106 @@
+.welcome-section {
+  background: white;
+  padding: 30px;
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 20px;
+  flex-wrap: wrap;
+}
+
+.welcome-section h1 {
+  font-size: 25px;
+  margin: 0 0 10px;
+}
+
+.welcome-section p {
+  color: var(--text-muted);
+  margin: 0;
+}
+
+.welcome-section button,
+.empty-state button {
+  background: var(--primary);
+  color: white;
+  border: 0;
+  padding: 13px 20px;
+  border-radius: 9px;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+
+.quick-actions {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 18px;
+  margin: 25px 0;
+}
+
+.quick-actions button {
+  background: white;
+  border: 1px solid var(--border);
+  padding: 22px;
+  border-radius: var(--radius);
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  color: var(--text);
+}
+
+.quick-actions button svg:first-child {
+  color: var(--primary);
+}
+
+.quick-actions button svg:last-child {
+  margin-right: auto;
+}
+
+.recent-section {
+  background: white;
+  padding: 25px;
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+}
+
+.section-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.section-heading button {
+  border: 0;
+  background: transparent;
+  color: var(--primary);
+}
+
+.empty-state {
+  text-align: center;
+  padding: 45px 15px;
+  color: var(--text-muted);
+}
+
+.empty-state h3 {
+  color: var(--text);
+}
+
+.empty-state button {
+  margin: 20px auto 0;
+}
+
+@media (max-width: 600px) {
+  .welcome-section {
+    padding: 20px;
+  }
+
+  .welcome-section h1 {
+    font-size: 20px;
+  }
+
+  .quick-actions {
+    grid-template-columns: 1fr;
+  }
+}

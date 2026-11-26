@@ -1,0 +1,16 @@
+:root {
+  font-family: "Tajawal", "Segoe UI", sans-serif;
+
+  --primary: #3157d5;
+  --primary-dark: #2444ad;
+  --background: #f5f7fb;
+  --surface: #ffffff;
+  --text: #172033;
+  --text-muted: #778197;
+  --border: #e5e9f2;
+  --success: #16a36a;
+  --danger: #dc4545;
+
+  --radius: 12px;
+  --shadow: 0 4px 18px rgba(20, 35, 70, 0.06);
+}

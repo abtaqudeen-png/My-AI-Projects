@@ -1,0 +1,147 @@
+.products-page {
+  display: grid;
+  gap: 22px;
+}
+
+.products-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 15px;
+  flex-wrap: wrap;
+}
+
+.products-heading h1 {
+  margin: 0 0 8px;
+}
+
+.products-heading p {
+  color: var(--text-muted);
+  margin: 0;
+}
+
+.products-heading > button,
+.product-form-actions button:first-child {
+  background: var(--primary);
+  color: white;
+  border: 0;
+  border-radius: 9px;
+  padding: 12px 18px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.products-list {
+  display: grid;
+  gap: 12px;
+}
+
+.product-card {
+  background: white;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 20px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 15px;
+}
+
+.product-card h3 {
+  margin: 0 0 7px;
+}
+
+.product-card p {
+  color: var(--text-muted);
+  margin: 0 0 10px;
+}
+
+.product-card strong {
+  color: var(--primary);
+}
+
+.product-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.product-actions button {
+  border: 1px solid var(--border);
+  background: white;
+  border-radius: 8px;
+  padding: 9px;
+}
+
+.product-form {
+  background: white;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 22px;
+  display: grid;
+  gap: 15px;
+}
+
+.product-form label {
+  display: grid;
+  gap: 7px;
+}
+
+.product-form input,
+.product-form textarea,
+.product-form select {
+  width: 100%;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+
+.product-form-actions {
+  display: flex;
+  gap: 10px;
+}
+
+.product-form-actions button:last-child {
+  border: 1px solid var(--border);
+  background: white;
+  border-radius: 9px;
+  padding: 12px 18px;
+}
+
+.products-empty {
+  background: white;
+  border-radius: var(--radius);
+  padding: 45px 15px;
+  text-align: center;
+  color: var(--text-muted);
+}
+
+.products-error {
+  color: var(--danger);
+}
+
+
+.product-form-actions button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-width: 150px;
+  padding: 12px 20px;
+  white-space: nowrap;
+  color: #fff;
+  background: var(--primary);
+  border: none;
+  border-radius: 8px;
+  font-weight: 600;
+}
+
+.product-form-actions button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+.product-form-actions button {
+  color: #2444ad !important;
+  background: #ffffff !important;
+  border: 1px solid #3157d5 !important;
+}
