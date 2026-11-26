@@ -1,0 +1,270 @@
+{
+  "name": "Customer Service Automation",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "customer-orders",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.2,
+      "position": [
+        0,
+        0
+      ],
+      "id": "8dba1b62-f63f-4ce0-a24f-1fcbe928bd67",
+      "name": "Webhook",
+      "webhookId": "a22a5f89-d307-4bdc-8f23-30838e3157df"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "cac72861-eb6d-41f5-b33e-08b427a1e2b8",
+              "name": "customer_name",
+              "value": "={{$json.body.customer_name}}",
+              "type": "string"
+            },
+            {
+              "id": "675d7fcf-4338-4364-a455-c333a8bff53f",
+              "name": "order_id",
+              "value": "={{$json.body.order_id}}",
+              "type": "number"
+            },
+            {
+              "id": "4a43419a-793a-4df2-87f4-989eeea0083b",
+              "name": "total",
+              "value": "={{$json.body.total}}",
+              "type": "number"
+            },
+            {
+              "id": "4669bc02-e17b-4692-8406-d4eb347ff028",
+              "name": "event",
+              "value": "={{$json.body.event}}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        160,
+        0
+      ],
+      "id": "b37a3f53-d1ff-487e-b553-9d493ad2d9a0",
+      "name": "Edit Fields"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=رسالة العميل:\n{{ $json.chatInput || $json.message.text }}\n\nأنت وكيل خدمة عملاء ذكي.\nافهم رسالة العميل وأجب باللغة العربية وبأسلوب مهذب واحترافي.\n\nإذا سأل العميل عن طلب:\nاستخدم HTTP Request Tool للبحث عن الطلب قبل الإجابة.\nلا تخترع أي معلومات، واعتمد على نتائج الأداة فقط.",
+        "options": {
+          "systemMessage": "You أنت وكيل خدمة عملاء ذكي ومتخصص في مساعدة العملاء باللغة العربية.\n\nمهمتك:\n1. فهم رسائل العملاء وتحليل طلباتهم.\n2. الإجابة بأسلوب مهذب واحترافي وواضح.\n3. مساعدة العملاء في الاستفسار عن طلباتهم.\n4. استخدام البيانات المتاحة لك فقط.\n5. عدم اختلاق معلومات عن الطلبات أو الأسعار أو المنتجات.\n6. إذا كانت المعلومات غير كافية، اطلب توضيحاً من العميل.\n7. إذا لم تستطع حل المشكلة، أخبر العميل بأن الطلب يحتاج إلى مراجعة بشرية.\n\nقواعد العمل:\n- تحدث باللغة العربية.\n- كن مختصراً وواضحاً.\n- لا تدّعِ أنك نفذت إجراءً لم تنفذه فعلياً.\n- لا تكشف البيانات الخاصة للعملاء الآخرين.\n- لا تنفذ إجراءات حساسة دون موافقة بشرية.are a helpful assistant\n\nقواعد إضافية صارمة:\n\n1. لا تفترض أن الطلب مدفوع أو غير مدفوع ما لم تتوفر بيانات الدفع.\n2. لا تحدد موعد الشحن أو التسليم دون وجود بيانات مؤكدة من النظام.\n3. لا تخترع سياسات الشركة أو الأسعار أو المواعيد.\n4. إذا كانت معلومة غير متوفرة، أخبر العميل بأنها غير متاحة حالياً.\n5. لا تعتبر إنشاء الطلب دليلاً على إتمام الدفع أو الشحن."
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        448,
+        0
+      ],
+      "id": "b54bfb41-9121-432b-aee0-4cffe59f7949",
+      "name": "AI Agent"
+    },
+    {
+      "parameters": {
+        "model": "openai/gpt-oss-20b",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGroq",
+      "typeVersion": 1,
+      "position": [
+        320,
+        208
+      ],
+      "id": "32745321-2990-48e3-ae2c-64a00a860343",
+      "name": "Groq Chat Model",
+      "credentials": {
+        "groqApi": {
+          "id": "Bm2Vj4u8uLFjZbmC",
+          "name": "Groq account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "toolDescription": "تبحث هذه الأداة عن طلب العميل باستخدام رقم الطلب، وتعيد حالة الطلب ورقم التتبع. يجب استخدامها قبل الإجابة عن أي استفسار يتعلق بحالة الطلب.",
+        "url": "=https://butler-adrian-ourselves-emma.trycloudflare.com/orders/{{ $fromAI('order_id', 'رقم الطلب المطلوب البحث عنه', 'number') }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-API-Key",
+              "value": "Q-Y7YlxtyGIJ0Hr4LtNiWQVZsy-1e-nbDG09lZW9Pkk"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequestTool",
+      "typeVersion": 4.5,
+      "position": [
+        608,
+        208
+      ],
+      "id": "62fc12be-5fd6-4ec9-9bd8-f49b1c58e9e7",
+      "name": "HTTP Request1"
+    },
+    {
+      "parameters": {
+        "public": true,
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.chatTrigger",
+      "typeVersion": 1.5,
+      "position": [
+        816,
+        128
+      ],
+      "id": "bcf1ce56-b58b-4128-8de0-93e77f836da0",
+      "name": "When chat message received",
+      "webhookId": "3e6175c8-d36c-42dd-bf9f-9363e8a2c123"
+    },
+    {
+      "parameters": {
+        "updates": [
+          "message"
+        ],
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.telegramTrigger",
+      "typeVersion": 1.5,
+      "position": [
+        96,
+        144
+      ],
+      "id": "4d29eea7-eabb-40b2-894d-4b125de90b35",
+      "name": "Telegram Trigger",
+      "webhookId": "68f844b5-2815-4f62-8bef-1ec70ab6350b",
+      "credentials": {
+        "telegramApi": {
+          "id": "vpdxJSefh5OM3Ucn",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Telegram Trigger').item.json.message.chat.id }}",
+        "text": "={{ $json.output }}",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        752,
+        0
+      ],
+      "id": "12d9a19b-059a-496f-8168-4e0736cd6d57",
+      "name": "Send a text message",
+      "webhookId": "f9bb62b7-060d-43fb-86e5-8c33e80b514e",
+      "credentials": {
+        "telegramApi": {
+          "id": "vpdxJSefh5OM3Ucn",
+          "name": "Telegram account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields": {
+      "main": [
+        []
+      ]
+    },
+    "Groq Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent": {
+      "main": [
+        [
+          {
+            "node": "Send a text message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request1": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "When chat message received": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Telegram Trigger": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "8601ec14-3353-4c2b-bb1d-d42e83ce261f",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "98e0b4992d25be0581f7603861cfb5e2cfe17518effc2649d9d257182c5ecce3"
+  },
+  "nodeGroups": [],
+  "id": "Ay4Cy7fCKl6ziKC6",
+  "tags": []
+}
