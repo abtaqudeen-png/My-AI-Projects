@@ -2,7 +2,7 @@
 
 A portfolio of practical AI, automation, and intelligent business applications, built using modern technologies and integrated AI models.
 
-**Author:** Taqi Al-Din Abdullah Mohammed Saeed  
+**Author:** Taqi Al-Deen Abdullah Mohammed Saeed  
 **Role:** AI Automation Engineer | AI Agents & Web Application Developer  
 **Location:** Dammam, Saudi Arabia  
 **Contact:** [abtaqudeen@gmail.com](mailto:abtaqudeen@gmail.com)
@@ -13,10 +13,10 @@ A portfolio of practical AI, automation, and intelligent business applications, 
 
 | Project | Description | Main Technologies |
 |---|---|---|
-| **Smart Quotations AI** | AI-powered SaaS platform that converts raw input into professional price quotations, with Arabic RTL PDF generation and multi-company support. | React, Vite, Supabase, n8n, Groq |
-| **Shefzar AI Marketing** | AI-powered marketing automation system for analyzing trends and competitors, generating marketing content and images, and managing social media publishing. | Python, FastAPI, n8n, Groq, SQLite |
-| **Smart Store Management AI** | Intelligent store management system using machine learning and generative AI for demand forecasting, inventory optimization, and decision support through RAG. | Python, Pandas, Scikit-learn, LightGBM, Streamlit, ChromaDB |
-| **AI Customer Service Agent** | AI-powered Telegram customer service agent designed to integrate with external systems through APIs and webhooks. | Telegram, APIs, Webhooks, LLMs |
+| **[Smart Quotations AI](./SmartQuotations/)** | AI-powered SaaS platform that converts raw input into professional price quotations, with Arabic RTL PDF generation and multi-company support. | React, Vite, Supabase, n8n, Groq |
+| **[MarketMind AI](./MarketMind-AI/)** | AI-powered marketing automation system for analyzing trends and competitors, generating marketing content and images, and supporting social media publishing. | Python, FastAPI, Groq, SQLite, OpenStreetMap, Cloudflare |
+| **[Intelligent Demand & Inventory Management System](./Retail-Intelligence/)** | Intelligent store management system using machine learning and generative AI for demand forecasting, inventory optimization, and decision support through RAG. | Python, Pandas, Scikit-learn, LightGBM, Streamlit, ChromaDB |
+| **[AI Customer Service Agent](./AI-Customer-Service-Agent/)** | AI-powered Telegram customer service agent designed to integrate with external systems through APIs and webhooks. | Telegram, APIs, Webhooks, LLMs |
 
 ---
 
@@ -25,11 +25,12 @@ A portfolio of practical AI, automation, and intelligent business applications, 
 ```text
 My-AI-Projects/
 ├── README.md
+├── README_AR.md
 ├── SmartQuotations/
 │   └── README.md
-├── Shefzar-AI-Marketing/
+├── MarketMind-AI/
 │   └── README.md
-├── Smart-Store-Management-AI/
+├── Retail-Intelligence/
 │   └── README.md
 └── AI-Customer-Service-Agent/
     └── README.md
@@ -52,4 +53,3 @@ My technical experience includes Python, n8n, React, Supabase, FastAPI, LLM inte
 **Email:** [abtaqudeen@gmail.com](mailto:abtaqudeen@gmail.com)
 
 **GitHub:** [abtaqudeen-png](https://github.com/abtaqudeen-png)
-
