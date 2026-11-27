@@ -1,0 +1,10 @@
+
+fastapi
+uvicorn[standard]
+python-dotenv
+groq
+requests
+pydantic[email]
+python-multipart
+streamlit
+pandas

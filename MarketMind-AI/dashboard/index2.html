@@ -1,0 +1,1888 @@
+
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Shefzar AI Marketing | لوحة التحكم</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#0b1120;--panel:#111c30;--panel2:#16243b;
+  --gold:#d5ad58;--gold2:#f0d18b;--text:#f1f5f9;
+  --muted:#9aa9bd;--border:#263750;--green:#35c991;
+  --red:#f07171;--blue:#65a9f5;--orange:#e9a94f;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:Tahoma,Arial,sans-serif;min-height:100vh}
+button,input,textarea,select{font:inherit}
+button{cursor:pointer}
+.app{display:flex;min-height:100vh}
+.sidebar{width:245px;background:#0e192b;border-left:1px solid var(--border);padding:22px 14px;flex-shrink:0}
+.brand{padding:5px 10px 22px;border-bottom:1px solid var(--border);margin-bottom:16px}
+.brand h1{color:var(--gold);font-size:25px;margin:0 0 8px}
+.brand p{color:var(--muted);font-size:11px;margin:0}
+.nav-label{color:#71829b;font-size:11px;padding:12px 10px 8px}
+.nav-links{display:flex;flex-direction:column;gap:3px}
+.nav-btn{width:100%;display:flex;align-items:center;gap:10px;border:0;color:#b8c5d7;background:transparent;padding:12px;border-radius:9px;text-align:right;transition:.2s}
+.nav-btn:hover,.nav-btn.active{background:#1d2d45;color:var(--gold2)}
+.main{flex:1;min-width:0;padding:25px}
+.topbar{display:flex;justify-content:space-between;align-items:center;gap:15px;flex-wrap:wrap;margin-bottom:20px}
+.topbar h2{margin:0;font-size:23px}
+.topbar p{margin:7px 0 0;color:var(--muted);font-size:12px}
+.connection{font-size:12px;color:var(--muted)}
+.connection.ok{color:var(--green)}.connection.bad{color:var(--red)}
+.page{display:none}.page.active{display:block}
+.stats{display:grid;grid-template-columns:repeat(5,minmax(125px,1fr));gap:13px;margin-bottom:20px}
+.stat-card,.panel,.approval-card{background:var(--panel);border:1px solid var(--border);border-radius:13px}
+.stat-card{padding:17px}
+.stat-card p{color:var(--muted);font-size:12px;margin:0 0 12px}
+.stat-card strong{font-size:26px;color:var(--gold2)}
+.panel{padding:20px;margin-bottom:18px}
+.panel h3{font-size:16px;margin:0 0 15px}
+.panel-subtitle{color:var(--muted);font-size:12px;line-height:1.8;margin:-7px 0 15px}
+.two-columns{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.list-item{padding:12px 0;border-bottom:1px solid var(--border);font-size:13px;color:#d6deea;overflow-wrap:anywhere;line-height:1.8}
+.list-item:last-child{border-bottom:0}
+.empty{color:var(--muted);text-align:center;padding:22px 10px;font-size:13px}
+.muted,.meta{color:var(--muted)}
+.meta{font-size:11px;line-height:1.8;margin:7px 0}
+.table-wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;min-width:520px;font-size:12px}
+th,td{padding:12px 9px;text-align:right;border-bottom:1px solid var(--border);vertical-align:top;line-height:1.7}
+th{color:var(--gold2);font-weight:600}td{color:#d2dce9}
+.approval-card{padding:17px;margin-bottom:13px}
+.approval-head{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.approval-head h4{margin:0;font-size:14px}
+.approval-content{color:#e1e8f2;line-height:2;font-size:14px;white-space:pre-wrap;overflow-wrap:anywhere;margin:14px 0;font-family:"Cairo",Tahoma,Arial,sans-serif}
+.content-display{font-family:"Cairo",Tahoma,Arial,sans-serif;text-align:right;direction:rtl}
+.content-display .content-title{display:block;color:var(--gold2);font-size:18px;font-weight:800;line-height:1.8;margin:0 0 9px}
+.content-display .content-body{color:#e1e8f2;font-size:14px;font-weight:500;line-height:2.15;white-space:pre-wrap;overflow-wrap:anywhere;margin:0}
+.result-box.content-display{font-size:14px;line-height:2.15;padding:18px}
+.badge{display:inline-block;border-radius:20px;padding:5px 10px;font-size:10px;background:#263750;color:#d7e2f1}
+.badge.pending{background:#49381d;color:#f4c875}
+.badge.approved{background:#123e35;color:#66e0b5}
+.badge.rejected{background:#48252d;color:#ff9292}
+.badge.revision_requested{background:#1c3550;color:#8bc5ff}
+.actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:13px}
+.btn{border:1px solid transparent;border-radius:8px;padding:9px 14px;font-size:12px;transition:.2s}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.btn-gold{background:var(--gold);color:#171b24;font-weight:bold}
+.btn-gold:hover{background:var(--gold2)}
+.btn-green{background:#174b3e;color:#8af0c8;border-color:#276c59}
+.btn-red{background:#4b252d;color:#ffaaaa;border-color:#713944}
+.btn-blue{background:#1d3b5a;color:#a4d0ff;border-color:#315a80}
+.btn-outline{background:transparent;border-color:var(--border);color:var(--muted)}
+.btn-orange{background:#49351c;color:#f5c875;border-color:#71542b}
+.admin-bar{display:flex;align-items:end;gap:9px;flex-wrap:wrap;background:var(--panel2);padding:13px;border-radius:10px;margin-bottom:18px}
+.field{flex:1;min-width:180px;margin-bottom:12px}
+.field label{display:block;font-size:12px;color:var(--muted);margin-bottom:7px}
+.field input,.field textarea,.field select{
+ width:100%;background:#0b1526;border:1px solid var(--border);
+ border-radius:8px;color:white;padding:11px;outline:none
+}
+.field select option{background:#0b1526}
+.field input:focus,.field textarea:focus,.field select:focus{border-color:var(--gold)}
+.field textarea{min-height:100px;resize:vertical;line-height:1.7}
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.form-actions{display:flex;gap:8px;flex-wrap:wrap}
+.media-review-card{display:flex;align-items:center;gap:16px;padding:14px;background:var(--panel);border:1px solid var(--border);border-radius:13px;margin-bottom:14px;min-width:0}
+.media-review-image{width:min(68%,560px);max-height:390px;object-fit:contain;display:block;border-radius:10px;background:#0b1526}
+.media-review-side{flex:1;min-width:150px;display:flex;flex-direction:column;gap:10px;align-items:stretch}
+.media-review-side .actions{display:flex;flex-direction:column;margin-top:0}
+.media-review-side .btn{width:100%}
+@media(max-width:600px){.media-review-card{align-items:stretch;flex-direction:column}.media-review-image{width:100%;max-height:330px}.media-review-side{width:100%}.media-review-side .actions{flex-direction:row}.media-review-side .btn{flex:1}}
+.notice{background:#30291c;border:1px solid #66532c;color:#f0d18b;padding:12px 14px;border-radius:9px;font-size:12px;line-height:1.8;margin-bottom:16px}
+.message{font-size:12px;margin:9px 0;min-height:18px;color:var(--muted);line-height:1.7}
+.message.error{color:var(--red)}.message.success{color:var(--green)}
+.result-box{background:#0b1526;border:1px solid var(--border);border-radius:9px;padding:14px;line-height:1.9;font-size:13px;white-space:pre-wrap;overflow-wrap:anywhere;margin-top:13px}
+
+.footer{color:#71829b;font-size:11px;text-align:center;padding:20px 0 5px}
+.small{font-size:11px}
+hr{border:0;border-top:1px solid var(--border);margin:16px 0}
+@media(max-width:1050px){.stats{grid-template-columns:repeat(3,1fr)}}
+@media(max-width:760px){
+ .app{display:block}.sidebar{width:100%;border:0;border-bottom:1px solid var(--border);padding:13px}
+ .brand{padding-bottom:12px;margin-bottom:8px}.nav-links{flex-direction:row;overflow-x:auto;gap:5px}
+ .nav-label{display:none}.nav-btn{width:auto;white-space:nowrap;padding:10px;font-size:12px}
+ .main{padding:17px 12px}.stats{grid-template-columns:repeat(2,1fr)}
+ .two-columns,.form-grid{grid-template-columns:1fr}
+}
+
+/* Trends page — scoped styles only */
+#trends-page .trends-intro{
+  display:flex;justify-content:space-between;align-items:center;gap:18px;
+  flex-wrap:wrap;padding:8px 2px 20px
+}
+#trends-page .trends-eyebrow{color:var(--gold);font-size:10px;letter-spacing:2px;font-weight:700}
+#trends-page .trends-intro h3{font-size:22px;margin:7px 0 6px}
+#trends-page .trends-intro p{color:var(--muted);font-size:12px;line-height:1.8;margin:0}
+#trends-page .trends-state,#trends-page .trends-source-label,#trends-page .trends-step{
+  display:inline-flex;align-items:center;gap:7px;border:1px solid var(--border);
+  border-radius:30px;padding:7px 11px;color:var(--muted);font-size:10px;white-space:nowrap
+}
+#trends-page .trends-state i{width:7px;height:7px;border-radius:50%;background:var(--orange);display:inline-block}
+#trends-page .trends-section-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap}
+#trends-page .trends-section-head h3{margin-bottom:11px}
+#trends-page .trends-section-head .panel-subtitle{margin-bottom:0}
+#trends-page .trends-empty-state{
+  display:flex;flex-direction:column;align-items:center;text-align:center;gap:9px;
+  border:1px dashed #34445d;border-radius:11px;padding:27px 18px;margin-top:19px;
+  background:rgba(11,21,38,.42)
+}
+#trends-page .trends-empty-icon{font-size:25px;color:var(--gold);line-height:1}
+#trends-page .trends-empty-state strong{font-size:13px;color:#e5ebf4}
+#trends-page .trends-empty-state p{max-width:520px;color:var(--muted);font-size:12px;line-height:1.9;margin:0}
+#trends-page .trends-empty-state span{font-size:10px;color:#71829b}
+#trends-page .trends-analyzer{border-color:#35445a}
+#trends-page .trends-form-grid{margin-top:17px}
+#trends-page .trends-form-footer{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+#trends-page .trends-hint{font-size:11px;color:var(--muted);margin:0;line-height:1.8}
+#trends-page .trends-next-steps{
+  display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap;
+  padding:4px 3px 10px
+}
+#trends-page .trends-next-steps strong{font-size:12px;color:#e5ebf4}
+#trends-page .trends-next-steps p{font-size:11px;color:var(--muted);margin:5px 0 0;line-height:1.8}
+#trends-page .trends-shortcuts{display:flex;gap:8px;flex-wrap:wrap}
+#trends-page .message:empty{display:none}
+@media(max-width:760px){
+  #trends-page .trends-intro h3{font-size:19px}
+  #trends-page .trends-section-head{display:block}
+  #trends-page .trends-source-label,#trends-page .trends-step{margin-top:12px}
+  #trends-page .trends-form-footer{align-items:stretch}
+  #trends-page .trends-form-footer .btn{width:100%}
+  #trends-page .trends-shortcuts{width:100%}
+  #trends-page .trends-shortcuts .btn{flex:1}
+}
+
+/* TikTok trend results */
+#trends-page .tiktok-grid{
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:13px;
+  margin-top:18px;
+}
+#trends-page .tiktok-card{
+  background:#0d192b;
+  border:1px solid var(--border);
+  border-radius:11px;
+  padding:15px;
+  min-width:0;
+}
+#trends-page .tiktok-card-head{
+  display:flex;
+  justify-content:space-between;
+  gap:10px;
+  align-items:center;
+  flex-wrap:wrap;
+}
+#trends-page .tiktok-card p{
+  color:#e0e8f3;
+  font-size:13px;
+  line-height:1.9;
+  overflow-wrap:anywhere;
+  margin:13px 0;
+}
+#trends-page .tiktok-stats{
+  display:flex;
+  gap:13px;
+  flex-wrap:wrap;
+  color:var(--muted);
+  font-size:11px;
+  border-top:1px solid var(--border);
+  padding-top:11px;
+}
+#trends-page .tiktok-card .actions{
+  margin-top:13px;
+}
+#trends-page .tiktok-card a{
+  color:var(--gold2);
+  font-size:12px;
+  text-decoration:none;
+}
+#trends-page .tiktok-card a:hover{text-decoration:underline}
+@media(max-width:760px){
+  #trends-page .tiktok-grid{grid-template-columns:1fr}
+}
+
+
+
+#publishing-page .latest-publish-image{margin-top:16px;padding:14px;background:#0b1526;border:1px solid var(--border);border-radius:10px}
+#publishing-page .latest-publish-image strong{display:block;color:var(--gold2);font-size:13px;margin-bottom:10px}
+#publishing-page .latest-publish-image img{display:block;max-width:min(100%,420px);max-height:360px;object-fit:contain;border-radius:9px;background:#07101d}
+#publishing-page .actions{align-items:center}
+
+
+/* Content page: readable Arabic marketing drafts */
+#content-page .content-display{direction:rtl;text-align:right;font-family:"Cairo",Tahoma,Arial,sans-serif;line-height:2.1;white-space:pre-wrap;overflow-wrap:anywhere}
+#content-page .content-actions{display:flex;gap:9px;flex-wrap:wrap;align-items:center}
+#content-page .content-actions .btn{min-width:150px}
+@media(max-width:760px){#content-page .content-actions .btn{flex:1}}
+
+</style>
+</head>
+<body>
+<div class="app">
+<aside class="sidebar">
+  <div class="brand">
+    <h1>شِفزار</h1>
+    <p>AI Marketing Management System</p>
+  </div>
+  <div class="nav-label">القائمة الرئيسية</div>
+  <nav class="nav-links">
+    <button class="nav-btn active" data-page="overview">▦ نظرة عامة</button>
+    <button class="nav-btn" data-page="reports">▤ التقرير التنفيذي</button>
+    <button class="nav-btn" data-page="trends">◈ الترندات</button>
+    <button class="nav-btn" data-page="competitors">◎ المنافسون</button>
+    <button class="nav-btn" data-page="content">✎ المحتوى</button>
+    <button class="nav-btn" data-page="publishing">↗ النشر</button>
+    <button class="nav-btn" data-page="media">▧ الوسائط</button>
+    <button class="nav-btn" data-page="calendar">▦ التقويم</button>
+    <button class="nav-btn" data-page="approvals">✓ الموافقات</button>
+    <button class="nav-btn" data-page="email">✉ جهات البريد</button>
+    <button class="nav-btn" data-page="logs">≡ سجل العمليات</button>
+    <button class="nav-btn" data-page="agents">✧ الوكلاء</button>
+  </nav>
+</aside>
+
+<main class="main">
+<header class="topbar">
+  <div>
+    <h2 id="page-title">نظرة عامة</h2>
+    <p>لوحة إدارة التسويق الذكي – شفزار</p>
+  </div>
+  <div id="connection-status" class="connection">● جارٍ فحص اتصال النظام...</div>
+</header>
+
+<!-- رمز المدير المشترك -->
+<div class="admin-bar">
+  <div class="field" style="margin:0">
+    <label for="admin-token">رمز المدير – مطلوب للعمليات المحمية</label>
+    <input id="admin-token" type="password" autocomplete="off" placeholder="أدخل رمز المدير">
+  </div>
+  <button class="btn btn-gold" id="activate-token">تفعيل مؤقت</button>
+  <button class="btn btn-outline" id="clear-token">مسح الرمز</button>
+  <span class="small muted" id="token-status">لم يتم تفعيل الرمز</span>
+</div>
+
+<!-- OVERVIEW -->
+<section id="overview-page" class="page active">
+  <div class="stats">
+    <div class="stat-card"><p>تشغيلات الوكلاء</p><strong id="stat-runs">—</strong></div>
+    <div class="stat-card"><p>التقارير</p><strong id="stat-reports">—</strong></div>
+    <div class="stat-card"><p>المحتوى</p><strong id="stat-content">—</strong></div>
+    <div class="stat-card"><p>طلبات الموافقة</p><strong id="stat-approvals">—</strong></div>
+    <div class="stat-card"><p>جهات البريد</p><strong id="stat-email">—</strong></div>
+  </div>
+  <div class="two-columns">
+    <div class="panel">
+      <h3>أحدث التقارير</h3>
+      <div id="overview-reports"><div class="empty">جارٍ التحميل...</div></div>
+    </div>
+    <div class="panel">
+      <h3>حالة الموافقات</h3>
+      <div id="overview-approvals"><div class="empty">جارٍ التحميل...</div></div>
+    </div>
+  </div>
+  <div class="panel">
+    <h3>آخر العمليات</h3>
+    <div class="table-wrap"><table>
+      <thead><tr><th>العملية</th><th>التفاصيل</th><th>التاريخ</th></tr></thead>
+      <tbody id="overview-logs"><tr><td colspan="3">جارٍ التحميل...</td></tr></tbody>
+    </table></div>
+    <div class="actions"><button class="btn btn-outline" onclick="refreshAll()">تحديث لوحة التحكم</button></div>
+    <p class="meta" id="overview-updated"></p>
+  </div>
+</section>
+
+
+
+
+<!-- EXECUTIVE REPORTS -->
+<section id="reports-page" class="page">
+  <div class="panel">
+    <div class="approval-head">
+      <h3>Executive Marketing Analysis</h3>
+      <button class="btn btn-outline" id="refresh-reports">
+        تحديث التقارير
+      </button>
+    </div>
+
+    <p class="panel-subtitle">
+      التقارير التنفيذية الناتجة عن تحليل مخرجات جميع الوكلاء ومصادر البيانات.
+    </p>
+
+    <div id="reports-list">
+      <div class="empty">جارٍ تحميل التقارير...</div>
+    </div>
+  </div>
+
+  <div class="panel" id="report-viewer" hidden>
+    <div class="approval-head">
+      <h3 id="report-viewer-title">التقرير التنفيذي</h3>
+      <button class="btn btn-outline" id="close-report">
+        إغلاق التقرير
+      </button>
+    </div>
+
+    <div class="meta" id="report-viewer-meta"></div>
+    <div id="report-viewer-content" class="result-box"></div>
+  </div>
+</section>
+
+<!-- TRENDS -->
+<section id="trends-page" class="page">
+  <div class="trends-intro">
+    <div>
+      <span class="trends-eyebrow">TREND INTELLIGENCE</span>
+      <h3>أحدث الترندات</h3>
+      <p>تُجلب هنا الترندات الفعلية من فيديوهات TikTok عبر Apify عند فتح الصفحة. اختر أي ترند لإرساله مباشرة إلى التحليل.</p>
+    </div>
+    <span class="trends-state"><i></i> ترندات الوكيل · السعودية</span>
+  </div>
+
+  <div class="panel trends-discovery">
+    <div class="trends-section-head">
+      <div>
+        <h3>الترندات المجمّعة</h3>
+        <p class="panel-subtitle">مصدر البيانات: نتائج TikTok الحية عبر Apify. لا تُعرض بيانات محلية أو تجريبية.</p>
+      </div>
+      <button class="btn btn-gold" id="refresh-tiktok-trends" type="button">تحديث الترندات</button>
+    </div>
+    <p class="message" id="tiktok-message" role="status" aria-live="polite"></p>
+    <div id="tiktok-results">
+      <div class="trends-empty-state">
+        <div class="trends-empty-icon">◈</div>
+        <strong>جارٍ تحميل أحدث الترندات</strong>
+        <p>سيتم الاتصال بـ Apify وجلب نتائج TikTok الفعلية.</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="panel trends-analyzer" id="trend-analyzer-panel">
+    <div class="trends-section-head">
+      <div>
+        <h3>تحليل الترند المختار</h3>
+        <p class="panel-subtitle">يتم تمرير بيانات الترند المحدد مباشرة إلى وكيل Trend.</p>
+      </div>
+      <span class="trends-step">01 · التحليل</span>
+    </div>
+    <form id="trend-form">
+      <div class="form-grid trends-form-grid">
+        <div class="field">
+          <label for="trend-name">موضوع الترند</label>
+          <input id="trend-name" name="trend_name" required placeholder="اختر ترنداً من القائمة">
+        </div>
+        <div class="field">
+          <label for="trend-platform">المصدر / المنصة</label>
+          <input id="trend-platform" name="platform" value="Google Trends" readonly>
+        </div>
+        <div class="field">
+          <label for="trend-audience">الجمهور المستهدف</label>
+          <input id="trend-audience" name="audience" value="الشباب من 15 إلى 30 سنة في شرق الرياض">
+        </div>
+      </div>
+      <div class="trends-form-footer">
+        <p class="trends-hint" id="selected-trend-hint">لم يتم اختيار ترند بعد.</p>
+        <button class="btn btn-gold" type="submit">تحليل الترند ←</button>
+      </div>
+      <p class="message" id="trend-message" role="status" aria-live="polite"></p>
+    </form>
+    <div id="trend-result" class="result-box" hidden></div>
+  </div>
+
+  <div class="trends-next-steps">
+    <div><strong>بعد التحليل</strong><p>انتقل إلى صفحات الإنتاج لإعداد المحتوى أو الوسائط.</p></div>
+    <div class="trends-shortcuts">
+      <button class="btn btn-outline" type="button" onclick="showPage('publishing')">الانتقال إلى النشر</button>
+      <button class="btn btn-outline" type="button" onclick="showPage('media')">الانتقال إلى الوسائط</button>
+    </div>
+  </div>
+</section>
+<!-- COMPETITORS -->
+<section id="competitors-page" class="page">
+  <div class="panel">
+    <h3>تحليل المنافسين</h3>
+    <p class="panel-subtitle">تعرض اللوحة آخر تحليل محفوظ في قاعدة البيانات. فتح الصفحة لا يشغّل تحليلاً جديداً ولا يغيّر البيانات.</p>
+    <div class="actions">
+      <button class="btn btn-gold" id="refresh-competitors">تحديث بيانات وتحليل المنافسين الآن</button>
+      <span class="meta" id="competitor-updated-at">آخر تحديث: لم تُحفظ بيانات بعد</span>
+    </div>
+    <p class="message" id="competitor-message"></p>
+    <div id="competitors-result"><div class="empty">جارٍ تحميل البيانات المحفوظة...</div></div>
+  </div>
+  <div class="notice">البيانات ثابتة كما حُفظت في آخر تحديث. لن تتغير إلا عند الضغط على «تحديث بيانات وتحليل المنافسين الآن» وإدخال رمز المدير.</div>
+</section>
+
+<!-- CONTENT -->
+<section id="content-page" class="page">
+  <div class="panel">
+    <h3>توليد محتوى تسويقي</h3>
+    <p class="panel-subtitle">إنشاء مسودة محتوى جديدة وإضافتها إلى قائمة المراجعة.</p>
+    <form id="content-form">
+      <div class="form-grid">
+        <div class="field"><label>نوع المحتوى</label>
+          <select name="content_type" required>
+            <option value="post">منشور</option><option value="story">قصة</option>
+            <option value="reel">ريلز</option><option value="ad">إعلان</option>
+            <option value="caption">وصف منشور</option>
+          </select>
+        </div>
+        <div class="field"><label>المنصة</label>
+          <select name="platform"><option value="Instagram">Instagram</option><option value="TikTok">TikTok</option><option value="X">X</option><option value="Snapchat">Snapchat</option><option value="عام">عام</option></select>
+        </div>
+        <div class="field"><label>هدف الحملة</label><input name="campaign_goal" required placeholder="مثال: زيادة الوعي بالعلامة"></div>
+        <div class="field"><label>الجمهور المستهدف</label><input name="audience" required placeholder="صف الجمهور المستهدف"></div>
+      </div>
+      <div class="content-actions">
+        <button class="btn btn-gold" type="submit">التوليد اليدوي</button>
+        <button class="btn btn-blue" id="auto-content-btn" type="button">توليد تلقائي</button>
+      </div>
+      <p class="message" id="content-message"></p>
+    </form>
+    <div id="content-result" class="result-box" hidden></div>
+  </div>
+  <div class="panel">
+    <div class="approval-head">
+      <h3>المحتوى المحفوظ</h3>
+      <button class="btn btn-outline" id="refresh-content">تحديث</button>
+    </div>
+    <div id="content-list"><div class="empty">جارٍ التحميل...</div></div>
+  </div>
+</section>
+
+
+<!-- PUBLISHING: latest agent output only -->
+<section id="publishing-page" class="page">
+  <div class="panel">
+    <div class="approval-head">
+      <div>
+        <h3>آخر مخرجات الوكلاء</h3>
+        <p class="panel-subtitle" style="margin:5px 0 0">يعرض هذا القسم أحدث منشور وأحدث صورة تم حفظهما في النظام فقط.</p>
+      </div>
+      <button class="btn btn-outline" id="refresh-latest-publishing" type="button">تحديث</button>
+    </div>
+    <p class="message" id="publishing-message"></p>
+    <div id="latest-publishing-content"><div class="empty">جارٍ جلب أحدث المخرجات...</div></div>
+  </div>
+  <div class="notice">النشر الخارجي متاح لإنستجرام فقط في هذه المرحلة. راجع آخر محتوى وآخر صورة ثم اضغط زر النشر لتأكيد العملية.</div>
+</section>
+
+<!-- MEDIA -->
+<section id="media-page" class="page">
+  <div class="panel">
+    <h3>توليد أفكار الوسائط</h3>
+    <p class="panel-subtitle">إنشاء وصف أو فكرة أو سيناريو للوسائط وفق نوع المحتوى والمنصة.</p>
+    <form id="media-form">
+      <div class="form-grid">
+        <div class="field"><label>فكرة المحتوى (اختياري)</label><textarea name="content_idea" placeholder="اتركه فارغاً ليختار الوكيل فكرة تلقائياً من بيانات المطعم..."></textarea></div>
+        <div class="field"><label>نوع الوسائط</label>
+          <select name="media_type"><option value="image">صورة</option><option value="video">فيديو</option><option value="reel">ريلز</option><option value="story">قصة</option></select>
+        </div>
+        <div class="field"><label>المنصة</label>
+          <select name="platform"><option value="Instagram">Instagram</option><option value="TikTok">TikTok</option><option value="X">X</option><option value="Snapchat">Snapchat</option></select>
+        </div>
+      </div>
+      <div class="form-actions">
+        <button class="btn btn-gold" type="submit">توليد الوسائط يدوياً</button>
+        <button class="btn btn-blue" id="run-image-agent" type="button">تشغيل وكيل توليد الصور</button>
+      </div>
+      <p class="message" id="media-message"></p>
+    </form>
+    <div id="media-result" class="result-box" hidden></div>
+  </div>
+
+    <div class="panel">
+     <div class="panel">
+  <div class="approval-head">
+    <h3>معرض الصور المولّدة</h3>
+    <button class="btn btn-outline" id="refresh-media-gallery">
+      تحديث المعرض
+    </button>
+  </div>
+
+  <div id="media-gallery" class="two-columns">
+    <div class="empty">جارٍ تحميل الصور...</div>
+  </div>
+</div>
+  <div class="notice">تُنشأ الصور داخل خادم Python عند تشغيل سير العمل أو من هذه الصفحة. تبقى كل صورة جديدة قيد المراجعة حتى اعتمادها؛ الاعتماد ينقلها إلى صفحة النشر والرفض يحذفها.</div>
+</section>
+
+<!-- CALENDAR -->
+<section id="calendar-page" class="page">
+  <div class="panel">
+    <h3>تقويم المحتوى</h3>
+    <p class="panel-subtitle">عرض المحتوى الذي لديه موعد مجدول، وتحديث الموعد عند الحاجة.</p>
+    <button class="btn btn-outline" id="refresh-calendar">تحديث التقويم</button>
+    <p class="message" id="calendar-message"></p>
+    <div id="calendar-list"><div class="empty">جارٍ تحميل التقويم...</div></div>
+  </div>
+  <div class="panel">
+    <h3>جدولة محتوى</h3>
+    <form id="schedule-form">
+      <div class="form-grid">
+        <div class="field"><label>رقم المحتوى</label><input type="number" name="content_id" min="1" required placeholder="رقم المحتوى"></div>
+        <div class="field"><label>موعد الجدولة</label><input type="datetime-local" name="scheduled_at" required></div>
+      </div>
+      <button class="btn btn-gold" type="submit">حفظ موعد الجدولة</button>
+      <p class="message" id="schedule-message"></p>
+    </form>
+  </div>
+  <div class="notice">الجدولة تحفظ الموعد فقط. لا يتم النشر التلقائي أو الاتصال بمنصة اجتماعية من هذه الصفحة.</div>
+</section>
+
+<!-- APPROVALS -->
+<section id="approvals-page" class="page">
+  <div class="panel">
+    <h3>إدارة موافقات المدير</h3>
+    <p class="panel-subtitle">راجع المحتوى واتخذ قرار الاعتماد أو الرفض أو طلب التعديل.</p>
+    <div class="notice">
+      قرارات الموافقة والرفض وطلب التعديل تُسجل في قاعدة البيانات فقط.
+      لا تعني الموافقة تنفيذ النشر أو إرسال حملة أو تغيير الأسعار أو تنفيذ إجراء خارجي.
+      يجب أن يكون أي إجراء خارجي لاحق منفصلاً ويتطلب موافقة صريحة على الإجراء والمحتوى المحددين.
+    </div>
+    <button class="btn btn-outline" id="refresh-approvals">تحديث الطلبات</button>
+    <p class="message" id="approval-message"></p>
+    <div id="approvals-list"><div class="empty">جارٍ تحميل الموافقات...</div></div>
+  </div>
+</section>
+
+<!-- EMAIL -->
+<section id="email-page" class="page">
+  <div class="panel">
+    <h3>إضافة جهة اتصال</h3>
+    <p class="panel-subtitle">إضافة بريد إلكتروني إلى قائمة جهات الاتصال. لا يتم إرسال رسائل تسويقية من هذه الوظيفة.</p>
+    <form id="email-form">
+      <div class="form-grid">
+        <div class="field"><label>البريد الإلكتروني</label><input type="email" name="email" required placeholder="name@example.com"></div>
+        <div class="field"><label>حالة الموافقة البريدية</label>
+          <select name="consent_status"><option value="not_confirmed">غير مؤكدة</option><option value="confirmed">موافقة مؤكدة</option><option value="unsubscribed">إلغاء الاشتراك</option></select>
+        </div>
+      </div>
+      <button class="btn btn-gold" type="submit">إضافة جهة الاتصال</button>
+      <p class="message" id="email-message"></p>
+    </form>
+  </div>
+  <div class="panel">
+    <div class="approval-head">
+      <h3>قائمة جهات الاتصال</h3>
+      <button class="btn btn-outline" id="refresh-email">تحديث القائمة</button>
+    </div>
+    <div id="email-list"><div class="empty">جارٍ تحميل جهات الاتصال...</div></div>
+  </div>
+  <div class="notice">إدارة جهات الاتصال وحالة الموافقة فقط. لا توجد وظيفة لإرسال حملات بريدية في هذه اللوحة.</div>
+</section>
+
+<!-- LOGS -->
+<section id="logs-page" class="page">
+  <div class="panel">
+    <div class="approval-head">
+      <h3>سجل العمليات والتدقيق</h3>
+      <button class="btn btn-outline" id="refresh-logs">تحديث السجل</button>
+    </div>
+    <div class="table-wrap"><table>
+      <thead><tr><th>المنفذ</th><th>العملية</th><th>النوع</th><th>التفاصيل</th><th>التاريخ</th></tr></thead>
+      <tbody id="logs-table"><tr><td colspan="5">جارٍ التحميل...</td></tr></tbody>
+    </table></div>
+  </div>
+  <div class="panel">
+    <h3>سجل تشغيل الوكلاء</h3>
+    <button class="btn btn-outline" id="refresh-runs">تحديث التشغيلات</button>
+    <div class="table-wrap"><table>
+      <thead><tr><th>الوكيل</th><th>الحالة</th><th>المدخلات</th><th>المخرجات</th><th>بدأ في</th></tr></thead>
+      <tbody id="runs-table"><tr><td colspan="5">جارٍ التحميل...</td></tr></tbody>
+    </table></div>
+  </div>
+</section>
+
+<!-- AGENTS -->
+<section id="agents-page" class="page">
+  <div class="panel">
+    <h3>إدارة الوكلاء</h3>
+    <p class="panel-subtitle">عرض حالة الوكلاء والتحكم في تفعيلهم أو إيقافهم.</p>
+    <button class="btn btn-outline" id="refresh-agents">تحديث الوكلاء</button>
+    <p class="message" id="agents-message"></p>
+    <div id="agents-list"><div class="empty">جارٍ تحميل الوكلاء...</div></div>
+  </div>
+  <div class="panel">
+    <h3>آخر تشغيلات الوكلاء</h3>
+    <button class="btn btn-outline" id="agents-runs-refresh">عرض سجل التشغيل</button>
+    <div id="agents-runs"><div class="empty">اضغط لعرض سجل التشغيل.</div></div>
+  </div>
+  <div class="notice">إيقاف الوكيل يمنع تشغيله وفق آلية التحكم التي يطبقها الخادم. لا تستخدم هذا الخيار أثناء عملية مهمة قبل التأكد من أثره.</div>
+</section>
+
+<footer class="footer">Shefzar AI Marketing System · لوحة الإدارة</footer>
+</main>
+</div>
+
+<script>
+"use strict";
+
+const API = window.location.origin;
+let adminToken = "";
+
+const pageTitles = {
+  overview:"نظرة عامة",trends:"تحليل الترندات",competitors:"تحليل المنافسين",
+  content:"إدارة المحتوى",publishing:"النشر",media:"إنتاج الوسائط",calendar:"تقويم المحتوى",
+  reports:"التقرير التنفيذي",
+  approvals:"إدارة الموافقات",email:"جهات البريد",logs:"سجل العمليات",agents:"إدارة الوكلاء"
+};
+const $ = id => document.getElementById(id);
+
+function setMessage(id,text,type=""){
+  const el=$(id); if(!el)return;
+  el.textContent=text;
+  el.className="message"+(type?" "+type:"");
+}
+function clear(el){el.replaceChildren()}
+function node(tag,text,className=""){
+  const el=document.createElement(tag);
+  el.textContent=text==null?"—":String(text);
+  if(className)el.className=className;
+  return el;
+}
+function formatDate(value){
+  if(!value)return "—";
+  const d=new Date(value);
+  return Number.isNaN(d.getTime())?String(value):d.toLocaleString("ar-SA");
+}
+function statusLabel(value){
+  const labels={
+    pending:"قيد الانتظار",approved:"تم الاعتماد",rejected:"مرفوض",
+    revision_requested:"مطلوب تعديل",draft:"مسودة",ready_for_review:"جاهز للمراجعة",
+    running:"قيد التشغيل",completed:"مكتمل",failed:"فشل",
+    confirmed:"موافقة مؤكدة",not_confirmed:"غير مؤكدة",unsubscribed:"ألغى الاشتراك",
+    enabled:"مفعّل",disabled:"متوقف"
+  };
+  return labels[value]||value||"غير محدد";
+}
+function statusClass(value){
+  return ["pending","approved","rejected","revision_requested"].includes(value)?value:"";
+}
+function getArray(data,...keys){
+  for(const key of keys){
+    if(Array.isArray(data?.[key]))return data[key];
+    if(Array.isArray(data?.data?.[key]))return data.data[key];
+  }
+  if(Array.isArray(data))return data;
+  return [];
+}
+function getObject(data,key){
+  return data?.[key]??data?.data?.[key]??{};
+}
+async function request(path,options={}){
+  const headers={"Accept":"application/json",...(options.headers||{})};
+  if(options.body && !headers["Content-Type"])headers["Content-Type"]="application/json";
+  const response=await fetch(API+path,{...options,headers});
+  const result=await response.json().catch(()=>({}));
+  if(!response.ok){
+    const rawDetail=result.detail||result.message||("HTTP "+response.status);
+    const detail=typeof rawDetail==="string" ? rawDetail :
+      (rawDetail?.message || JSON.stringify(rawDetail));
+    if(response.status===401){
+      adminToken="";
+      $("token-status").textContent="الرمز غير صالح";
+      $("token-status").style.color="var(--red)";
+    }
+    throw new Error(detail);
+  }
+  return result;
+}
+function adminHeaders(){
+  if(!adminToken)throw new Error("يجب تفعيل رمز المدير أولاً.");
+  return {"X-Admin-Token":adminToken};
+}
+
+function showResult(id, data) {
+  const el = $(id);
+  el.hidden = false;
+
+  if (id === "content-result") {
+    renderContentPageOutput(el, data.content ?? data.result ?? data);
+    return;
+  }
+
+  const payload = data.result ?? data.analysis ?? data.competitors ?? data;
+
+  if (id === "trend-result") {
+    showTrendResult(el, payload);
+    return;
+  }
+
+  el.textContent = typeof payload === "string"
+    ? payload
+    : JSON.stringify(payload, null, 2);
+}
+
+/* تنسيق مخرجات صفحة المحتوى فقط دون التأثير في الموافقات أو التقويم */
+function cleanContentPageText(value) {
+  return String(value ?? "")
+    .replace(/\r/g, "")
+    .replace(/^\s*#{1,6}\s*/gm, "")
+    .replace(/^\s*[-*•]?\s*\*{0,2}\s*(?:عنوان جذاب|العنوان|عنوان المنشور|النص التسويقي|نص المنشور|المحتوى|نص المحتوى|دعوة لاتخاذ إجراء(?:\s*\(CTA\))?|CTA|الهاشتاقات المناسبة|الهاشتاقات)\s*\*{0,2}\s*[:：-]?\s*/gmi, "")
+    .replace(/\*\*(.*?)\*\*/g, "$1")
+    .replace(/\n{3,}/g, "\n\n")
+    .trim();
+}
+
+function renderContentPageOutput(container, value) {
+  if (!container) return;
+  container.replaceChildren();
+  container.classList.add("content-display");
+
+  let payload = value;
+  for (let attempt = 0; attempt < 3 && typeof payload === "string"; attempt++) {
+    const trimmed = payload.trim();
+    if (!trimmed) break;
+    try {
+      const parsed = JSON.parse(trimmed);
+      if (parsed && typeof parsed === "object") {
+        payload = parsed;
+        break;
+      }
+      if (typeof parsed === "string" && parsed !== payload) {
+        payload = parsed;
+        continue;
+      }
+      break;
+    } catch (error) {
+      break;
+    }
+  }
+
+  let title = "";
+  let body = "";
+
+  if (typeof payload === "string") {
+    body = cleanContentPageText(payload);
+  } else if (payload && typeof payload === "object" && !Array.isArray(payload)) {
+    let data = payload;
+    if (data.content && typeof data.content === "object" && !Array.isArray(data.content)) {
+      data = { ...data, ...data.content };
+    }
+
+    title = cleanContentPageText(data.title || data.headline || data.post_title || "");
+    const bodyValue = data.content_text ?? data.caption ?? data.text ?? data.body ??
+      data.post_text ?? data.copy ?? data.description ?? data.output ?? data.result ??
+      (typeof data.content === "string" ? data.content : "");
+
+    if (typeof bodyValue === "string") {
+      body = cleanContentPageText(bodyValue);
+    } else if (bodyValue && typeof bodyValue === "object") {
+      body = cleanContentPageText(
+        bodyValue.text ?? bodyValue.caption ?? bodyValue.content ?? bodyValue.output ?? ""
+      );
+    }
+
+    const cta = cleanContentPageText(data.cta || data.call_to_action || "");
+    const hashtags = Array.isArray(data.hashtags)
+      ? data.hashtags.map(tag => String(tag).trim()).filter(Boolean).join(" ")
+      : cleanContentPageText(data.hashtags || "");
+    if (cta && !body.includes(cta)) body = [body, cta].filter(Boolean).join("\n\n");
+    if (hashtags && !body.includes(hashtags)) body = [body, hashtags].filter(Boolean).join("\n\n");
+
+    if (!body && !title) {
+      const ignored = new Set(["id", "status", "platform", "content_type", "created_at", "updated_at"]);
+      const textValues = Object.entries(data)
+        .filter(([key, val]) => !ignored.has(key) && typeof val === "string" && val.trim())
+        .map(([, val]) => cleanContentPageText(val))
+        .filter(Boolean);
+      body = textValues.join("\n\n");
+    }
+  }
+
+  if (title) container.appendChild(node("strong", title, "content-title"));
+  if (body) container.appendChild(node("div", body, "content-body"));
+
+  if (!title && !body) {
+    container.textContent = "لم يتم العثور على نص محتوى قابل للعرض.";
+  }
+}
+
+/* العرض المشترك لبقية الصفحات يبقى كما هو */
+function renderContentOutput(container, value) {
+    if (!container) return;
+
+    // تحويل المحتوى إلى نص
+    let content = value;
+
+    if (content && typeof content === "object") {
+        content = content.content ?? content.text ?? content.result ?? "";
+    }
+
+    if (typeof content !== "string") {
+        content = JSON.stringify(content, null, 2);
+    }
+
+    // إزالة عناوين التقسيمات مع الإبقاء على النص
+    content = content
+        .replace(/^\s*\*{0,2}\s*(عنوان جذاب|العنوان|النص التسويقي|نص المنشور|دعوة لاتخاذ إجراء\s*\(CTA\)|دعوة لاتخاذ إجراء|CTA|الهاشتاقات المناسبة|الهاشتاقات)\s*\*{0,2}\s*[:：]?\s*/gim, "")
+        .replace(/^\s*#{1,6}\s*/gm, "")
+        .replace(/\n{3,}/g, "\n\n")
+        .trim();
+
+    // عرض المحتوى كنص واحد دون عناوين أو تقسيمات
+    container.textContent = content;
+}
+
+
+function showTrendResult(el, payload) {
+  const content = String(payload || "لا توجد نتيجة للتحليل.");
+
+  const sections = content
+    .replace(/\r/g, "")
+    .replace(/\*\*/g, "")
+    .replace(/^\s*[-*]\s+/gm, "  • ")
+    .trim();
+
+  el.textContent = sections;
+  el.style.whiteSpace = "pre-wrap";
+  el.style.overflowWrap = "anywhere";
+  el.style.lineHeight = "2";
+  el.style.fontSize = "14px";
+  el.style.padding = "20px";
+}
+
+function showPage(page){
+  document.querySelectorAll(".page").forEach(p=>p.classList.remove("active"));
+  document.querySelectorAll(".nav-btn").forEach(b=>b.classList.toggle("active",b.dataset.page===page));
+  $(page+"-page")?.classList.add("active");
+  $("page-title").textContent=pageTitles[page]||"لوحة التحكم";
+  const loaders={
+    reports:loadReports,
+    overview:refreshAll,approvals:loadApprovals,logs:loadLogs,
+    trends:loadLatestTrends,competitors:loadCompetitors,content:loadContent,publishing:loadLatestPublishing,
+    media:loadMediaGallery,calendar:loadCalendar,email:loadEmail,agents:loadAgents
+  };
+  loaders[page]?.();
+}
+document.querySelectorAll(".nav-btn").forEach(btn=>btn.addEventListener("click",()=>showPage(btn.dataset.page)));
+
+$("activate-token").addEventListener("click",()=>{
+  const value=$("admin-token").value.trim();
+  if(!value){$("token-status").textContent="أدخل الرمز أولاً";return;}
+  adminToken=value;
+  $("admin-token").value="";
+  $("token-status").textContent="تم التفعيل مؤقتاً لهذه الصفحة";
+  $("token-status").style.color="var(--green)";
+});
+$("clear-token").addEventListener("click",()=>{
+  adminToken="";
+  $("admin-token").value="";
+  $("token-status").textContent="تم مسح الرمز";
+  $("token-status").style.color="var(--muted)";
+});
+
+
+
+async function checkHealth(){
+  try{
+    await request("/health");
+    $("connection-status").textContent="● النظام متصل";
+    $("connection-status").className="connection ok";
+  }catch(e){
+    $("connection-status").textContent="● تعذر الاتصال بالخادم";
+    $("connection-status").className="connection bad";
+  }
+}
+
+/* Dashboard */
+async function loadDashboard(){
+  try{
+    const data=await request("/dashboard/summary");
+    const d=data.dashboard||data.data?.dashboard||data;
+    $("stat-runs").textContent=d.total_agent_runs??"—";
+    $("stat-reports").textContent=d.total_reports??"—";
+    $("stat-content").textContent=d.total_content??"—";
+    $("stat-approvals").textContent=d.total_approvals??"—";
+    $("stat-email").textContent=d.total_email_contacts??"—";
+
+    const breakdown=d.approval_status||{};
+    const box=$("overview-approvals");clear(box);
+    if(Object.keys(breakdown).length){
+      Object.entries(breakdown).forEach(([k,v])=>{
+        const row=node("div",statusLabel(k)+": "+v,"list-item");box.appendChild(row);
+      });
+    }else box.appendChild(node("div","لا توجد تفاصيل متاحة.","empty"));
+  }catch(e){
+    ["stat-runs","stat-reports","stat-content","stat-approvals","stat-email"].forEach(id=>$(id).textContent="—");
+    const box=$("overview-approvals");clear(box);box.appendChild(node("div","تعذر تحميل الإحصائيات: "+e.message,"empty"));
+  }
+
+  try{
+    const data=await request("/reports");
+    const reports=getArray(data,"reports");
+    const box=$("overview-reports");clear(box);
+    if(!reports.length)box.appendChild(node("div","لا توجد تقارير حالياً.","empty"));
+    
+reports.slice(0,5).forEach(r=>{
+  const item=node(
+    "div",
+    "تقرير #"+(r.id??"—")+" · "+statusLabel(r.status),
+    "list-item"
+  );
+
+  let reportData = r.report_data;
+  if(typeof reportData === "string"){
+    try {
+      reportData = JSON.parse(reportData);
+    } catch(e){}
+  }
+
+  let summary = r.title || "تقرير تسويقي";
+
+  if(typeof reportData === "string"){
+    summary = reportData;
+  } else if(reportData && typeof reportData === "object"){
+    summary =
+      reportData?.results?.executive_analysis ||
+      reportData?.executive_analysis ||
+      reportData?.title ||
+      reportData?.output ||
+      "اضغط لعرض التقرير كاملاً";
+  }
+
+  item.appendChild(node(
+    "div",
+    String(summary).slice(0,180),
+    "meta"
+  ));
+
+  item.style.cursor = "pointer";
+  item.title = "اضغط لفتح التقرير";
+
+  item.addEventListener("click",()=>{
+    showPage("reports");
+    viewReport(r);
+  });
+
+  box.appendChild(item);
+});
+
+  }catch(e){
+    const box=$("overview-reports");clear(box);box.appendChild(node("div","تعذر تحميل التقارير.","empty"));
+  }
+  await loadOverviewLogs();
+  $("overview-updated").textContent="آخر تحديث: "+new Date().toLocaleString("ar-SA");
+}
+async function loadOverviewLogs(){
+  const tbody=$("overview-logs");clear(tbody);
+  try{
+    const data=await request("/audit-logs");
+    const logs=getArray(data,"logs");
+    if(!logs.length){const tr=node("tr");const td=node("td","لا توجد عمليات مسجلة.");td.colSpan=3;tr.appendChild(td);tbody.appendChild(tr);return;}
+    logs.slice(0,5).forEach(log=>{
+      const tr=node("tr");
+      tr.append(node("td",log.action),node("td",log.details),node("td",formatDate(log.created_at)));
+      tbody.appendChild(tr);
+    });
+  }catch(e){
+    const tr=node("tr");const td=node("td","تعذر تحميل السجل.");td.colSpan=3;tr.appendChild(td);tbody.appendChild(tr);
+  }
+}
+async function refreshAll(){await checkHealth();await loadDashboard();}
+
+/* Executive Reports */
+
+async function loadReports(){
+  const box=$("reports-list");
+  clear(box);
+  box.appendChild(node("div","جارٍ تحميل التقارير...","empty"));
+
+  try{
+    const data=await request("/reports");
+    const reports=getArray(data,"reports");
+
+    clear(box);
+
+    if(!reports.length){
+      box.appendChild(node("div","لا توجد تقارير محفوظة حالياً.","empty"));
+      return;
+    }
+
+    reports.forEach(report=>{
+      const card=node("article","","approval-card");
+
+      const head=node(
+        "div",
+        "التقرير التنفيذي #"+report.id,
+        "approval-head"
+      );
+
+      head.appendChild(
+        node("span",statusLabel(report.status),"badge")
+      );
+
+      card.appendChild(head);
+
+      card.appendChild(
+        node("div","تاريخ الإنشاء: "+formatDate(report.created_at),"meta")
+      );
+
+      const btn=node("button","عرض التقرير كاملاً","btn btn-gold");
+      btn.type="button";
+      btn.addEventListener("click",()=>viewReport(report));
+
+      card.appendChild(btn);
+      box.appendChild(card);
+    });
+
+  }catch(e){
+    clear(box);
+    box.appendChild(
+      node("div","تعذر تحميل التقارير: "+e.message,"empty")
+    );
+  }
+}
+
+function viewReport(report){
+  const viewer=$("report-viewer");
+  const content=$("report-viewer-content");
+
+  $("report-viewer-title").textContent=
+    "Executive Marketing Analysis #"+report.id;
+
+  $("report-viewer-meta").textContent=
+    "الحالة: "+statusLabel(report.status)+
+    " · تاريخ الإنشاء: "+formatDate(report.created_at);
+
+  let reportData=report.report_data;
+
+  if(typeof reportData==="string"){
+    try{
+      reportData=JSON.parse(reportData);
+    }catch(e){}
+  }
+
+  let reportText="";
+
+  if(typeof reportData==="string"){
+    reportText=reportData;
+  }else if(reportData && typeof reportData==="object"){
+    reportText =
+  reportData?.results?.executive_analysis ??
+  reportData?.executive_analysis ??
+  reportData?.output ??
+  reportData?.text ??
+  reportData?.report ??
+  reportData?.analysis ??
+  JSON.stringify(reportData, null, 2);
+  }else{
+    reportText="لا توجد بيانات متاحة لهذا التقرير.";
+  }
+
+if (typeof marked !== "undefined" && typeof DOMPurify !== "undefined") {
+  content.innerHTML = DOMPurify.sanitize(
+    marked.parse(reportText)
+  );
+} else {
+  content.textContent = reportText;
+}  viewer.hidden=false;
+  viewer.scrollIntoView({behavior:"smooth",block:"start"});
+}
+
+$("refresh-reports").addEventListener("click",loadReports);
+
+$("close-report").addEventListener("click",()=>{
+  $("report-viewer").hidden=true;
+});
+
+/* Trend analysis: load collected trends without manual search */
+let selectedTrendData = null;
+
+function formatTrendMetric(value) {
+  const number = Number(value);
+  return value !== null && value !== undefined && Number.isFinite(number)
+    ? new Intl.NumberFormat("ar-SA", { notation: "compact", maximumFractionDigits: 1 }).format(number)
+    : "غير متاح";
+}
+
+function renderLatestTrends(trends) {
+  const container = $("tiktok-results");
+  container.replaceChildren();
+  if (!trends.length) {
+    container.appendChild(node("div", "لا توجد ترندات محفوظة حتى الآن. شغّل Workflow جمع الترندات أولاً.", "trends-empty-state"));
+    return;
+  }
+
+  const grid = document.createElement("div");
+  grid.className = "tiktok-grid";
+  trends.slice(0, 10).forEach(trend => {
+    const card = document.createElement("article");
+    card.className = "tiktok-card";
+    const title = trend.hashtag || trend.title || "ترند بدون عنوان";
+    const head = node("div", "", "tiktok-card-head");
+    head.appendChild(node("strong", title));
+    head.appendChild(node("span", trend.source || trend.platform || "Trend", "badge"));
+    card.appendChild(head);
+
+    if (trend.summary) card.appendChild(node("p", trend.summary));
+    else if (Array.isArray(trend.category)) card.appendChild(node("p", "التصنيف: " + trend.category.join("، ")));
+
+    const stats = node("div", "", "tiktok-stats");
+    stats.textContent = "الدولة: " + (trend.country || "السعودية") +
+      " · المنشورات: " + formatTrendMetric(trend.posts) +
+      " · المشاهدات: " + formatTrendMetric(trend.views);
+    card.appendChild(stats);
+
+    if (trend.published || trend.collected_at) {
+      card.appendChild(node("div", "تاريخ الرصد: " + (trend.published || trend.collected_at), "meta"));
+    }
+    if (trend.link && /^https?:\/\//i.test(trend.link)) {
+      const sourceLink = document.createElement("a");
+      sourceLink.href = trend.link;
+      sourceLink.target = "_blank";
+      sourceLink.rel = "noopener noreferrer";
+      sourceLink.textContent = "عرض المصدر";
+      card.appendChild(sourceLink);
+    }
+
+    const actions = node("div", "", "actions");
+    const analyze = node("button", "تحليل هذا الترند", "btn btn-gold");
+    analyze.type = "button";
+    analyze.addEventListener("click", () => {
+      selectedTrendData = trend;
+      $("trend-name").value = title;
+      $("trend-platform").value = trend.platform || trend.source || "Google Trends";
+      $("selected-trend-hint").textContent = "الترند المحدد: " + title;
+      $("trend-result").hidden = true;
+      $("trend-analyzer-panel").scrollIntoView({ behavior: "smooth", block: "start" });
+      $("trend-form").requestSubmit();
+    });
+    actions.appendChild(analyze);
+    card.appendChild(actions);
+    grid.appendChild(card);
+  });
+  container.appendChild(grid);
+}
+
+async function loadLatestTrends(refreshFromApify = false) {
+  const button = $("refresh-tiktok-trends");
+  const originalLabel = button.textContent;
+  button.disabled = true;
+  button.textContent = "جارٍ الجلب من TikTok...";
+  setMessage("tiktok-message", "جارٍ الاتصال بـ Apify وجلب بيانات TikTok الحية...");
+
+  try {
+    // Both initial page load and manual refresh call the live Apify-backed endpoint.
+    // Manual refresh can use the administrator-supplied search terms; initial load
+    // uses server-side TIKTOK_SEARCH_QUERIES (or server defaults).
+    let data;
+    if (refreshFromApify) {
+      const searchQueries = ["ترند السعودية", "ترندات الرياض", "ترندات جدة", "مطاعم السعودية"];
+      data = await request("/trends/refresh", {
+        method: "POST",
+        headers: adminHeaders(),
+        body: JSON.stringify({ search_queries: searchQueries, results_per_query: 10 })
+      });
+    } else {
+      data = await request("/trends/latest");
+    }
+
+    const trends = Array.isArray(data.trends) ? data.trends.slice(0, 10) : [];
+    renderLatestTrends(trends);
+
+    if (!data.is_live || data.source !== "Apify TikTok") {
+      throw new Error("مصدر البيانات ليس Apify؛ تم إيقاف عرض النتائج غير الحية.");
+    }
+    if (!trends.length) {
+      setMessage(
+        "tiktok-message",
+        "تم الاتصال بـ Apify واستلام " + (data.results_count || 0) +
+        " فيديو، لكن لم يعثر على هاشتاقات قابلة للتجميع في النتائج. تحقق من إعدادات Actor ونتائجه.",
+        "error"
+      );
+    } else {
+      setMessage(
+        "tiktok-message",
+        "تم جلب " + trends.length + " ترند فعلي من TikTok عبر Apify · الفيديوهات المسترجعة: " +
+        (data.results_count || 0) + " · آخر جلب: " + (data.collected_at || "الآن"),
+        "success"
+      );
+    }
+  } catch (error) {
+    renderLatestTrends([]);
+    setMessage("tiktok-message", "تعذر جلب ترندات TikTok الحية: " + error.message, "error");
+  } finally {
+    button.disabled = false;
+    button.textContent = originalLabel;
+  }
+}
+
+$("refresh-tiktok-trends").addEventListener("click", () => loadLatestTrends(true));
+
+$("trend-form").addEventListener("submit", async e => {
+  e.preventDefault();
+  setMessage("trend-message", "جارٍ إرسال الترند المحدد إلى وكيل التحليل...");
+  $("trend-result").hidden = true;
+  const formData = new FormData(e.currentTarget);
+  const body = Object.fromEntries(formData.entries());
+  if (selectedTrendData) body.trend_data = selectedTrendData;
+  try {
+    const data = await request("/analyze-trend", { method: "POST", body: JSON.stringify(body) });
+    showResult("trend-result", data);
+    setMessage("trend-message", "اكتمل تحليل الترند.", "success");
+  } catch (error) {
+    setMessage("trend-message", "فشل التحليل: " + error.message, "error");
+  }
+});
+
+/* Competitors */
+
+/* Competitors */
+async function loadCompetitors(refresh = false){
+  setMessage("competitor-message", refresh ? "جارٍ تحديث التحليل وحفظ النسخة الجديدة..." : "جارٍ تحميل آخر نسخة محفوظة...");
+  const box = $("competitors-result");
+  clear(box);
+
+  try {
+    const data = refresh
+      ? await request("/analyze-competitors/refresh", { method: "POST", headers: adminHeaders() })
+      : await request("/analyze-competitors");
+    const payload = data.results ?? data.result ?? data.analysis ?? data.competitors ?? data;
+
+    const updatedAt = data.updated_at;
+    $("competitor-updated-at").textContent = updatedAt
+      ? "آخر تحديث محفوظ: " + new Date(updatedAt.replace(" ", "T") + (updatedAt.endsWith("Z") ? "" : "Z")).toLocaleString("ar-SA")
+      : "آخر تحديث: لم تُحفظ بيانات بعد";
+    if (!Array.isArray(payload) || !payload.length) {
+      box.appendChild(node("div", refresh ? "اكتمل التحديث لكن لم تُرجع مصادر المنافسين بيانات." : "لا توجد بيانات محفوظة بعد. اضغط زر التحديث وادخل رمز المدير لإنشاء أول نسخة.","empty"));
+      setMessage("competitor-message", refresh ? "تم الحفظ دون نتائج." : "لا توجد نسخة محفوظة.", refresh ? "success" : "");
+      return;
+    }
+
+    payload.forEach(item => {
+      const card = node("div", "", "list-item");
+      const head = node("div", item.name || "منافس", "approval-head");
+      card.appendChild(head);
+
+      const analysis = item.analysis || "";
+      const sections = {};
+
+      const regex = /(?:^|\n)\s*\d+[.)]\s*([^:\n]+):\s*([\s\S]*?)(?=\n\s*\d+[.)]\s*|$)/g;
+      let match;
+
+      while ((match = regex.exec(analysis)) !== null) {
+        const key = match[1].trim();
+        const value = match[2]
+          .replace(/[*•\-]/g, " ")
+          .replace(/\s+/g, " ")
+          .trim();
+
+        sections[key] = value;
+      }
+
+      const fields = [
+        ["نوع المنافس", /نوع المنافس/],
+        ["مدى التشابه", /مدى التشابه|التشابه مع شفزار/],
+        ["نقاط القوة", /نقاط القوة/],
+        ["الفرصة التسويقية", /فرصة تسويقية/],
+        ["التوصية", /التوصية النهائية/]
+      ];
+
+      let displayed = 0;
+
+      fields.forEach(([label, pattern]) => {
+        const key = Object.keys(sections).find(k => pattern.test(k));
+        if (!key || !sections[key]) return;
+
+        const value = sections[key].slice(0, 170);
+        const line = node("div", "", "meta");
+        line.appendChild(node("strong", label + ": "));
+        line.appendChild(document.createTextNode(value));
+        card.appendChild(line);
+        displayed++;
+      });
+
+      if (!displayed) {
+        card.appendChild(node(
+          "div",
+          analysis.slice(0, 400) || "لم يصل تحليل لهذا المنافس.",
+          "meta"
+        ));
+      }
+
+      box.appendChild(card);
+    });
+
+    setMessage("competitor-message", refresh ? "تم تحديث البيانات وحفظها بنجاح." : "تم عرض آخر البيانات المحفوظة دون تغييرها.","success");
+
+  } catch(e) {
+    box.appendChild(node("div","تعذر تحميل التحليل: " + e.message,"empty"));
+    setMessage("competitor-message", refresh ? "فشل التحديث؛ بقيت النسخة السابقة محفوظة." : "فشل تحميل البيانات المحفوظة.","error");
+  }
+}
+
+$("refresh-competitors").addEventListener("click",() => loadCompetitors(true));
+
+function buildImageCaptionPanel(image){
+  const panel=node("section","","panel");
+  panel.style.marginTop="14px";
+  panel.appendChild(node("h3","النص التسويقي المرتبط بالصورة"));
+  panel.appendChild(node("p","أنشئ نصاً من تفاصيل الصورة نفسها، ثم راجعه وعدّله أو انسخه. لن يتم نشره تلقائياً.","panel-subtitle"));
+  const caption=node("textarea","");
+  caption.value=image.caption||"";
+  caption.placeholder="سيظهر هنا النص المقترح بعد تحليل الصورة...";
+  caption.setAttribute("aria-label","النص التسويقي المرتبط بالصورة");
+  caption.style.cssText="width:100%;min-height:125px;padding:12px;border:1px solid var(--line);border-radius:10px;line-height:1.9;font:inherit;direction:rtl";
+  panel.appendChild(caption);
+  const actions=node("div","","actions");
+  const generate=node("button","إنشاء نص مناسب للصورة","btn btn-gold");
+  generate.type="button";
+  generate.addEventListener("click",async()=>{
+    try{
+      generate.disabled=true;generate.textContent="جارٍ تحليل الصورة...";
+      const result=await request("/media-assets/"+encodeURIComponent(image.filename)+"/caption",{
+        method:"POST",headers:adminHeaders(),body:JSON.stringify({tone:"شهية وقريبة من الجمهور السعودي"})
+      });
+      caption.value=result.caption||"";
+      setMessage("publishing-message","تم إنشاء نص مرتبط بالصورة وحفظه للمراجعة.","success");
+    }catch(error){setMessage("publishing-message","تعذر إنشاء النص: "+error.message,"error");}
+    finally{generate.disabled=false;generate.textContent="إعادة إنشاء النص من الصورة";}
+  });
+  const save=node("button","حفظ تعديل النص","btn btn-blue");
+  save.type="button";
+  save.addEventListener("click",async()=>{
+    try{
+      save.disabled=true;save.textContent="جارٍ الحفظ...";
+      await request("/media-assets/"+encodeURIComponent(image.filename)+"/caption",{
+        method:"PUT",headers:adminHeaders(),body:JSON.stringify({caption:caption.value})
+      });
+      setMessage("publishing-message","تم حفظ النص المعدّل وربطه بهذه الصورة.","success");
+    }catch(error){setMessage("publishing-message","تعذر حفظ النص: "+error.message,"error");}
+    finally{save.disabled=false;save.textContent="حفظ تعديل النص";}
+  });
+  const copy=node("button","نسخ النص","btn btn-outline");
+  copy.type="button";
+  copy.addEventListener("click",async()=>{
+    if(!caption.value.trim()){setMessage("publishing-message","لا يوجد نص لنسخه.","error");return;}
+    try{await navigator.clipboard.writeText(caption.value);setMessage("publishing-message","تم نسخ النص.","success");}
+    catch(_){caption.focus();caption.select();setMessage("publishing-message","حدد النص وانسخه يدوياً.","error");}
+  });
+  actions.append(generate,save,copy);panel.appendChild(actions);
+  return panel;
+}
+
+async function loadLatestPublishing(){
+  const box=$("latest-publishing-content");
+  if(!box)return;
+  clear(box);box.appendChild(node("div","جارٍ تحميل أحدث مخرجات الوكلاء...","empty"));
+  setMessage("publishing-message","");
+  try{
+    const [contentData,mediaData]=await Promise.all([request("/content"),request("/media-assets")]);
+    const items=getArray(contentData,"content","items").filter(item=>!item.report_id);
+    const images=getArray(mediaData,"images","media").filter(image=>image.review_status==="approved" || !image.review_status);
+    const asTime=value=>{const parsed=Date.parse(value);return Number.isFinite(parsed)?parsed:(Number(value)||0);};
+    const latest=items.slice().sort((a,b)=>asTime(b.created_at)-asTime(a.created_at)||Number(b.id||0)-Number(a.id||0))[0];
+    const latestImage=images.slice().sort((a,b)=>asTime(b.created_at)-asTime(a.created_at))[0];
+    clear(box);
+    if(!latest&&!latestImage){box.appendChild(node("div","لا توجد ملفات مولّدة من الوكلاء حتى الآن.","empty"));return;}
+
+    let captionPanel=null;
+    if(latestImage?.filename){
+      const imageCard=node("article","","approval-card");
+      imageCard.appendChild(node("h3","أحدث صورة مولّدة","approval-head"));
+      const img=document.createElement("img");img.src=API+latestImage.url;img.alt="أحدث صورة مولّدة";img.loading="lazy";
+      img.style.cssText="max-width:min(100%,420px);max-height:360px;object-fit:contain;border-radius:10px";
+      imageCard.appendChild(img);imageCard.appendChild(node("div",latestImage.filename,"meta"));
+      box.appendChild(imageCard);
+      captionPanel=buildImageCaptionPanel(latestImage);
+      box.appendChild(captionPanel);
+    }
+
+    if(latest){
+      const card=node("article","","approval-card");
+      const head=node("div","آخر منشور · #"+(latest.id??"—"),"approval-head");
+      head.appendChild(node("span",statusLabel(latest.status),"badge "+statusClass(latest.status)));
+      card.appendChild(head);
+      const body=node("div","","approval-content content-display");
+      renderContentPageOutput(body,latest.content_text||"لا يوجد نص للمنشور.");
+      card.appendChild(body);
+      card.appendChild(node("div","النوع: "+(latest.content_type||"—")+" · تاريخ الإنشاء: "+formatDate(latest.created_at),"meta"));
+      box.appendChild(card);
+    }
+
+    const controls=node("div","","actions");
+    const publishBtn=node("button","نشر الصورة الحالية على إنستجرام","btn btn-green");
+    publishBtn.type="button";
+    publishBtn.disabled=!latestImage?.filename;
+    publishBtn.addEventListener("click",()=>publishContentToInstagram(
+      latestImage?.content_id??null,
+      latestImage?.filename,
+      captionPanel?.querySelector("textarea")?.value||latestImage?.caption||"",
+      publishBtn
+    ));
+    controls.appendChild(publishBtn);
+    box.appendChild(controls);
+  }catch(error){clear(box);box.appendChild(node("div","تعذر تحميل أحدث المخرجات: "+error.message,"empty"));}
+}
+
+async function publishContentToInstagram(contentId, filename, caption, button){
+  if(!filename){setMessage("publishing-message","لا توجد صورة محددة للنشر.","error");return;}
+  if(!caption.trim()){setMessage("publishing-message","اكتب وصف الصورة أو احفظه أولاً قبل النشر.","error");return;}
+  if(!confirm("هل تؤكد نشر الصورة والوصف الحاليين على حساب Instagram المرتبط؟"))return;
+  try{
+    button.disabled=true;button.textContent="جارٍ النشر على إنستجرام...";
+    const result=await request("/publish/instagram",{
+      method:"POST",headers:{...adminHeaders()},
+      body:JSON.stringify({content_id:contentId,filename:filename,caption:caption.trim()})
+    });
+    setMessage("publishing-message",result.message||"تم النشر بنجاح على إنستجرام.","success");
+    await loadLatestPublishing();await loadDashboard();
+  }catch(error){
+    setMessage("publishing-message","تعذر النشر: "+error.message,"error");
+    button.disabled=false;button.textContent="إعادة المحاولة بعد مراجعة الحالة";
+  }
+}
+
+$("refresh-latest-publishing")?.addEventListener("click",loadLatestPublishing);
+
+/* Content generation and listing */
+$("content-form").addEventListener("submit",async e=>{
+  e.preventDefault();setMessage("content-message","جارٍ توليد المحتوى...");
+  $("content-result").hidden=true;
+  const body=Object.fromEntries(new FormData(e.currentTarget).entries());
+  try{
+    const data=await request("/generate-content",{method:"POST",body:JSON.stringify(body)});
+    showResult("content-result",data);
+    setMessage("content-message","تم إنشاء المحتوى وحفظه في قائمة المحتوى.","success");
+    await loadContent();await loadDashboard();
+  }catch(err){setMessage("content-message","تعذر توليد المحتوى: "+err.message,"error");}
+});
+
+$("auto-content-btn").addEventListener("click", async () => {
+  const button = $("auto-content-btn");
+  const originalLabel = button.textContent;
+  button.disabled = true;
+  button.textContent = "جارٍ التوليد التلقائي...";
+  $("content-result").hidden = true;
+  setMessage("content-message", "يعمل الوكيل على اختيار فكرة وإنشاء المحتوى تلقائياً...");
+
+  try {
+    const data = await request("/generate-content-auto", { method: "POST" });
+    showResult("content-result", data);
+    setMessage("content-message", "تم إنشاء المحتوى تلقائياً وحفظه في قائمة المحتوى.", "success");
+    await loadContent();
+    await loadDashboard();
+  } catch (error) {
+    setMessage("content-message", "تعذر التوليد التلقائي: " + error.message, "error");
+  } finally {
+    button.disabled = false;
+    button.textContent = originalLabel;
+  }
+});
+
+async function loadContent(){
+  const box=$("content-list");clear(box);box.appendChild(node("div","جارٍ تحميل المحتوى...","empty"));
+  try{
+    const data=await request("/content");
+    const items=getArray(data,"content","items");
+    clear(box);
+    if(!items.length){box.appendChild(node("div","لا يوجد محتوى محفوظ حالياً.","empty"));return;}
+    items.forEach(item=>{
+      const card=node("article","","approval-card");
+      const head=node("div","محتوى #"+(item.id??"—")+" · "+(item.content_type||"غير محدد"),"approval-head");
+      head.appendChild(node("span",statusLabel(item.status),"badge "+statusClass(item.status)));
+      card.appendChild(head);
+      const contentBody = node("div", "", "approval-content");
+      renderContentPageOutput(contentBody, item.content_text || "لا يوجد نص محتوى.");
+      card.appendChild(contentBody);
+      card.appendChild(node("div","المنصة: "+(item.platform||"—")+" · تاريخ الإنشاء: "+formatDate(item.created_at),"meta"));
+      box.appendChild(card);
+    });
+  }catch(e){clear(box);box.appendChild(node("div","تعذر تحميل المحتوى: "+e.message,"empty"));}
+}
+$("refresh-content").addEventListener("click",loadContent);
+
+
+/* Media */
+async function submitMediaGeneration(forceImage = false){
+  const form=$("media-form");
+  const button=form.querySelector('button[type="submit"]');
+  const agentButton=$("run-image-agent");
+  const typeField=form.elements.media_type;
+  const ideaField=form.elements.content_idea;
+  const previousType=typeField.value;
+  if(forceImage)typeField.value="image";
+
+  button.disabled=true;
+  agentButton.disabled=true;
+  button.textContent="جارٍ إنشاء التصور والصورة...";
+  agentButton.textContent="جارٍ تشغيل الوكيل...";
+  setMessage("media-message", forceImage ? "وكيل الصور يعمل عبر Python؛ يتم حفظ الناتج للمراجعة..." : "جارٍ إنشاء الوسائط...");
+  $("media-result").hidden=true;
+  const body=Object.fromEntries(new FormData(form).entries());
+
+  try{
+    const data=await request("/generate-media",{method:"POST",body:JSON.stringify(body)});
+    if(data.image_url){
+      $("media-result").hidden=true;
+      setMessage("media-message","تم إنشاء الصورة من بيانات المطعم. استخدم زري القبول أو الرفض بجانب الصورة.","success");
+    }else{
+      showResult("media-result",data);
+      setMessage("media-message","اكتمل التصور النصي.","success");
+    }
+    await loadMediaGallery();
+  }catch(error){
+    setMessage("media-message","تعذر إنشاء الوسائط: "+error.message,"error");
+  }finally{
+    typeField.value=previousType;
+    button.disabled=false;
+    agentButton.disabled=false;
+    button.textContent="توليد الوسائط يدوياً";
+    agentButton.textContent="تشغيل وكيل توليد الصور";
+  }
+}
+
+$("media-form").addEventListener("submit",async event=>{
+  event.preventDefault();
+  await submitMediaGeneration(false);
+});
+$("run-image-agent").addEventListener("click",()=>submitMediaGeneration(true));
+
+/* Calendar */
+async function loadCalendar(){
+  const box=$("calendar-list");clear(box);box.appendChild(node("div","جارٍ تحميل التقويم...","empty"));
+  try{
+    const data=await request("/calendar");
+    const items=getArray(data,"items","calendar");
+    clear(box);
+    if(!items.length){box.appendChild(node("div","لا توجد مواعيد مجدولة.","empty"));return;}
+    items.forEach(item=>{
+      const card=node("div","","approval-card");
+      card.appendChild(node("strong","المحتوى #"+(item.id??item.content_id??"—")));
+      const calendarContent = node("div", "", "approval-content");
+      renderContentOutput(calendarContent, item.content_text || item.content_type || "محتوى");
+      card.appendChild(calendarContent);
+      card.appendChild(node("div","موعد الجدولة: "+formatDate(item.scheduled_at),"meta"));
+      const btn=node("button","تعديل الموعد","btn btn-blue");
+      btn.addEventListener("click",()=>{
+        const value=prompt("أدخل الموعد الجديد بصيغة YYYY-MM-DDTHH:MM",item.scheduled_at||"");
+        if(value!==null && value.trim())updateSchedule(item.id??item.content_id,value.trim());
+      });
+      card.appendChild(btn);box.appendChild(card);
+    });
+  }catch(e){clear(box);box.appendChild(node("div","تعذر تحميل التقويم: "+e.message,"empty"));}
+}
+async function updateSchedule(id,scheduled_at){
+  try{
+    await request("/calendar/"+encodeURIComponent(id),{
+      method:"PATCH",headers:adminHeaders(),body:JSON.stringify({scheduled_at})
+    });
+    setMessage("calendar-message","تم تحديث موعد الجدولة.","success");
+    await loadCalendar();
+  }catch(e){setMessage("calendar-message","تعذر تحديث الموعد: "+e.message,"error");}
+}
+$("schedule-form").addEventListener("submit",async e=>{
+  e.preventDefault();
+  const f=new FormData(e.currentTarget);
+  const id=f.get("content_id"),scheduled_at=f.get("scheduled_at");
+  await updateSchedule(id,scheduled_at);
+});
+$("refresh-calendar").addEventListener("click",loadCalendar);
+
+/* Approvals */
+async function loadApprovals(){
+  const box=$("approvals-list");clear(box);box.appendChild(node("div","جارٍ تحميل طلبات الموافقة...","empty"));
+  try{
+    const data=await request("/approvals");
+    const approvals=getArray(data,"approvals","items");
+    clear(box);
+    if(!approvals.length){box.appendChild(node("div","لا توجد طلبات موافقة حالياً.","empty"));return;}
+    approvals.forEach(a=>{
+      const id=a.id??a.approval_id;
+      const decision=a.decision??a.status??"pending";
+      const card=node("article","","approval-card");
+      const head=node("div","طلب موافقة #"+(id??"—"),"approval-head");
+      head.appendChild(node("span",statusLabel(decision),"badge "+statusClass(decision)));
+      card.appendChild(head);
+      card.appendChild(node("div","نوع الإجراء: "+(a.action_type||"—")+" · نوع المحتوى: "+(a.content_type||"—"),"meta"));
+      const approvalContent = node("div", "", "approval-content");
+      renderContentOutput(approvalContent, a.content_text || a.content || "لا يوجد نص محتوى مرتبط بهذا الطلب.");
+      card.appendChild(approvalContent);
+      if(a.manager_notes)card.appendChild(node("div","ملاحظات المدير: "+a.manager_notes,"meta"));
+      card.appendChild(node("div","تاريخ الإنشاء: "+formatDate(a.created_at),"meta"));
+      if(decision==="pending"){
+        const actions=node("div","","actions");
+        actions.append(
+          decisionButton("اعتماد","approved","btn btn-green",id),
+          decisionButton("رفض","rejected","btn btn-red",id),
+          decisionButton("طلب تعديل","revision_requested","btn btn-blue",id)
+        );
+        card.appendChild(actions);
+      }
+      box.appendChild(card);
+    });
+  }catch(e){clear(box);box.appendChild(node("div","تعذر تحميل الموافقات: "+e.message,"empty"));}
+}
+function decisionButton(label,decision,cls,id){
+  const b=node("button",label,cls);b.type="button";
+  b.addEventListener("click",()=>submitDecision(id,decision));return b;
+}
+async function submitDecision(id,decision){
+  if(!id){setMessage("approval-message","رقم الموافقة غير متوفر.","error");return;}
+  let notes=null;
+  if(decision==="revision_requested"){
+    notes=prompt("اكتب ملاحظات التعديل المطلوبة:");
+    if(notes===null||!notes.trim())return;
+  }
+  const labels={approved:"اعتماد المحتوى",rejected:"رفض المحتوى",revision_requested:"طلب تعديل المحتوى"};
+  if(!confirm("هل تؤكد قرار: "+labels[decision]+"؟"))return;
+  try{
+    await request("/approvals/"+encodeURIComponent(id),{
+      method:"PATCH",headers:adminHeaders(),
+      body:JSON.stringify({decision,manager_notes:notes})
+    });
+    setMessage("approval-message","تم تسجيل قرار المدير في قاعدة البيانات فقط.","success");
+    await loadApprovals();await loadLatestPublishing();await loadDashboard();
+  }catch(e){setMessage("approval-message","تعذر تسجيل القرار: "+e.message,"error");}
+}
+$("refresh-approvals").addEventListener("click",loadApprovals);
+
+/* Email contacts */
+async function loadEmail(){
+  const box=$("email-list");clear(box);box.appendChild(node("div","جارٍ تحميل جهات الاتصال...","empty"));
+  try{
+    const data=await request("/email/contacts");
+    const contacts=getArray(data,"contacts","items");
+    clear(box);
+    if(!contacts.length){box.appendChild(node("div","لا توجد جهات اتصال.","empty"));return;}
+    const wrap=node("div","","table-wrap");
+    const table=node("table");
+    const thead=node("thead"),hr=node("tr");
+    ["البريد الإلكتروني","حالة الموافقة","تاريخ الإضافة","الإجراء"].forEach(x=>hr.appendChild(node("th",x)));
+    thead.appendChild(hr);table.appendChild(thead);
+    const tbody=node("tbody");
+    contacts.forEach(c=>{
+      const tr=node("tr");
+      tr.append(node("td",c.email),node("td",statusLabel(c.consent_status)),node("td",formatDate(c.created_at)));
+      const td=node("td");
+      const select=document.createElement("select");
+      select.style.cssText="background:#0b1526;color:white;border:1px solid #263750;padding:7px;border-radius:7px";
+      [["confirmed","تأكيد الموافقة"],["not_confirmed","غير مؤكدة"],["unsubscribed","إلغاء الاشتراك"]].forEach(([v,t])=>{
+        const op=document.createElement("option");op.value=v;op.textContent=t;select.appendChild(op);
+      });
+      select.value=c.consent_status||"not_confirmed";
+      const btn=node("button","حفظ","btn btn-blue");btn.style.marginRight="5px";
+      btn.addEventListener("click",()=>updateConsent(c.id,select.value));
+      td.append(select,btn);tr.appendChild(td);tbody.appendChild(tr);
+    });
+    table.appendChild(tbody);wrap.appendChild(table);box.appendChild(wrap);
+  }catch(e){clear(box);box.appendChild(node("div","تعذر تحميل جهات الاتصال: "+e.message,"empty"));}
+}
+async function updateConsent(id,consent_status){
+  try{
+    await request("/email/contacts/"+encodeURIComponent(id)+"/consent",{
+      method:"PATCH",headers:adminHeaders(),body:JSON.stringify({consent_status})
+    });
+    setMessage("email-message","تم تحديث حالة الموافقة البريدية.","success");
+    await loadEmail();await loadDashboard();
+  }catch(e){setMessage("email-message","تعذر تحديث الحالة: "+e.message,"error");}
+}
+$("email-form").addEventListener("submit", async e => {
+  e.preventDefault();
+
+  const form = e.currentTarget;
+  setMessage("email-message", "جارٍ إضافة جهة الاتصال...");
+
+  const body = Object.fromEntries(new FormData(form).entries());
+
+  try {
+    await request("/email/contacts", {
+      method: "POST",
+      body: JSON.stringify(body)
+    });
+
+    setMessage("email-message", "تمت إضافة جهة الاتصال.", "success");
+    form.reset();
+
+    await loadEmail();
+    await loadDashboard();
+
+  } catch (err) {
+    setMessage("email-message", "تعذرت الإضافة: " + err.message, "error");
+  }
+});
+async function loadRuns(){
+  const tbody=$("runs-table");clear(tbody);
+  try{
+    const data=await request("/agent-runs");const runs=getArray(data,"runs");
+    if(!runs.length){const tr=node("tr");const td=node("td","لا توجد تشغيلات مسجلة.");td.colSpan=5;tr.appendChild(td);tbody.appendChild(tr);return;}
+    runs.forEach(r=>{
+      const tr=node("tr");
+      tr.append(node("td",r.agent_name),node("td",statusLabel(r.status)),
+        node("td",r.input_data),node("td",r.output_data),node("td",formatDate(r.started_at)));
+      tbody.appendChild(tr);
+    });
+  }catch(e){const tr=node("tr");const td=node("td","تعذر تحميل سجل تشغيل الوكلاء.");td.colSpan=5;tr.appendChild(td);tbody.appendChild(tr);}
+}
+
+async function loadLogs(){
+  const tbody=$("logs-table");
+  clear(tbody);
+
+  try{
+    const data=await request("/audit-logs");
+    const logs=getArray(data,"logs");
+
+    if(!logs.length){
+      const tr=node("tr");
+      const td=node("td","لا توجد عمليات مسجلة.");
+      td.colSpan=5;
+      tr.appendChild(td);
+      tbody.appendChild(tr);
+      return;
+    }
+
+    logs.forEach(log=>{
+      const tr=node("tr");
+      tr.append(
+        node("td",log.actor||log.performed_by||"—"),
+        node("td",log.action||"—"),
+        node("td",log.entity_type||log.target_type||"—"),
+        node("td",log.details||"—"),
+        node("td",formatDate(log.created_at))
+      );
+      tbody.appendChild(tr);
+    });
+
+  }catch(e){
+    const tr=node("tr");
+    const td=node("td","تعذر تحميل سجل العمليات: "+e.message);
+    td.colSpan=5;
+    tr.appendChild(td);
+    tbody.appendChild(tr);
+  }
+}
+
+
+async function loadMediaGallery(){
+  const box=$("media-gallery");
+  clear(box);
+  box.appendChild(node("div","جارٍ تحميل الصور...","empty"));
+  try{
+    const data=await request("/media-assets");
+    const images=getArray(data,"images");
+    clear(box);
+    if(!images.length){box.appendChild(node("div","لا توجد صور محفوظة حالياً.","empty"));return;}
+
+    images.forEach(image=>{
+      const status=image.review_status||"approved";
+      const card=node("article","","media-review-card");
+      const img=document.createElement("img");
+      img.src=API+image.url;
+      img.alt="صورة مطعم شفزار";
+      img.loading="lazy";
+      img.className="media-review-image";
+      card.appendChild(img);
+
+      const side=node("div","","media-review-side");
+      side.appendChild(node("span",status==="pending"?"بانتظار اعتماد المدير":status==="approved"?"معتمدة للنشر":"مرفوضة","badge "+(status==="pending"?"pending":status)));
+      if(status==="pending"){
+        const actions=node("div","","actions");
+        const approve=node("button","قبول الصورة","btn btn-green");
+        const reject=node("button","رفض الصورة","btn btn-red");
+        approve.type=reject.type="button";
+        approve.addEventListener("click",()=>decideGeneratedImage(image.filename,"approved",approve,reject));
+        reject.addEventListener("click",()=>decideGeneratedImage(image.filename,"rejected",approve,reject));
+        actions.append(approve,reject);side.appendChild(actions);
+      }
+      side.appendChild(node("div",image.filename,"meta"));
+      card.appendChild(side);
+      box.appendChild(card);
+    });
+  }catch(error){
+    clear(box);box.appendChild(node("div","تعذر تحميل الصور: "+error.message,"empty"));
+  }
+}
+
+async function decideGeneratedImage(filename,decision,approveButton,rejectButton){
+  const label=decision==="approved"?"اعتماد الصورة وإتاحتها في صفحة النشر؟":"رفض الصورة وحذف ملفها نهائياً؟";
+  if(!confirm(label))return;
+  try{
+    approveButton.disabled=true;rejectButton.disabled=true;
+    await request("/media-assets/"+encodeURIComponent(filename)+"/decision",{
+      method:"PATCH",headers:adminHeaders(),body:JSON.stringify({decision})
+    });
+    setMessage("media-message",decision==="approved"?"تم اعتماد الصورة وإتاحتها في صفحة النشر.":"تم رفض الصورة وحذفها.","success");
+    await loadMediaGallery();
+    await loadLatestPublishing();
+  }catch(error){
+    setMessage("media-message","تعذر تسجيل القرار: "+error.message,"error");
+    approveButton.disabled=false;rejectButton.disabled=false;
+  }
+}
+
+
+$("refresh-logs").addEventListener("click",loadLogs);
+$("refresh-media-gallery").addEventListener("click",loadMediaGallery);
+$("refresh-runs").addEventListener("click",loadRuns);
+
+/* Agents */
+async function loadAgents(){
+  const box=$("agents-list");clear(box);box.appendChild(node("div","جارٍ تحميل الوكلاء...","empty"));
+  try{
+    const data=await request("/agents");const agents=getArray(data,"agents");
+    clear(box);
+    if(!agents.length){box.appendChild(node("div","لم يرجع الخادم قائمة الوكلاء.","empty"));return;}
+    agents.forEach(agent=>{
+      const name=agent.agent_name||agent.name;
+      const enabled=agent.enabled??agent.is_enabled;
+      const card=node("div","","approval-card");
+      const head=node("div",name||"وكيل","approval-head");
+      head.appendChild(node("span",enabled?"مفعّل":"متوقف","badge "+(enabled?"approved":"rejected")));
+      card.appendChild(head);
+      if(agent.description)card.appendChild(node("p",agent.description,"meta"));
+      const btn=node("button",enabled?"إيقاف الوكيل":"تفعيل الوكيل","btn "+(enabled?"btn-red":"btn-green"));
+      btn.addEventListener("click",()=>toggleAgent(name,!enabled));
+      card.appendChild(btn);box.appendChild(card);
+    });
+  }catch(e){clear(box);box.appendChild(node("div","تعذر تحميل الوكلاء: "+e.message,"empty"));}
+}
+async function toggleAgent(name,enabled){
+  if(!name)return;
+  const action=enabled?"تفعيل":"إيقاف";
+  if(!confirm("هل تريد "+action+" الوكيل "+name+"؟"))return;
+  try{
+    await request("/agents/"+encodeURIComponent(name)+"/control",{
+      method:"PATCH",headers:adminHeaders(),body:JSON.stringify({enabled})
+    });
+    setMessage("agents-message","تم إرسال طلب "+action+" الوكيل.","success");
+    await loadAgents();
+  }catch(e){setMessage("agents-message","تعذر التحكم بالوكيل: "+e.message,"error");}
+}
+async function loadAgentRunsPanel(){
+  const box=$("agents-runs");clear(box);
+  try{
+    const data=await request("/agent-runs");const runs=getArray(data,"runs");
+    if(!runs.length){box.appendChild(node("div","لا توجد تشغيلات مسجلة.","empty"));return;}
+    runs.slice(0,10).forEach(r=>{
+      const item=node("div","وكيل: "+r.agent_name+" · الحالة: "+statusLabel(r.status),"list-item");
+      item.appendChild(node("div","بدأ: "+formatDate(r.started_at)+" · اكتمل: "+formatDate(r.completed_at),"meta"));
+      box.appendChild(item);
+    });
+  }catch(e){box.appendChild(node("div","تعذر تحميل سجل التشغيل.","empty"));}
+}
+$("refresh-agents").addEventListener("click",loadAgents);
+$("agents-runs-refresh").addEventListener("click",loadAgentRunsPanel);
+
+$("refresh-reports").addEventListener("click",loadReports);
+
+/* Initial load */
+async function initialize(){
+  await checkHealth();
+  await refreshAll();
+}
+initialize();
+
+</script>
+
+<script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/dompurify/dist/purify.min.js"></script>
+
+</body>
+</html>
