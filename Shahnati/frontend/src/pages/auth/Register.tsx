@@ -32,6 +32,7 @@ export default function Register({ onLogin }: RegisterProps) {
   const [accepted, setAccepted] = useState(false)
   const [message, setMessage] = useState('')
   const [isLoading, setIsLoading] = useState(false)
+  const [pendingConfirmationEmail, setPendingConfirmationEmail] = useState('')
 
 
 
@@ -42,15 +43,26 @@ async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
   const normalizedName = name.trim()
   const normalizedStore = store.trim()
   const normalizedEmail = email.trim().toLowerCase()
-  const normalizedPhone = phone.trim()
+  const phoneInput = phone.trim()
+    .replace(/[٠-٩]/g, d => String('٠١٢٣٤٥٦٧٨٩'.indexOf(d)))
+    .replace(/[۰-۹]/g, d => String('۰۱۲۳۴۵۶۷۸۹'.indexOf(d)))
+  const phoneDigits = /^[+0-9\s()-]+$/.test(phoneInput)
+    ? phoneInput.replace(/\D/g, '')
+    : ''
+  const normalizedPhone = phoneDigits.startsWith('05')
+    ? phoneDigits.slice(1)
+    : phoneDigits.startsWith('9665')
+      ? phoneDigits.slice(3)
+      : phoneDigits
+  setPendingConfirmationEmail('')
 
   if (!normalizedName || !normalizedStore) {
     setMessage('يرجى إدخال الاسم الكامل واسم المتجر.')
     return
   }
 
-  if (!/^[5][0-9]{8}$/.test(normalizedPhone)) {
-    setMessage('رقم الجوال غير صحيح. أدخل 9 أرقام تبدأ بالرقم 5.')
+  if (!/^5[0-9]{8}$/.test(normalizedPhone)) {
+    setMessage('رقم الجوال غير صحيح. أدخل رقماً سعودياً يبدأ بـ 05 ويتكون من 10 أرقام، أو 5XXXXXXXX.')
     return
   }
 
@@ -103,11 +115,11 @@ async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     }
 
     if (!data.session) {
-      setMessage('تم إنشاء الحساب بنجاح! أرسلنا رسالة تأكيد إلى بريدك الإلكتروني. افتح الرسالة واضغط رابط التأكيد، ثم عد إلى صفحة تسجيل الدخول.')
+      setPendingConfirmationEmail(normalizedEmail)
+      setMessage('تم استلام طلب إنشاء الحساب. إذا كان البريد جديداً، فستصلك رسالة تأكيد؛ افتحها واضغط رابط التأكيد، ثم عد إلى صفحة تسجيل الدخول.')
       return
     }
-
-    setMessage('تم إنشاء الحساب، لكن يلزم استكمال التحقق من عضوية متجرك قبل الدخول.')
+    setMessage('تم إنشاء الحساب بنجاح.')
   } catch {
     setMessage('تعذر الاتصال بخدمة التسجيل. تحقق من اتصالك بالإنترنت.')
   } finally {
@@ -115,6 +127,18 @@ async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
   }
 }
 
+
+
+async function handleResendConfirmation() {
+  if (!pendingConfirmationEmail) return
+  try {
+    setIsLoading(true)
+    const { error } = await supabase.auth.resend({ type: 'signup', email: pendingConfirmationEmail })
+    if (error) { setMessage(error.code === 'over_email_send_rate_limit' ? 'تم إرسال رسائل كثيرة مؤخراً. انتظر قليلاً ثم حاول مجدداً.' : 'تعذر إعادة إرسال رسالة التأكيد. حاول لاحقاً.'); return }
+    setMessage('إذا كان الحساب بحاجة إلى التأكيد، فستصلك رسالة تأكيد جديدة.')
+  } catch { setMessage('تعذر الاتصال بخدمة البريد الإلكتروني.') }
+  finally { setIsLoading(false) }
+}
 
   return (
     <main className="login-page" dir="rtl">
@@ -266,15 +290,13 @@ async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
                 type="checkbox"
                 checked={accepted}
                 onChange={(event) => setAccepted(event.target.checked)}
+                required
               />
               <span>أوافق على الشروط والأحكام وسياسة الخصوصية.</span>
             </label>
 
-            {message && (
-              <div className="register-message" role="status">
-                {message}
-              </div>
-            )}
+            {message && <div className="register-message" role="status">{message}</div>}
+            {pendingConfirmationEmail && <button type="button" className="forgot-password" onClick={handleResendConfirmation} disabled={isLoading}>إعادة إرسال رسالة تأكيد البريد</button>}
 
             <button
   type="submit"

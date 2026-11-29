@@ -1,5 +1,6 @@
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
+import type { User } from '@supabase/supabase-js'
 import {
   LayoutDashboard,
   Package,
@@ -23,8 +24,6 @@ import {
   CalendarDays,
   Search,
   ChevronLeft,
-
-
   Clock,
   CheckCircle2,
   AlertCircle,
@@ -33,7 +32,10 @@ import {
   Ban,
   Sparkles,
   CreditCard,
+  LogOut,
 } from 'lucide-react'
+
+import { supabase } from '../../lib/supabase'
 
 const navigation = [
   { title: 'الرئيسية', icon: LayoutDashboard, active: true },
@@ -80,6 +82,67 @@ const quickActions = [
 
 export default function Dashboard() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
+  const [isLoggingOut, setIsLoggingOut] = useState(false)
+  const [logoutError, setLogoutError] = useState('')
+  const [user, setUser] = useState<User | null>(null)
+
+  useEffect(() => {
+    let isMounted = true
+
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange((_event, session) => {
+      if (isMounted) {
+        setUser(session?.user ?? null)
+      }
+    })
+
+    async function loadUser() {
+      const { data, error } = await supabase.auth.getUser()
+
+      if (isMounted && !error) {
+        setUser(data.user)
+      }
+    }
+
+    void loadUser()
+
+    return () => {
+      isMounted = false
+      subscription.unsubscribe()
+    }
+  }, [])
+
+  const fullName =
+    typeof user?.user_metadata?.full_name === 'string'
+      ? user.user_metadata.full_name.trim()
+      : ''
+
+  const storeName =
+    typeof user?.user_metadata?.store_name === 'string'
+      ? user.user_metadata.store_name.trim()
+      : ''
+
+  const displayName = fullName || user?.email || 'مستخدم شحنتي'
+  const avatarInitial = Array.from(displayName)[0] || 'م'
+
+  async function handleLogout() {
+    if (isLoggingOut) return
+
+    setIsLoggingOut(true)
+    setLogoutError('')
+
+    try {
+      const { error } = await supabase.auth.signOut()
+
+      if (error) {
+        throw error
+      }
+    } catch {
+      setLogoutError('تعذّر تسجيل الخروج. يرجى المحاولة مرة أخرى.')
+      setIsLoggingOut(false)
+    }
+  }
 
   return (
     <div
@@ -203,7 +266,7 @@ export default function Dashboard() {
                   الرئيسية
                 </h2>
                 <p className="mt-2 text-xs text-white/45 md:text-sm">
-                  أهلاً بك في لوحة تحكم شحنتي
+                  أهلاً بك، {displayName}
                 </p>
               </div>
             </div>
@@ -226,11 +289,48 @@ export default function Dashboard() {
                 <span className="absolute left-2 top-2 h-2 w-2 rounded-full bg-[#DDBB82]" />
               </button>
 
-              <div className="flex h-10 w-10 items-center justify-center rounded-full bg-[#DDBB82] font-bold text-[#071D32]">
-                ت
+              <div className="hidden min-w-0 max-w-44 text-right sm:block">
+                <p className="truncate text-xs font-semibold text-white">
+                  {displayName}
+                </p>
+                <p className="truncate text-[10px] text-white/45">
+                  {storeName || user?.email || 'حساب شحنتي'}
+                </p>
               </div>
+
+              <div
+                title={displayName}
+                aria-label={`المستخدم: ${displayName}`}
+                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#DDBB82] font-bold text-[#071D32]"
+              >
+                {avatarInitial}
+              </div>
+
+              {/* زر تسجيل الخروج */}
+              <button
+                type="button"
+                onClick={handleLogout}
+                disabled={isLoggingOut}
+                className="flex h-10 items-center justify-center gap-2 rounded-xl border border-red-400/20 bg-red-400/10 px-3 text-xs font-semibold text-red-300 transition hover:bg-red-400/20 disabled:cursor-not-allowed disabled:opacity-50 sm:px-4"
+                aria-label="تسجيل الخروج"
+              >
+                <LogOut size={17} />
+                <span>
+                  {isLoggingOut ? 'جارٍ الخروج...' : 'تسجيل الخروج'}
+                </span>
+              </button>
             </div>
           </header>
+
+          {/* رسالة خطأ تسجيل الخروج */}
+          {logoutError && (
+            <div
+              role="alert"
+              className="mb-6 rounded-xl border border-red-400/20 bg-red-400/10 px-4 py-3 text-sm text-red-300"
+            >
+              {logoutError}
+            </div>
+          )}
 
           {/* بيانات التاجر */}
           <section className="mb-6 flex flex-col justify-between gap-4 rounded-2xl border border-[#DDBB82]/20 bg-gradient-to-l from-[#123653] to-[#0B263F] p-5 md:flex-row md:items-center md:p-7">
