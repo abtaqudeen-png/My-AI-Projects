@@ -1,0 +1,38 @@
+
+@import url('https://fonts.googleapis.com/css2?family=Alexandria:wght@300;400;500;600;700;800&display=swap');
+
+@import "tailwindcss";
+
+:root {
+  font-family: 'Alexandria', sans-serif;
+  color: #ffffff;
+  background: #071D32;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  direction: rtl;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  min-width: 320px;
+  min-height: 100vh;
+  font-family: 'Alexandria', sans-serif;
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+}
+
+:root {
+  --color-navy: #071D32;
+  --color-blue: #123653;
+  --color-gold: #DDBB82;
+  --color-white: #FFFFFF;
+}
