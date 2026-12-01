@@ -33,6 +33,9 @@ import {
   Sparkles,
   CreditCard,
   LogOut,
+  MapPin,
+  ChevronRight,
+  Trash2,
 } from 'lucide-react'
 
 import { supabase } from '../../lib/supabase'
@@ -80,11 +83,305 @@ const quickActions = [
   },
 ]
 
+
+type RecipientForm = {
+  firstName: string
+  lastName: string
+  phone: string
+  country: string
+  email: string
+  shortAddress: string
+  address: string
+  city: string
+  district: string
+  street: string
+  building: string
+  postalCode: string
+}
+
+type ProductRow = {
+  id: number
+  name: string
+  customsCode: string
+  sku: string
+  weight: string
+  quantity: string
+  price: string
+}
+
+type ParcelRow = {
+  id: number
+  packageType: string
+  parcelType: string
+  length: string
+  width: string
+  height: string
+  weight: string
+}
+
+const fieldClass =
+  'w-full rounded-xl border border-white/15 bg-[#0A2238] px-3 py-3 text-sm text-white outline-none transition placeholder:text-white/30 focus:border-[#DDBB82] focus:ring-1 focus:ring-[#DDBB82]/30'
+
+const labelClass = 'mb-2 block text-xs font-semibold text-white/75'
+
+const initialRecipient: RecipientForm = {
+  firstName: '',
+  lastName: '',
+  phone: '',
+  country: 'المملكة العربية السعودية',
+  email: '',
+  shortAddress: '',
+  address: '',
+  city: '',
+  district: '',
+  street: '',
+  building: '',
+  postalCode: '',
+}
+
 export default function Dashboard() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
   const [isLoggingOut, setIsLoggingOut] = useState(false)
-  const [logoutError, setLogoutError] = useState('')
+  const [isSavingOrder, setIsSavingOrder] = useState(false)
   const [user, setUser] = useState<User | null>(null)
+
+  const [shipmentModalOpen, setShipmentModalOpen] = useState(false)
+  const [shipmentStep, setShipmentStep] = useState<1 | 2>(1)
+  const [recipient, setRecipient] = useState<RecipientForm>(initialRecipient)
+  const [orderNumber, setOrderNumber] = useState('')
+  const [orderValue, setOrderValue] = useState('')
+  const [paymentMethod, setPaymentMethod] = useState('')
+  const [orderDescription, setOrderDescription] = useState('')
+  const [products, setProducts] = useState<ProductRow[]>([
+    { id: 1, name: '', customsCode: '', sku: '', weight: '', quantity: '1', price: '' },
+  ])
+  const [parcels, setParcels] = useState<ParcelRow[]>([
+    { id: 1, packageType: '', parcelType: '', length: '', width: '', height: '', weight: '' },
+  ])
+  const [warehouse, setWarehouse] = useState('')
+  const [formNotice, setFormNotice] = useState('')
+  const [formNoticeType, setFormNoticeType] = useState<'warning' | 'success' | 'error'>('warning')
+  const [showRecipientErrors, setShowRecipientErrors] = useState(false)
+  const [mapVisible, setMapVisible] = useState(false)
+
+  function showFormNotice(message: string, type: 'warning' | 'success' | 'error' = 'warning') {
+    setFormNoticeType(type)
+    setFormNotice(message)
+  }
+
+  useEffect(() => {
+    if (!formNotice) return
+    const timeoutId = window.setTimeout(() => setFormNotice(''), 5000)
+    return () => window.clearTimeout(timeoutId)
+  }, [formNotice])
+
+  function openShipmentModal() {
+    setShipmentStep(1)
+    setFormNotice('')
+    setShowRecipientErrors(false)
+    setShipmentModalOpen(true)
+  }
+
+  function closeShipmentModal() {
+    setShipmentModalOpen(false)
+    setFormNotice('')
+  }
+
+  function updateRecipient<K extends keyof RecipientForm>(
+    key: K,
+    value: RecipientForm[K],
+  ) {
+    setRecipient((current) => ({ ...current, [key]: value }))
+  }
+
+  function recipientIsValid() {
+    return Boolean(
+      recipient.firstName.trim() &&
+      recipient.lastName.trim() &&
+      recipient.phone.trim() &&
+      recipient.shortAddress.trim() &&
+      recipient.address.trim() &&
+      recipient.city.trim(),
+    )
+  }
+
+  function addProduct() {
+    setProducts((rows) => [
+      ...rows,
+      {
+        id: Date.now(),
+        name: '',
+        customsCode: '',
+        sku: '',
+        weight: '',
+        quantity: '1',
+        price: '',
+      },
+    ])
+  }
+
+  function updateProduct(id: number, key: keyof ProductRow, value: string) {
+    setProducts((rows) =>
+      rows.map((row) => (row.id === id ? { ...row, [key]: value } : row)),
+    )
+  }
+
+  function removeProduct(id: number) {
+    setProducts((rows) => rows.filter((row) => row.id !== id))
+  }
+
+  function addParcel() {
+    setParcels((rows) => [
+      ...rows,
+      {
+        id: Date.now(),
+        packageType: '',
+        parcelType: '',
+        length: '',
+        width: '',
+        height: '',
+        weight: '',
+      },
+    ])
+  }
+
+  function updateParcel(id: number, key: keyof ParcelRow, value: string) {
+    setParcels((rows) =>
+      rows.map((row) => (row.id === id ? { ...row, [key]: value } : row)),
+    )
+  }
+
+  function removeParcel(id: number) {
+    setParcels((rows) => rows.filter((row) => row.id !== id))
+  }
+
+  function goToOrderStep() {
+    if (!recipientIsValid()) {
+      setShowRecipientErrors(true)
+      showFormNotice('يرجى مراجعة الحقول المطلوبة وإكمال بيانات المستلم قبل المتابعة.', 'warning')
+      return
+    }
+    setFormNotice('')
+    setShowRecipientErrors(false)
+    setShipmentStep(2)
+  }
+
+  async function prepareOrder() {
+    if (isSavingOrder) return
+
+    if (!orderNumber.trim() || !orderValue.trim() || !paymentMethod) {
+      showFormNotice('أكمل رقم الطلب وقيمته وطريقة الدفع قبل الحفظ.', 'warning')
+      return
+    }
+    if (products.length === 0 || products.some((p) => !p.name.trim() || !p.quantity || Number(p.quantity) <= 0 || p.price === '' || Number(p.price) < 0)) {
+      showFormNotice('أكمل بيانات منتج واحد على الأقل، بما في ذلك الاسم والكمية والسعر الصحيح.', 'warning')
+      return
+    }
+    if (parcels.length === 0 || parcels.some((p) => !p.weight.trim() || Number(p.weight) <= 0)) {
+      showFormNotice('أضف طرداً واحداً على الأقل وحدد وزنه بالكيلوجرام.', 'warning')
+      return
+    }
+
+    const total = Number(orderValue)
+    if (!Number.isFinite(total) || total < 0) {
+      showFormNotice('قيمة الطلب غير صحيحة.', 'warning')
+      return
+    }
+
+    setIsSavingOrder(true)
+    try {
+      const { data: { session }, error: sessionError } = await supabase.auth.getSession()
+      if (sessionError || !session?.access_token) {
+        throw new Error('انتهت جلسة الدخول. سجّل الدخول مرة أخرى ثم حاول الحفظ.')
+      }
+
+      const apiBaseUrl = (import.meta.env.VITE_API_URL || 'http://127.0.0.1:8000').replace(/\/$/, '')
+      const productItems = products.map((product) => {
+        const quantity = Number(product.quantity)
+        const unitPrice = Number(product.price)
+        return {
+          title: product.name.trim(),
+          sku: product.sku.trim() || null,
+          customs_code: product.customsCode.trim() || null,
+          quantity,
+          unit_price: unitPrice,
+          line_total: Number((quantity * unitPrice).toFixed(2)),
+          weight_grams: product.weight.trim() ? Math.round(Number(product.weight) * 1000) : null,
+        }
+      })
+      const subtotal = Number(productItems.reduce((sum, item) => sum + item.line_total, 0).toFixed(2))
+
+      const payload = {
+        order: {
+          order_number: orderNumber.trim(),
+          customer_first_name: recipient.firstName.trim(),
+          customer_last_name: recipient.lastName.trim(),
+          customer_phone: recipient.phone.trim(),
+          customer_email: recipient.email.trim() || null,
+          shipping_address: {
+            country: recipient.country,
+            short_address: recipient.shortAddress.trim(),
+            address: recipient.address.trim(),
+            city: recipient.city.trim(),
+            district: recipient.district.trim() || null,
+            street: recipient.street.trim() || null,
+            building: recipient.building.trim() || null,
+            postal_code: recipient.postalCode.trim() || null,
+          },
+          currency: 'SAR',
+          subtotal,
+          total_amount: total,
+          cod_amount: paymentMethod === 'cod' ? total : 0,
+          payment_method: paymentMethod,
+          payment_status: 'pending',
+          notes: orderDescription.trim() || null,
+        },
+        items: productItems,
+        parcels: parcels.map((parcel) => ({
+          package_type: parcel.packageType || null,
+          parcel_type: parcel.parcelType || null,
+          length: parcel.length ? Number(parcel.length) : null,
+          width: parcel.width ? Number(parcel.width) : null,
+          height: parcel.height ? Number(parcel.height) : null,
+          weight_grams: Math.round(Number(parcel.weight) * 1000),
+          quantity: 1,
+        })),
+      }
+
+      const response = await fetch(`${apiBaseUrl}/api/v1/merchant/orders`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${session.access_token}`,
+        },
+        body: JSON.stringify(payload),
+      })
+      const result = await response.json().catch(() => ({}))
+      if (!response.ok) {
+        throw new Error(typeof result.detail === 'string' ? result.detail : 'تعذر حفظ الطلب. راجع البيانات والصلاحيات ثم حاول مرة أخرى.')
+      }
+
+      const savedOrderId = typeof result.order_id === 'string' ? result.order_id : ''
+      setShipmentModalOpen(false)
+      setShipmentStep(1)
+      setFormNotice(savedOrderId
+        ? `تم حفظ الطلب بنجاح. رقم الطلب الداخلي: ${savedOrderId}. الطلب الآن بانتظار إعداد الشحنة.`
+        : 'تم حفظ الطلب بنجاح، وهو الآن بانتظار إعداد الشحنة.')
+      setOrderNumber('')
+      setOrderValue('')
+      setPaymentMethod('')
+      setOrderDescription('')
+      setProducts([{ id: Date.now(), name: '', customsCode: '', sku: '', weight: '', quantity: '1', price: '' }])
+      setParcels([{ id: Date.now() + 1, packageType: '', parcelType: '', length: '', width: '', height: '', weight: '' }])
+      setRecipient(initialRecipient)
+      setWarehouse('')
+    } catch (error) {
+      showFormNotice(error instanceof Error ? error.message : 'حدث خطأ غير متوقع أثناء حفظ الطلب.', 'error')
+    } finally {
+      setIsSavingOrder(false)
+    }
+  }
+
 
   useEffect(() => {
     let isMounted = true
@@ -130,7 +427,6 @@ export default function Dashboard() {
     if (isLoggingOut) return
 
     setIsLoggingOut(true)
-    setLogoutError('')
 
     try {
       const { error } = await supabase.auth.signOut()
@@ -139,7 +435,7 @@ export default function Dashboard() {
         throw error
       }
     } catch {
-      setLogoutError('تعذّر تسجيل الخروج. يرجى المحاولة مرة أخرى.')
+      showFormNotice('تعذّر تسجيل الخروج. يرجى المحاولة مرة أخرى.', 'error')
       setIsLoggingOut(false)
     }
   }
@@ -150,6 +446,45 @@ export default function Dashboard() {
       className="min-h-screen bg-[#071D32] text-white"
       style={{ fontFamily: 'Alexandria, sans-serif' }}
     >
+      {formNotice && (
+        <div
+          className="fixed inset-x-4 top-4 z-[200] mx-auto w-auto max-w-lg sm:inset-x-auto sm:right-6 sm:w-full"
+          role={formNoticeType === 'error' ? 'alert' : 'status'}
+          aria-live="polite"
+        >
+          <div className={`flex items-start gap-3 rounded-2xl border px-4 py-3.5 shadow-2xl backdrop-blur-xl ${
+            formNoticeType === 'success'
+              ? 'border-emerald-300/25 bg-[#0D302D]/95 text-emerald-50'
+              : formNoticeType === 'error'
+                ? 'border-rose-300/25 bg-[#351D2A]/95 text-rose-50'
+                : 'border-amber-200/25 bg-[#352B1D]/95 text-amber-50'
+          }`}>
+            <span className={`mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${
+              formNoticeType === 'success'
+                ? 'bg-emerald-300/10 text-emerald-300'
+                : formNoticeType === 'error'
+                  ? 'bg-rose-300/10 text-rose-300'
+                  : 'bg-amber-200/10 text-amber-200'
+            }`}>
+              {formNoticeType === 'success' ? <CheckCircle2 size={19} /> : <AlertCircle size={19} />}
+            </span>
+            <div className="min-w-0 flex-1">
+              <p className="text-sm font-bold">
+                {formNoticeType === 'success' ? 'تم بنجاح' : formNoticeType === 'error' ? 'تعذّر إكمال العملية' : 'نحتاج إلى انتباهك'}
+              </p>
+              <p className="mt-1 text-xs leading-6 text-white/75">{formNotice}</p>
+            </div>
+            <button
+              type="button"
+              onClick={() => setFormNotice('')}
+              className="rounded-lg p-1.5 text-white/55 transition hover:bg-white/10 hover:text-white"
+              aria-label="إغلاق التنبيه"
+            >
+              <X size={17} />
+            </button>
+          </div>
+        </div>
+      )}
       <div className="flex min-h-screen">
 
         {/* القائمة الجانبية */}
@@ -322,16 +657,6 @@ export default function Dashboard() {
             </div>
           </header>
 
-          {/* رسالة خطأ تسجيل الخروج */}
-          {logoutError && (
-            <div
-              role="alert"
-              className="mb-6 rounded-xl border border-red-400/20 bg-red-400/10 px-4 py-3 text-sm text-red-300"
-            >
-              {logoutError}
-            </div>
-          )}
-
           {/* بيانات التاجر */}
           <section className="mb-6 flex flex-col justify-between gap-4 rounded-2xl border border-[#DDBB82]/20 bg-gradient-to-l from-[#123653] to-[#0B263F] p-5 md:flex-row md:items-center md:p-7">
             <div>
@@ -455,9 +780,13 @@ export default function Dashboard() {
                 const Icon = action.icon
 
                 return (
-                  <div
+                  <button
+                    type="button"
                     key={action.title}
-                    className="group rounded-2xl border border-white/10 bg-[#102B44] p-5 transition hover:border-[#DDBB82]/40 hover:bg-[#123653]"
+                    onClick={action.title === 'إنشاء شحنة' ? openShipmentModal : undefined}
+                    disabled={action.title !== 'إنشاء شحنة'}
+                    className="group w-full rounded-2xl border border-white/10 bg-[#102B44] p-5 text-right transition hover:border-[#DDBB82]/40 hover:bg-[#123653] disabled:cursor-default"
+                    aria-label={action.title}
                   >
                     <div className="mb-5 flex items-center justify-between">
                       <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-[#DDBB82]/10 text-[#DDBB82]">
@@ -477,7 +806,7 @@ export default function Dashboard() {
                     <p className="text-xs leading-6 text-white/50">
                       {action.description}
                     </p>
-                  </div>
+                  </button>
                 )
               })}
             </div>
@@ -615,6 +944,279 @@ export default function Dashboard() {
           </footer>
         </main>
       </div>
+
+      {shipmentModalOpen && (
+        <div
+          className="fixed inset-0 z-[100] flex items-center justify-center bg-black/75 p-3 backdrop-blur-sm md:p-6"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="shipment-modal-title"
+        >
+          <div className="flex max-h-[94vh] w-full max-w-5xl flex-col overflow-hidden rounded-2xl border border-[#DDBB82]/20 bg-[#091F35] shadow-2xl">
+            <div className="flex items-center justify-between border-b border-white/10 px-5 py-4 md:px-7">
+              <div>
+                <h2 id="shipment-modal-title" className="text-lg font-bold text-[#DDBB82]">
+                  إنشاء شحنة جديدة
+                </h2>
+                <p className="mt-1 text-xs text-white/45">
+                  الخطوة {shipmentStep} من 2 — {shipmentStep === 1 ? 'معلومات المستلم' : 'معلومات الطلب'}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={closeShipmentModal}
+                className="rounded-lg p-2 text-white/60 transition hover:bg-white/10 hover:text-white"
+                aria-label="إغلاق نافذة إنشاء الشحنة"
+              >
+                <X size={21} />
+              </button>
+            </div>
+
+            <div className="flex gap-2 px-5 pt-4 md:px-7">
+              <div className={`h-1.5 flex-1 rounded-full ${shipmentStep >= 1 ? 'bg-[#DDBB82]' : 'bg-white/10'}`} />
+              <div className={`h-1.5 flex-1 rounded-full ${shipmentStep === 2 ? 'bg-[#DDBB82]' : 'bg-white/10'}`} />
+            </div>
+
+            <div className="overflow-y-auto px-5 py-5 md:px-7">
+                      {shipmentStep === 1 ? (
+                <div className="space-y-5">
+                  <div>
+                    <h3 className="mb-1 font-bold">معلومات المستلم</h3>
+                    <p className="text-xs text-white/45">أدخل بيانات الشخص الذي ستصل إليه الشحنة.</p>
+                  </div>
+
+                  <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+                    <label>
+                      <span className={labelClass}>اسم العميل *</span>
+                      <input className={`${fieldClass} ${showRecipientErrors && !recipient.firstName.trim() ? 'border-rose-400/80 focus:border-rose-300 focus:ring-rose-300/20' : ''}`} aria-invalid={showRecipientErrors && !recipient.firstName.trim()} value={recipient.firstName} onChange={(e) => updateRecipient('firstName', e.target.value)} placeholder="الاسم الأول" />
+                      {showRecipientErrors && !recipient.firstName.trim() && <span className="mt-1.5 block text-[11px] text-rose-300">يرجى إدخال الاسم الأول.</span>}
+                    </label>
+                    <label>
+                      <span className={labelClass}>لقب العميل *</span>
+                      <input className={`${fieldClass} ${showRecipientErrors && !recipient.lastName.trim() ? 'border-rose-400/80 focus:border-rose-300 focus:ring-rose-300/20' : ''}`} aria-invalid={showRecipientErrors && !recipient.lastName.trim()} value={recipient.lastName} onChange={(e) => updateRecipient('lastName', e.target.value)} placeholder="اسم العائلة" />
+                      {showRecipientErrors && !recipient.lastName.trim() && <span className="mt-1.5 block text-[11px] text-rose-300">يرجى إدخال اسم العائلة.</span>}
+                    </label>
+                    <label>
+                      <span className={labelClass}>رقم الجوال *</span>
+                      <div className="flex gap-2">
+                        <span className="flex shrink-0 items-center rounded-xl border border-white/15 bg-white/5 px-3 text-sm text-white/70" dir="ltr">🇸🇦 +966</span>
+                        <input className={`${fieldClass} ${showRecipientErrors && !recipient.phone.trim() ? 'border-rose-400/80 focus:border-rose-300 focus:ring-rose-300/20' : ''}`} aria-invalid={showRecipientErrors && !recipient.phone.trim()} dir="ltr" value={recipient.phone} onChange={(e) => updateRecipient('phone', e.target.value)} placeholder="51 234 5678" />
+                      </div>
+                      {showRecipientErrors && !recipient.phone.trim() && <span className="mt-1.5 block text-[11px] text-rose-300">يرجى إدخال رقم الجوال.</span>}
+                    </label>
+                    <label>
+                      <span className={labelClass}>الدولة / اختر الدولة</span>
+                      <select className={fieldClass} value={recipient.country} onChange={(e) => updateRecipient('country', e.target.value)}>
+                        <option>المملكة العربية السعودية</option>
+                        <option>الإمارات العربية المتحدة</option>
+                        <option>الكويت</option>
+                        <option>البحرين</option>
+                        <option>قطر</option>
+                        <option>عمان</option>
+                      </select>
+                    </label>
+                    <label>
+                      <span className={labelClass}>البريد الإلكتروني</span>
+                      <input type="email" className={fieldClass} dir="ltr" value={recipient.email} onChange={(e) => updateRecipient('email', e.target.value)} placeholder="name@example.com" />
+                    </label>
+                    <label>
+                      <span className={labelClass}>رمز العنوان المختصر *</span>
+                      <input className={`${fieldClass} ${showRecipientErrors && !recipient.shortAddress.trim() ? 'border-rose-400/80 focus:border-rose-300 focus:ring-rose-300/20' : ''}`} aria-invalid={showRecipientErrors && !recipient.shortAddress.trim()} value={recipient.shortAddress} onChange={(e) => updateRecipient('shortAddress', e.target.value)} placeholder="مثال: RRRD1234" />
+                      {showRecipientErrors && !recipient.shortAddress.trim() && <span className="mt-1.5 block text-[11px] text-rose-300">يرجى إدخال رمز العنوان المختصر.</span>}
+                    </label>
+                    <label className="md:col-span-2">
+                      <span className={labelClass}>العنوان بالتفصيل *</span>
+                      <textarea className={`${fieldClass} ${showRecipientErrors && !recipient.address.trim() ? 'border-rose-400/80 focus:border-rose-300 focus:ring-rose-300/20' : ''}`} aria-invalid={showRecipientErrors && !recipient.address.trim()} rows={2} value={recipient.address} onChange={(e) => updateRecipient('address', e.target.value)} placeholder="رقم المنزل، اسم الشارع، وأي تفاصيل تساعد في الوصول..." />
+                      {showRecipientErrors && !recipient.address.trim() && <span className="mt-1.5 block text-[11px] text-rose-300">يرجى كتابة العنوان بالتفصيل.</span>}
+                    </label>
+                  </div>
+
+                  <div className="rounded-xl border border-white/10 bg-white/[0.03] p-4">
+                    <div className="mb-3 flex items-center justify-between gap-3">
+                      <div>
+                        <p className="text-sm font-semibold">العنوان من الخريطة</p>
+                        <p className="mt-1 text-xs text-white/40">ابحث بالعنوان أو حدّد نقطة على الخريطة</p>
+                      </div>
+                      <button type="button" onClick={() => setMapVisible((v) => !v)} className="flex shrink-0 items-center gap-2 rounded-lg border border-[#DDBB82]/30 px-3 py-2 text-xs font-semibold text-[#DDBB82]">
+                        <MapPin size={15} /> {mapVisible ? 'إخفاء الخريطة' : 'إظهار الخريطة'}
+                      </button>
+                    </div>
+                    {mapVisible && (
+                      <div className="flex min-h-36 items-center justify-center rounded-lg border border-dashed border-white/15 bg-[#0A2238] p-4 text-center text-xs text-white/45">
+                        سيتم ربط الخريطة وخدمة تحديد الموقع في مرحلة التكامل.
+                      </div>
+                    )}
+                  </div>
+
+                  <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+                    <label>
+                      <span className={labelClass}>الدولة *</span>
+                      <select className={fieldClass} value={recipient.country} onChange={(e) => updateRecipient('country', e.target.value)}>
+                        <option>المملكة العربية السعودية</option>
+                        <option>الإمارات العربية المتحدة</option>
+                        <option>الكويت</option>
+                        <option>البحرين</option>
+                        <option>قطر</option>
+                        <option>عمان</option>
+                      </select>
+                    </label>
+                    <label>
+                      <span className={labelClass}>المدينة *</span>
+                      <input className={`${fieldClass} ${showRecipientErrors && !recipient.city.trim() ? 'border-rose-400/80 focus:border-rose-300 focus:ring-rose-300/20' : ''}`} aria-invalid={showRecipientErrors && !recipient.city.trim()} value={recipient.city} onChange={(e) => updateRecipient('city', e.target.value)} placeholder="مثال: الدمام" />
+                      {showRecipientErrors && !recipient.city.trim() && <span className="mt-1.5 block text-[11px] text-rose-300">يرجى إدخال المدينة.</span>}
+                    </label>
+                    <label>
+                      <span className={labelClass}>اسم الحي</span>
+                      <input className={fieldClass} value={recipient.district} onChange={(e) => updateRecipient('district', e.target.value)} placeholder="اسم الحي" />
+                    </label>
+                    <label>
+                      <span className={labelClass}>اسم الشارع</span>
+                      <input className={fieldClass} value={recipient.street} onChange={(e) => updateRecipient('street', e.target.value)} placeholder="اسم الشارع" />
+                    </label>
+                    <label>
+                      <span className={labelClass}>اسم / رقم العمارة</span>
+                      <input className={fieldClass} value={recipient.building} onChange={(e) => updateRecipient('building', e.target.value)} placeholder="رقم أو اسم العمارة" />
+                    </label>
+                    <label>
+                      <span className={labelClass}>الرمز البريدي</span>
+                      <input className={fieldClass} value={recipient.postalCode} onChange={(e) => updateRecipient('postalCode', e.target.value)} placeholder="الرمز البريدي" />
+                    </label>
+                  </div>
+                </div>
+              ) : (
+                <div className="space-y-6">
+                  <section>
+                    <h3 className="mb-4 font-bold">معلومات الطلب</h3>
+                    <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+                      <label>
+                        <span className={labelClass}>رقم الطلب *</span>
+                        <div className="flex gap-2">
+                          <input className={fieldClass} value={orderNumber} onChange={(e) => setOrderNumber(e.target.value)} placeholder="رقم الطلب" />
+                          <button type="button" onClick={() => setOrderNumber(`SH-${Date.now().toString().slice(-8)}`)} className="shrink-0 rounded-xl bg-[#DDBB82] px-3 text-xs font-bold text-[#071D32]">توليد</button>
+                        </div>
+                      </label>
+                      <label>
+                        <span className={labelClass}>تاريخ الطلب</span>
+                        <input className={`${fieldClass} opacity-70`} readOnly value={new Intl.DateTimeFormat('ar-SA', { dateStyle: 'long', timeStyle: 'short' }).format(new Date())} />
+                      </label>
+                      <label>
+                        <span className={labelClass}>قيمة الطلب (ر.س) *</span>
+                        <input type="number" min="0" step="0.01" className={fieldClass} value={orderValue} onChange={(e) => setOrderValue(e.target.value)} placeholder="0.00" />
+                      </label>
+                      <label>
+                        <span className={labelClass}>طريقة الدفع *</span>
+                        <select className={fieldClass} value={paymentMethod} onChange={(e) => setPaymentMethod(e.target.value)}>
+                          <option value="">اختر طريقة الدفع</option>
+                          <option value="prepaid">مدفوع مسبقاً</option>
+                          <option value="cod">الدفع عند الاستلام</option>
+                          <option value="bank_transfer">تحويل بنكي</option>
+                        </select>
+                      </label>
+                    </div>
+                    <label className="mt-4 block">
+                      <span className={labelClass}>الوصف</span>
+                      <textarea className={fieldClass} rows={2} value={orderDescription} onChange={(e) => setOrderDescription(e.target.value)} placeholder="وصف محتويات الطلب..." />
+                    </label>
+                    <p className="mt-2 rounded-lg border border-amber-300/15 bg-amber-300/5 p-3 text-xs leading-6 text-amber-100/80">
+                      <strong>تنبيه مهم:</strong> يرجى كتابة وصف دقيق لضمان التخزين المناسب وحفظ حقك في التعويض.
+                    </p>
+                  </section>
+
+                  <section>
+                    <div className="mb-3 flex items-center justify-between">
+                      <h3 className="font-bold">المنتجات</h3>
+                      <button type="button" onClick={addProduct} className="flex items-center gap-1 rounded-lg border border-[#DDBB82]/30 px-3 py-2 text-xs text-[#DDBB82]"><Plus size={14} /> إضافة عنصر</button>
+                    </div>
+                    <div className="space-y-3">
+                      {products.map((product, index) => (
+                        <div key={product.id} className="rounded-xl border border-white/10 bg-white/[0.03] p-4">
+                          <div className="mb-3 flex items-center justify-between">
+                            <span className="text-xs font-semibold text-[#DDBB82]">المنتج {index + 1}</span>
+                            {products.length > 1 && <button type="button" onClick={() => removeProduct(product.id)} className="text-red-300" aria-label="حذف المنتج"><Trash2 size={16} /></button>}
+                          </div>
+                          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                            <label><span className={labelClass}>اسم المنتج *</span><input className={fieldClass} value={product.name} onChange={(e) => updateProduct(product.id, 'name', e.target.value)} placeholder="اسم المنتج" /></label>
+                            <label><span className={labelClass}>الرمز الجمركي / الوصف</span><input className={fieldClass} value={product.customsCode} onChange={(e) => updateProduct(product.id, 'customsCode', e.target.value)} placeholder="الرمز أو الوصف" /></label>
+                            <label><span className={labelClass}>SKU</span><input className={fieldClass} value={product.sku} onChange={(e) => updateProduct(product.id, 'sku', e.target.value)} placeholder="SKU" /></label>
+                            <label><span className={labelClass}>الوزن (كجم)</span><input type="number" min="0" className={fieldClass} value={product.weight} onChange={(e) => updateProduct(product.id, 'weight', e.target.value)} placeholder="0.00" /></label>
+                            <label><span className={labelClass}>الكمية *</span><input type="number" min="1" className={fieldClass} value={product.quantity} onChange={(e) => updateProduct(product.id, 'quantity', e.target.value)} /></label>
+                            <label><span className={labelClass}>السعر (ر.س) *</span><input type="number" min="0" step="0.01" className={fieldClass} value={product.price} onChange={(e) => updateProduct(product.id, 'price', e.target.value)} placeholder="0.00" /></label>
+                          </div>
+                          <p className="mt-3 text-left text-xs text-white/50" dir="ltr">
+                            الإجمالي: {(Math.max(0, Number(product.quantity) || 0) * Math.max(0, Number(product.price) || 0)).toFixed(2)} ر.س
+                          </p>
+                        </div>
+                      ))}
+                    </div>
+                  </section>
+
+                  <section>
+                    <div className="mb-3 flex items-center justify-between">
+                      <h3 className="font-bold">الطرود</h3>
+                      <button type="button" onClick={addParcel} className="flex items-center gap-1 rounded-lg border border-[#DDBB82]/30 px-3 py-2 text-xs text-[#DDBB82]"><Plus size={14} /> إضافة طرد</button>
+                    </div>
+                    <p className="mb-3 rounded-lg border border-amber-300/15 bg-amber-300/5 p-3 text-xs leading-6 text-amber-100/80">
+                      يرجى التأكد من أبعاد ووزن الطرد بدقة؛ قد يؤدي إدخال بيانات غير صحيحة إلى رسوم إضافية من شركة الشحن.
+                    </p>
+                    <div className="space-y-3">
+                      {parcels.map((parcel, index) => (
+                        <div key={parcel.id} className="rounded-xl border border-white/10 bg-white/[0.03] p-4">
+                          <div className="mb-3 flex items-center justify-between">
+                            <span className="text-xs font-semibold text-[#DDBB82]">الطرد {index + 1}</span>
+                            {parcels.length > 1 && <button type="button" onClick={() => removeParcel(parcel.id)} className="text-red-300" aria-label="حذف الطرد"><Trash2 size={16} /></button>}
+                          </div>
+                          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                            <label><span className={labelClass}>نوع التغليف</span><select className={fieldClass} value={parcel.packageType} onChange={(e) => updateParcel(parcel.id, 'packageType', e.target.value)}><option value="">اختر نوع التغليف</option><option value="box">صندوق</option><option value="envelope">ظرف</option><option value="bag">كيس</option></select></label>
+                            <label><span className={labelClass}>نوع الطرد</span><select className={fieldClass} value={parcel.parcelType} onChange={(e) => updateParcel(parcel.id, 'parcelType', e.target.value)}><option value="">اختر نوع الطرد</option><option value="regular">عادي</option><option value="fragile">قابل للكسر</option><option value="document">مستندات</option></select></label>
+                            <label><span className={labelClass}>الطول (سم)</span><input type="number" min="0" className={fieldClass} value={parcel.length} onChange={(e) => updateParcel(parcel.id, 'length', e.target.value)} placeholder="0" /></label>
+                            <label><span className={labelClass}>العرض (سم)</span><input type="number" min="0" className={fieldClass} value={parcel.width} onChange={(e) => updateParcel(parcel.id, 'width', e.target.value)} placeholder="0" /></label>
+                            <label><span className={labelClass}>الارتفاع (سم)</span><input type="number" min="0" className={fieldClass} value={parcel.height} onChange={(e) => updateParcel(parcel.id, 'height', e.target.value)} placeholder="0" /></label>
+                            <label><span className={labelClass}>الوزن (كجم) *</span><input type="number" min="0.01" step="0.01" className={fieldClass} value={parcel.weight} onChange={(e) => updateParcel(parcel.id, 'weight', e.target.value)} placeholder="0.00" /></label>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </section>
+
+                  <section>
+                    <div className="mb-3 flex items-center justify-between">
+                      <h3 className="font-bold">المستودع (اختياري حالياً)</h3>
+                      <button type="button" onClick={() => showFormNotice('ستتمكن من إضافة مستودعاتك وإدارتها بعد ربط بيانات المستودعات.', 'warning')} className="flex items-center gap-1 text-xs text-[#DDBB82]"><Plus size={14} /> أضف مستودع</button>
+                    </div>
+                    <select className={fieldClass} value={warehouse} onChange={(e) => setWarehouse(e.target.value)}>
+                      <option value="">اختر المستودع</option>
+                      <option value="default">المستودع الافتراضي (مؤقت للواجهة)</option>
+                    </select>
+                    <p className="mt-2 text-[11px] text-white/35">قائمة المستودعات الفعلية ستظهر بعد ربطها بقاعدة البيانات.</p>
+                  </section>
+                </div>
+              )}
+            </div>
+
+            <div className="flex flex-col-reverse gap-3 border-t border-white/10 px-5 py-4 sm:flex-row sm:items-center sm:justify-between md:px-7">
+              <button type="button" onClick={closeShipmentModal} className="rounded-xl border border-white/15 px-5 py-3 text-sm text-white/65 transition hover:bg-white/5">
+                إلغاء
+              </button>
+              <div className="flex flex-col-reverse gap-3 sm:flex-row">
+                {shipmentStep === 2 && (
+                  <button type="button" onClick={() => { setShipmentStep(1); setFormNotice('') }} className="flex items-center justify-center gap-2 rounded-xl border border-white/15 px-5 py-3 text-sm text-white/75 transition hover:bg-white/5">
+                    <ChevronRight size={16} /> الخطوة السابقة
+                  </button>
+                )}
+                {shipmentStep === 1 ? (
+                  <button type="button" onClick={goToOrderStep} className="flex items-center justify-center gap-2 rounded-xl bg-[#DDBB82] px-6 py-3 text-sm font-bold text-[#071D32] transition hover:bg-[#E8C997]">
+                    الخطوة التالية <ChevronLeft size={16} />
+                  </button>
+                ) : (
+                  <button type="button" onClick={prepareOrder} disabled={isSavingOrder} className="rounded-xl bg-[#DDBB82] px-6 py-3 text-sm font-bold text-[#071D32] transition hover:bg-[#E8C997] disabled:cursor-not-allowed disabled:opacity-60">
+                    {isSavingOrder ? 'جارٍ حفظ الطلب...' : 'حفظ الطلب'}
+                  </button>
+                )}
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   )
 }
