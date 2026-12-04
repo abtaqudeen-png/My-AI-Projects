@@ -1,0 +1,455 @@
+﻿
+/* =========================================================
+   RETAIL INTELLIGENCE — ADVANCED AI DESIGN SYSTEM
+   Enhanced Typography — Arabic / English
+   ========================================================= */
+
+@import url('https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800;900&family=Inter:wght@400;500;600;700;800;900&display=swap');
+
+:root {
+    --ri-bg: #0B1220;
+    --ri-surface: #111C30;
+    --ri-surface-2: #17243A;
+    --ri-border: rgba(148, 163, 184, 0.15);
+
+    --ri-primary: #38BDF8;
+    --ri-primary-dark: #0284C7;
+    --ri-teal: #2DD4BF;
+    --ri-purple: #A78BFA;
+
+    --ri-text: #E8F0FC;
+    --ri-muted: #A5B4CA;
+
+    --ri-success: #34D399;
+    --ri-warning: #FBBF24;
+    --ri-danger: #FB7185;
+
+    --ri-radius: 16px;
+    --ri-shadow: 0 12px 35px rgba(0, 0, 0, 0.20);
+
+    --ri-font-body: 16px;
+    --ri-font-small: 14px;
+    --ri-font-heading: 20px;
+}
+
+html, body, [class*="css"] {
+    font-family: 'Inter', 'Cairo', sans-serif;
+    font-size: var(--ri-font-body);
+}
+
+.stApp {
+    background:
+        radial-gradient(ellipse at 15% 0%, rgba(14, 116, 144, 0.13), transparent 35%),
+        radial-gradient(ellipse at 90% 10%, rgba(79, 70, 229, 0.10), transparent 30%);
+
+    background-color: var(--ri-bg);
+    color: var(--ri-text);
+    font-size: var(--ri-font-body);
+}
+
+[data-testid="stHeader"] {
+    background: transparent;
+}
+
+[data-testid="stSidebar"] {
+    background: linear-gradient(180deg, #111C30 0%, #0D1728 100%);
+    border-right: 1px solid var(--ri-border);
+}
+
+[data-testid="stSidebar"] > div {
+    padding-top: 1.5rem;
+}
+
+.block-container {
+    max-width: 1500px;
+    padding-top: 2rem;
+    padding-bottom: 3rem;
+}
+
+/* Typography */
+
+h1, h2, h3, h4 {
+    color: var(--ri-text) !important;
+    font-weight: 800 !important;
+    letter-spacing: -0.025em;
+    line-height: 1.4;
+}
+
+h1 {
+    font-size: clamp(30px, 3.2vw, 40px) !important;
+}
+
+h2 {
+    font-size: clamp(25px, 2.6vw, 32px) !important;
+}
+
+h3 {
+    font-size: clamp(21px, 2vw, 25px) !important;
+}
+
+h4 {
+    font-size: 19px !important;
+}
+
+p, label, span {
+    color: inherit;
+}
+
+p {
+    font-size: 16px;
+    line-height: 1.8;
+}
+
+/* Sidebar brand */
+
+.ri-brand {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 14px 12px 24px;
+    border-bottom: 1px solid var(--ri-border);
+    margin-bottom: 22px;
+}
+
+.ri-brand-mark {
+    width: 48px;
+    height: 48px;
+    display: grid;
+    place-items: center;
+    border-radius: 14px;
+    color: #061321;
+    font-size: 24px;
+    font-weight: 900;
+    background: linear-gradient(135deg, var(--ri-primary), var(--ri-teal));
+    box-shadow: 0 0 24px rgba(56, 189, 248, 0.22);
+}
+
+.ri-brand-title {
+    color: var(--ri-text);
+    font-size: 19px;
+    font-weight: 800;
+    line-height: 1.4;
+}
+
+.ri-brand-subtitle {
+    color: var(--ri-muted);
+    font-size: 13px;
+    letter-spacing: 0.5px;
+    margin-top: 5px;
+}
+
+/* Page header */
+
+.ri-page-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 16px;
+    margin-bottom: 30px;
+    flex-wrap: wrap;
+}
+
+.ri-eyebrow {
+    color: var(--ri-primary);
+    font-size: 14px;
+    font-weight: 800;
+    letter-spacing: 1.5px;
+    margin-bottom: 10px;
+}
+
+.ri-page-title {
+    color: var(--ri-text);
+    font-size: clamp(30px, 3.2vw, 42px);
+    font-weight: 900;
+    line-height: 1.4;
+}
+
+.ri-page-description {
+    color: var(--ri-muted);
+    font-size: 17px;
+    line-height: 1.9;
+    margin-top: 10px;
+}
+
+/* Cards */
+
+.ri-card {
+    background: linear-gradient(145deg, rgba(23, 36, 58, 0.96), rgba(17, 28, 48, 0.96));
+    border: 1px solid var(--ri-border);
+    border-radius: var(--ri-radius);
+    padding: 22px;
+    box-shadow: var(--ri-shadow);
+    transition: border-color 180ms ease, transform 180ms ease;
+}
+
+.ri-card:hover {
+    border-color: rgba(56, 189, 248, 0.35);
+    transform: translateY(-2px);
+}
+
+/* KPI cards */
+
+.ri-kpi-label {
+    color: var(--ri-muted);
+    font-size: 16px;
+    font-weight: 700;
+    line-height: 1.6;
+    margin-bottom: 14px;
+}
+
+.ri-kpi-value {
+    color: var(--ri-text);
+    font-size: clamp(28px, 2.8vw, 36px);
+    font-weight: 900;
+    line-height: 1.3;
+}
+
+.ri-kpi-caption {
+    color: var(--ri-muted);
+    font-size: 14px;
+    line-height: 1.7;
+    margin-top: 12px;
+}
+
+/* Status */
+
+.ri-status {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    border: 1px solid var(--ri-border);
+    border-radius: 30px;
+    padding: 8px 13px;
+    color: var(--ri-muted);
+    font-size: 14px;
+    font-weight: 700;
+}
+
+.ri-status-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--ri-teal);
+    box-shadow: 0 0 10px rgba(45, 212, 191, 0.65);
+}
+
+/* Sections */
+
+.ri-section-title {
+    color: var(--ri-text);
+    font-size: 22px;
+    font-weight: 800;
+    line-height: 1.5;
+    margin: 10px 0 18px;
+}
+
+.ri-muted {
+    color: var(--ri-muted);
+    font-size: 15px;
+    line-height: 1.8;
+}
+
+.ri-divider {
+    height: 1px;
+    background: var(--ri-border);
+    margin: 22px 0;
+}
+
+/* Buttons */
+
+.stButton > button {
+    min-height: 46px;
+    border-radius: 10px;
+    border: 1px solid rgba(56, 189, 248, 0.30);
+    background: linear-gradient(135deg, #0284C7, #0E7490);
+    color: white;
+    font-size: 16px;
+    font-weight: 800;
+    padding: 10px 18px;
+    transition: all 180ms ease;
+}
+
+.stButton > button:hover {
+    border-color: var(--ri-primary);
+    box-shadow: 0 0 20px rgba(56, 189, 248, 0.20);
+    color: white;
+}
+
+/* Inputs */
+
+.stSelectbox > div > div,
+.stDateInput > div > div,
+.stTextInput > div > div {
+    background: var(--ri-surface-2);
+    border-color: var(--ri-border);
+    border-radius: 10px;
+    font-size: 16px;
+}
+
+[data-testid="stRadio"] label,
+[data-testid="stSelectbox"] label,
+[data-testid="stTextInput"] label,
+[data-testid="stDateInput"] label {
+    font-size: 15px;
+    font-weight: 600;
+}
+
+/* Tables */
+
+[data-testid="stDataFrame"] {
+    border: 1px solid var(--ri-border);
+    border-radius: 12px;
+    overflow: hidden;
+}
+
+/* Streamlit metrics */
+
+[data-testid="stMetric"] {
+    background: var(--ri-surface);
+    border: 1px solid var(--ri-border);
+    border-radius: 14px;
+    padding: 18px;
+}
+
+[data-testid="stMetricLabel"] {
+    color: var(--ri-muted);
+    font-size: 15px;
+}
+
+[data-testid="stMetricValue"] {
+    color: var(--ri-text);
+    font-size: 29px;
+    font-weight: 800;
+}
+
+/* Demo notice */
+
+.ri-demo-notice {
+    background: rgba(251, 191, 36, 0.08);
+    border: 1px solid rgba(251, 191, 36, 0.25);
+    color: #FDE68A;
+    border-radius: 10px;
+    padding: 14px 16px;
+    font-size: 15px;
+    line-height: 1.8;
+    margin: 14px 0;
+}
+
+/* Empty states */
+
+.ri-empty-state {
+    text-align: center;
+    padding: 42px 24px;
+    background: rgba(17, 28, 48, 0.65);
+    border: 1px dashed rgba(148, 163, 184, 0.25);
+    border-radius: var(--ri-radius);
+}
+
+.ri-empty-icon {
+    font-size: 42px;
+    margin-bottom: 16px;
+}
+
+.ri-empty-title {
+    color: var(--ri-text);
+    font-size: 20px;
+    font-weight: 800;
+    line-height: 1.5;
+    margin-bottom: 12px;
+}
+
+.ri-empty-description {
+    color: var(--ri-muted);
+    font-size: 15px;
+    line-height: 2;
+}
+
+/* Sidebar navigation */
+
+[data-testid="stSidebar"] .stRadio label {
+    padding: 9px 6px;
+    font-size: 16px;
+    font-weight: 600;
+    line-height: 1.7;
+}
+
+[data-testid="stSidebar"] [data-testid="stMarkdownContainer"] {
+    font-size: 16px;
+    line-height: 1.8;
+}
+
+[data-testid="stSidebar"] [data-testid="stCaptionContainer"] {
+    font-size: 13px;
+    line-height: 1.7;
+}
+
+/* General Streamlit text */
+
+[data-testid="stMarkdownContainer"] {
+    font-size: 16px;
+    line-height: 1.8;
+}
+
+[data-testid="stAlert"] {
+    font-size: 15px;
+    line-height: 1.8;
+}
+
+/* RTL typography */
+
+html[dir="rtl"] body,
+html[dir="rtl"] [class*="css"] {
+    font-family: 'Cairo', 'Inter', sans-serif;
+}
+
+html[dir="rtl"] .ri-page-header {
+    direction: rtl;
+}
+
+html[dir="rtl"] .ri-brand {
+    direction: rtl;
+}
+
+html[dir="rtl"] p,
+html[dir="rtl"] label {
+    line-height: 1.9;
+}
+
+/* LTR typography */
+
+html[dir="ltr"] body,
+html[dir="ltr"] [class*="css"] {
+    font-family: 'Inter', 'Cairo', sans-serif;
+}
+
+/* Responsive */
+
+@media (max-width: 768px) {
+    .block-container {
+        padding: 1rem 1rem 2rem;
+    }
+
+    .ri-card {
+        padding: 16px;
+    }
+
+    .ri-page-header {
+        align-items: flex-start;
+    }
+
+    .ri-page-title {
+        font-size: 29px;
+    }
+
+    .ri-page-description {
+        font-size: 15px;
+    }
+
+    .ri-kpi-value {
+        font-size: 27px;
+    }
+
+    .ri-section-title {
+        font-size: 19px;
+    }
+}

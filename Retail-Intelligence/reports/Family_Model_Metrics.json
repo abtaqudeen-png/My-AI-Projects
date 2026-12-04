@@ -1,0 +1,282 @@
+{
+  "model": {
+    "MAE": 2175.8130658747837,
+    "RMSE": 6310.135599673157,
+    "WAPE_pct": 8.621279810470405,
+    "Forecast_Accuracy_pct": 91.37872018952959
+  },
+  "baseline": {
+    "MAE": 2328.6249656768687,
+    "RMSE": 7884.098500104015,
+    "WAPE_pct": 9.226770312952366,
+    "Forecast_Accuracy_pct": 90.77322968704763
+  },
+  "by_family": [
+    {
+      "family": "PRODUCE",
+      "MAE": 7996.6812006126,
+      "RMSE": 10586.441034007777,
+      "WAPE_pct": 6.466713563886301,
+      "Forecast_Accuracy_pct": 93.5332864361137,
+      "Baseline_WAPE_pct": 5.587038923343737
+    },
+    {
+      "family": "PREPARED FOODS",
+      "MAE": 318.64783367798043,
+      "RMSE": 498.5855493859012,
+      "WAPE_pct": 6.716746584342253,
+      "Forecast_Accuracy_pct": 93.28325341565775,
+      "Baseline_WAPE_pct": 4.547754947137806
+    },
+    {
+      "family": "GROCERY I",
+      "MAE": 16658.913191492025,
+      "RMSE": 23812.209654668844,
+      "WAPE_pct": 6.7910686535967,
+      "Forecast_Accuracy_pct": 93.2089313464033,
+      "Baseline_WAPE_pct": 8.821581996183308
+    },
+    {
+      "family": "FROZEN FOODS",
+      "MAE": 478.9984753140104,
+      "RMSE": 672.1450099840356,
+      "WAPE_pct": 6.955903877196468,
+      "Forecast_Accuracy_pct": 93.04409612280354,
+      "Baseline_WAPE_pct": 6.245578882340631
+    },
+    {
+      "family": "BREAD/BAKERY",
+      "MAE": 2011.6835843414017,
+      "RMSE": 2731.9495511826226,
+      "WAPE_pct": 6.997973105706387,
+      "Forecast_Accuracy_pct": 93.0020268942936,
+      "Baseline_WAPE_pct": 5.6156831815501596
+    },
+    {
+      "family": "POULTRY",
+      "MAE": 1492.8642999506746,
+      "RMSE": 2082.796800728678,
+      "WAPE_pct": 7.302938857691857,
+      "Forecast_Accuracy_pct": 92.69706114230814,
+      "Baseline_WAPE_pct": 6.333476566694096
+    },
+    {
+      "family": "PERSONAL CARE",
+      "MAE": 1288.0315118583867,
+      "RMSE": 1733.6950934510787,
+      "WAPE_pct": 7.5837341039385,
+      "Forecast_Accuracy_pct": 92.4162658960615,
+      "Baseline_WAPE_pct": 15.782377277615971
+    },
+    {
+      "family": "BEVERAGES",
+      "MAE": 14957.771379568901,
+      "RMSE": 19975.79708094452,
+      "WAPE_pct": 7.851521518212663,
+      "Forecast_Accuracy_pct": 92.14847848178734,
+      "Baseline_WAPE_pct": 8.741508227653862
+    },
+    {
+      "family": "MEATS",
+      "MAE": 1624.848555071444,
+      "RMSE": 2005.2415290404226,
+      "WAPE_pct": 8.054619735097027,
+      "Forecast_Accuracy_pct": 91.94538026490298,
+      "Baseline_WAPE_pct": 6.578431888716896
+    },
+    {
+      "family": "DAIRY",
+      "MAE": 3773.2156785892175,
+      "RMSE": 4997.583961180854,
+      "WAPE_pct": 8.338635040573037,
+      "Forecast_Accuracy_pct": 91.66136495942696,
+      "Baseline_WAPE_pct": 6.508905380060612
+    },
+    {
+      "family": "DELI",
+      "MAE": 1476.2768321687497,
+      "RMSE": 1907.8917782051856,
+      "WAPE_pct": 9.029202660787101,
+      "Forecast_Accuracy_pct": 90.9707973392129,
+      "Baseline_WAPE_pct": 7.091015140269562
+    },
+    {
+      "family": "EGGS",
+      "MAE": 995.05990749249,
+      "RMSE": 1285.3163627842587,
+      "WAPE_pct": 9.284555977611012,
+      "Forecast_Accuracy_pct": 90.715444022389,
+      "Baseline_WAPE_pct": 7.075432086862134
+    },
+    {
+      "family": "SEAFOOD",
+      "MAE": 116.55654746571368,
+      "RMSE": 152.00067952643687,
+      "WAPE_pct": 10.916899757682257,
+      "Forecast_Accuracy_pct": 89.08310024231774,
+      "Baseline_WAPE_pct": 10.449732045872858
+    },
+    {
+      "family": "HOME CARE",
+      "MAE": 1920.1689230899426,
+      "RMSE": 2326.5291406146557,
+      "WAPE_pct": 11.650756361379983,
+      "Forecast_Accuracy_pct": 88.34924363862001,
+      "Baseline_WAPE_pct": 12.420717105688952
+    },
+    {
+      "family": "LAWN AND GARDEN",
+      "MAE": 115.46088475748992,
+      "RMSE": 170.54527675306863,
+      "WAPE_pct": 13.822684635159813,
+      "Forecast_Accuracy_pct": 86.17731536484018,
+      "Baseline_WAPE_pct": 6.572488926134323
+    },
+    {
+      "family": "HOME AND KITCHEN I",
+      "MAE": 231.7033649161586,
+      "RMSE": 293.13171181476173,
+      "WAPE_pct": 14.055405818389966,
+      "Forecast_Accuracy_pct": 85.94459418161003,
+      "Baseline_WAPE_pct": 10.470124355474674
+    },
+    {
+      "family": "CLEANING",
+      "MAE": 10258.792857183606,
+      "RMSE": 13069.62462749214,
+      "WAPE_pct": 14.963328031318177,
+      "Forecast_Accuracy_pct": 85.03667196868182,
+      "Baseline_WAPE_pct": 19.29076759042137
+    },
+    {
+      "family": "LIQUOR,WINE,BEER",
+      "MAE": 885.6427085779876,
+      "RMSE": 1266.0794165766736,
+      "WAPE_pct": 16.914490232581887,
+      "Forecast_Accuracy_pct": 83.08550976741812,
+      "Baseline_WAPE_pct": 11.935956200662083
+    },
+    {
+      "family": "HOME AND KITCHEN II",
+      "MAE": 283.1083300011251,
+      "RMSE": 360.79009207719633,
+      "WAPE_pct": 17.085939970696966,
+      "Forecast_Accuracy_pct": 82.91406002930303,
+      "Baseline_WAPE_pct": 14.798125088012231
+    },
+    {
+      "family": "GROCERY II",
+      "MAE": 321.91518817734135,
+      "RMSE": 405.759947080661,
+      "WAPE_pct": 18.21061933421376,
+      "Forecast_Accuracy_pct": 81.78938066578624,
+      "Baseline_WAPE_pct": 19.923819580630564
+    },
+    {
+      "family": "LADIESWEAR",
+      "MAE": 105.56582342400839,
+      "RMSE": 128.06601569834854,
+      "WAPE_pct": 18.240840356642387,
+      "Forecast_Accuracy_pct": 81.7591596433576,
+      "Baseline_WAPE_pct": 12.48128095841493
+    },
+    {
+      "family": "PLAYERS AND ELECTRONICS",
+      "MAE": 120.70935556010754,
+      "RMSE": 147.9287991377224,
+      "WAPE_pct": 19.49965358248466,
+      "Forecast_Accuracy_pct": 80.50034641751535,
+      "Baseline_WAPE_pct": 10.801787733563083
+    },
+    {
+      "family": "PET SUPPLIES",
+      "MAE": 102.51487816641544,
+      "RMSE": 124.80799503240738,
+      "WAPE_pct": 22.978529176572497,
+      "Forecast_Accuracy_pct": 77.0214708234275,
+      "Baseline_WAPE_pct": 9.645845786013151
+    },
+    {
+      "family": "BEAUTY",
+      "MAE": 77.26912500289772,
+      "RMSE": 102.78775975989944,
+      "WAPE_pct": 23.777554109005354,
+      "Forecast_Accuracy_pct": 76.22244589099465,
+      "Baseline_WAPE_pct": 17.76592471022669
+    },
+    {
+      "family": "LINGERIE",
+      "MAE": 90.35768239853512,
+      "RMSE": 124.37738884033116,
+      "WAPE_pct": 24.03769151331075,
+      "Forecast_Accuracy_pct": 75.96230848668925,
+      "Baseline_WAPE_pct": 15.748869380154296
+    },
+    {
+      "family": "CELEBRATION",
+      "MAE": 175.27030869944784,
+      "RMSE": 236.78217601275904,
+      "WAPE_pct": 25.10076981565512,
+      "Forecast_Accuracy_pct": 74.89923018434487,
+      "Baseline_WAPE_pct": 13.347336261218254
+    },
+    {
+      "family": "MAGAZINES",
+      "MAE": 120.5916660967097,
+      "RMSE": 157.8064422996453,
+      "WAPE_pct": 32.85578042776579,
+      "Forecast_Accuracy_pct": 67.14421957223422,
+      "Baseline_WAPE_pct": 17.255471800926347
+    },
+    {
+      "family": "AUTOMOTIVE",
+      "MAE": 133.52909007131714,
+      "RMSE": 210.2907426446099,
+      "WAPE_pct": 34.23530212921557,
+      "Forecast_Accuracy_pct": 65.76469787078443,
+      "Baseline_WAPE_pct": 10.836680625587556
+    },
+    {
+      "family": "SCHOOL AND OFFICE SUPPLIES",
+      "MAE": 1712.9217253316995,
+      "RMSE": 2250.2336296685585,
+      "WAPE_pct": 89.0369085332253,
+      "Forecast_Accuracy_pct": 10.9630914667747,
+      "Baseline_WAPE_pct": 96.48271679805943
+    },
+    {
+      "family": "HARDWARE",
+      "MAE": 149.06942478085728,
+      "RMSE": 200.1754405500283,
+      "WAPE_pct": 191.68807301438997,
+      "Forecast_Accuracy_pct": -91.68807301438997,
+      "Baseline_WAPE_pct": 15.94513501928847
+    },
+    {
+      "family": "HOME APPLIANCES",
+      "MAE": 706.3749843029881,
+      "RMSE": 1047.0221177926594,
+      "WAPE_pct": 5532.9633235221,
+      "Forecast_Accuracy_pct": -5432.9633235221,
+      "Baseline_WAPE_pct": 75.45691906005221
+    },
+    {
+      "family": "BABY CARE",
+      "MAE": 699.8188746618546,
+      "RMSE": 1037.8071916953636,
+      "WAPE_pct": 7289.779944394319,
+      "Forecast_Accuracy_pct": -7189.779944394319,
+      "Baseline_WAPE_pct": 57.986111111111114
+    },
+    {
+      "family": "BOOKS",
+      "MAE": 401.4969810637804,
+      "RMSE": 564.7475163950212,
+      "WAPE_pct": 41534.17045487384,
+      "Forecast_Accuracy_pct": -41434.17045487384,
+      "Baseline_WAPE_pct": 148.27586206896552
+    }
+  ],
+  "validation_cutoff": "2017-07-16",
+  "validation_days": 30
+}
