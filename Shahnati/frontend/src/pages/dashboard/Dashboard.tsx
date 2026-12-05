@@ -35,6 +35,7 @@ import {
   LogOut,
   MapPin,
   ChevronRight,
+  Download,
   Trash2,
 } from 'lucide-react'
 
@@ -55,14 +56,14 @@ const navigation = [
 ]
 
 const shipmentStatuses = [
-  { title: 'قيد التنفيذ', value: '0', icon: Clock, color: '#60A5FA' },
-  { title: 'في الانتظار', value: '0', icon: AlertCircle, color: '#DDBB82' },
-  { title: 'في الطريق', value: '0', icon: Truck, color: '#A78BFA' },
-  { title: 'الشحنة معلقة', value: '0', icon: Package, color: '#FBBF24' },
-  { title: 'تم التسليم', value: '0', icon: CheckCircle2, color: '#4ADE80' },
-  { title: 'مُرتجع', value: '0', icon: RotateCcw, color: '#FB923C' },
-  { title: 'ملغي', value: '0', icon: Ban, color: '#F87171' },
-  { title: 'جميع الطلبات', value: '0', icon: PackageCheck, color: '#DDBB82' },
+  { title: 'قيد التنفيذ', value: '0', icon: Clock, color: '#668B70' },
+  { title: 'في الانتظار', value: '0', icon: AlertCircle, color: '#B4774C' },
+  { title: 'في الطريق', value: '0', icon: Truck, color: '#3F7967' },
+  { title: 'الشحنة معلقة', value: '0', icon: Package, color: '#C18A54' },
+  { title: 'تم التسليم', value: '0', icon: CheckCircle2, color: '#4D8967' },
+  { title: 'مُرتجع', value: '0', icon: RotateCcw, color: '#B4774C' },
+  { title: 'ملغي', value: '0', icon: Ban, color: '#B96858' },
+  { title: 'جميع الطلبات', value: '0', icon: PackageCheck, color: '#B4774C' },
 ]
 
 const quickActions = [
@@ -120,9 +121,9 @@ type ParcelRow = {
 }
 
 const fieldClass =
-  'w-full rounded-xl border border-white/15 bg-[#0A2238] px-3 py-3 text-sm text-white outline-none transition placeholder:text-white/30 focus:border-[#DDBB82] focus:ring-1 focus:ring-[#DDBB82]/30'
+  'w-full rounded-xl border border-[#E4DED1] bg-[#FFFEFA] px-3 py-3 text-sm text-[#25352E] outline-none transition placeholder:text-[#929A91] focus:border-[#668B70] focus:ring-2 focus:ring-[#DCE7DF]'
 
-const labelClass = 'mb-2 block text-xs font-semibold text-white/75'
+const labelClass = 'mb-2 block text-xs font-semibold text-[#34483D]'
 
 const initialRecipient: RecipientForm = {
   firstName: '',
@@ -141,6 +142,11 @@ const initialRecipient: RecipientForm = {
 
 export default function Dashboard() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
+
+  const [installPrompt, setInstallPrompt] = useState<any>(null)
+  const [showIOSInstall, setShowIOSInstall] = useState(false)
+  const [isAppInstalled, setIsAppInstalled] = useState(false)
+
   const [isLoggingOut, setIsLoggingOut] = useState(false)
   const [isSavingOrder, setIsSavingOrder] = useState(false)
   const [user, setUser] = useState<User | null>(null)
@@ -174,6 +180,42 @@ export default function Dashboard() {
     const timeoutId = window.setTimeout(() => setFormNotice(''), 5000)
     return () => window.clearTimeout(timeoutId)
   }, [formNotice])
+  
+    useEffect(() => {
+    const isStandalone =
+      window.matchMedia('(display-mode: standalone)').matches ||
+      ('standalone' in navigator &&
+        (navigator as Navigator & { standalone?: boolean }).standalone === true)
+
+    setIsAppInstalled(isStandalone)
+
+    const handleBeforeInstall = (event: Event) => {
+      event.preventDefault()
+      setInstallPrompt(event)
+    }
+
+    const handleInstalled = () => {
+      setIsAppInstalled(true)
+      setInstallPrompt(null)
+      setShowIOSInstall(false)
+    }
+
+    const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent)
+
+    if (isIOS && !isStandalone) {
+      setShowIOSInstall(true)
+    }
+
+    window.addEventListener('beforeinstallprompt', handleBeforeInstall)
+    window.addEventListener('appinstalled', handleInstalled)
+
+    return () => {
+      window.removeEventListener('beforeinstallprompt', handleBeforeInstall)
+      window.removeEventListener('appinstalled', handleInstalled)
+    }
+  }, [])
+
+
 
   function openShipmentModal() {
     setShipmentStep(1)
@@ -186,6 +228,25 @@ export default function Dashboard() {
     setShipmentModalOpen(false)
     setFormNotice('')
   }
+
+  async function handleInstallApp() {
+    if (installPrompt) {
+      await installPrompt.prompt()
+
+      const result = await installPrompt.userChoice
+
+      if (result.outcome === 'accepted') {
+        setInstallPrompt(null)
+      }
+
+      return
+    }
+
+    if (showIOSInstall) {
+      alert('لتثبيت شحنتي على iPhone: اضغط على زر المشاركة في Safari، ثم اختر "إضافة إلى الشاشة الرئيسية".')
+    }
+  }
+
 
   function updateRecipient<K extends keyof RecipientForm>(
     key: K,
@@ -443,9 +504,188 @@ export default function Dashboard() {
   return (
     <div
       dir="rtl"
-      className="min-h-screen bg-[#071D32] text-white"
+      className="sf-shell min-h-screen bg-[#F4F2EB] text-[#25352E] antialiased"
       style={{ fontFamily: 'Alexandria, sans-serif' }}
     >
+
+      <style>{`
+        .sf-shell {
+          --sf-forest: #174b3f;
+          --sf-copper: #b4774c;
+          --sf-line: rgba(23, 75, 63, .11);
+          background:
+            radial-gradient(ellipse at 8% 8%, rgba(180,119,76,.10), transparent 28rem),
+            radial-gradient(ellipse at 92% 30%, rgba(23,75,63,.08), transparent 34rem),
+            #f4f2eb;
+          min-height: 100vh;
+        }
+        .sf-page { background: transparent !important; }
+        .sf-header {
+          background: rgba(250,249,244,.78) !important;
+          border-color: rgba(23,75,63,.10) !important;
+          box-shadow: 0 8px 32px rgba(27,48,39,.045);
+          -webkit-backdrop-filter: blur(22px) saturate(145%);
+          backdrop-filter: blur(22px) saturate(145%);
+        }
+        .sf-main { width: min(100%, 1600px); }
+        .sf-nav-item { min-height: 40px; white-space: nowrap; }
+        .sf-hero {
+          isolation: isolate;
+          background:
+            radial-gradient(circle at 12% 15%, rgba(255,255,255,.16), transparent 18rem),
+            linear-gradient(118deg, #123d34 0%, #174b3f 52%, #286454 100%) !important;
+          border: 1px solid rgba(255,255,255,.18) !important;
+          box-shadow: 0 22px 55px rgba(23,75,63,.17), inset 0 1px 0 rgba(255,255,255,.16);
+        }
+        .sf-hero:after {
+          content: "";
+          position: absolute;
+          z-index: -1;
+          width: 22rem; height: 22rem;
+          left: -7rem; top: -13rem;
+          border: 1px solid rgba(255,255,255,.13);
+          border-radius: 50%;
+          box-shadow: 0 0 0 2.5rem rgba(255,255,255,.025), 0 0 0 5rem rgba(255,255,255,.02);
+          pointer-events: none;
+        }
+        .sf-surface {
+          background: rgba(255,254,250,.76) !important;
+          border-color: rgba(23,75,63,.12) !important;
+          box-shadow: 0 12px 32px rgba(34,51,42,.045), inset 0 1px 0 rgba(255,255,255,.85);
+          -webkit-backdrop-filter: blur(18px) saturate(130%);
+          backdrop-filter: blur(18px) saturate(130%);
+          transition: transform .28s ease, box-shadow .28s ease, border-color .28s ease;
+        }
+        .sf-surface:hover {
+          transform: translateY(-3px);
+          border-color: rgba(23,75,63,.24) !important;
+          box-shadow: 0 18px 42px rgba(34,51,42,.085), inset 0 1px 0 rgba(255,255,255,.95);
+        }
+        .sf-action-grid > button,
+        .sf-status-grid > div,
+        .sf-support-grid > div,
+        .sf-guide {
+          position: relative;
+          isolation: isolate;
+          overflow: hidden;
+          border-color: rgba(23,75,63,.12) !important;
+          background: rgba(255,254,250,.78) !important;
+          box-shadow: 0 10px 28px rgba(34,51,42,.045), inset 0 1px 0 rgba(255,255,255,.9);
+          transition: transform .28s ease, box-shadow .28s ease, border-color .28s ease, background .28s ease;
+        }
+        .sf-action-grid > button:before,
+        .sf-status-grid > div:before,
+        .sf-support-grid > div:before {
+          content: "";
+          position: absolute;
+          inset: 0;
+          z-index: -1;
+          background: linear-gradient(125deg, rgba(255,255,255,.45), transparent 52%);
+          opacity: .7;
+          pointer-events: none;
+        }
+        .sf-action-grid > button:not(:disabled):hover,
+        .sf-status-grid > div:hover,
+        .sf-support-grid > div:hover,
+        .sf-guide:hover {
+          transform: translateY(-4px);
+          border-color: rgba(23,75,63,.24) !important;
+          box-shadow: 0 20px 42px rgba(34,51,42,.09);
+        }
+        .sf-action-grid > button:disabled { opacity: 1; }
+        .sf-wallet-grid { align-items: stretch; }
+        .sf-modal-overlay { animation: sf-fade .2s ease both; }
+        .sf-modal {
+          position: relative;
+          background: linear-gradient(135deg, rgba(248,252,248,.88), rgba(235,244,237,.76)) !important;
+          border: 1px solid rgba(255,255,255,.72) !important;
+          box-shadow: 0 30px 100px rgba(8,31,24,.34), inset 0 1px 0 rgba(255,255,255,.85);
+          -webkit-backdrop-filter: blur(34px) saturate(165%);
+          backdrop-filter: blur(34px) saturate(165%);
+          animation: sf-rise .32s cubic-bezier(.2,.75,.25,1) both;
+        }
+        .sf-modal:before {
+          content: "";
+          position: absolute; inset: 0 0 auto; height: 1px;
+          background: linear-gradient(90deg, transparent, rgba(255,255,255,.95), transparent);
+          pointer-events: none;
+        }
+        .sf-modal-overlay {
+          background: rgba(7,30,24,.62) !important;
+          -webkit-backdrop-filter: blur(18px) saturate(125%);
+          backdrop-filter: blur(18px) saturate(125%);
+        }
+        .sf-modal-body input, .sf-modal-body select, .sf-modal-body textarea {
+          background: rgba(255,255,255,.58) !important;
+          border-color: rgba(23,75,63,.16);
+          -webkit-backdrop-filter: blur(10px);
+          backdrop-filter: blur(10px);
+        }
+        .sf-network {
+          position: relative; isolation: isolate; overflow: hidden;
+          border: 1px solid rgba(255,255,255,.13);
+          background:
+            radial-gradient(ellipse at 18% 12%, rgba(65,133,105,.28), transparent 38%),
+            radial-gradient(ellipse at 85% 85%, rgba(180,119,76,.13), transparent 34%),
+            linear-gradient(125deg,#102f29,#17483d 58%,#12372f);
+          box-shadow: 0 24px 60px rgba(12,48,38,.17), inset 0 1px 0 rgba(255,255,255,.10);
+        }
+        .sf-network-grid {
+          background-image: linear-gradient(rgba(220,240,225,.045) 1px,transparent 1px),linear-gradient(90deg,rgba(220,240,225,.045) 1px,transparent 1px);
+          background-size: 32px 32px;
+          mask-image: linear-gradient(90deg,transparent,#000 12%,#000 88%,transparent);
+        }
+        .sf-route { stroke-dasharray: 9 12; animation: sf-route-flow 18s linear infinite; }
+        .sf-route-alt { animation-duration: 24s; animation-direction: reverse; }
+        .sf-node { animation: sf-node-pulse 2.8s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+        .sf-node:nth-of-type(2n) { animation-delay: .8s; }
+        .sf-moving-dot { filter: drop-shadow(0 0 7px rgba(232,190,137,.9)); }
+        @keyframes sf-route-flow { to { stroke-dashoffset: -210; } }
+        @keyframes sf-node-pulse { 0%,100% { opacity:.72; transform:scale(.88); } 50% { opacity:1; transform:scale(1.18); } }
+
+        .sf-modal-body { min-height: 0; flex: 1 1 auto; overscroll-behavior: contain; }
+        .sf-modal-body input, .sf-modal-body select, .sf-modal-body textarea {
+          min-width: 0;
+          max-width: 100%;
+          color: #25352e;
+          background-color: rgba(255,254,250,.92);
+          border-color: rgba(23,75,63,.17);
+          transition: border-color .2s ease, box-shadow .2s ease, background .2s ease;
+        }
+        .sf-modal-body input:focus, .sf-modal-body select:focus, .sf-modal-body textarea:focus {
+          border-color: #668b70;
+          box-shadow: 0 0 0 3px rgba(102,139,112,.13);
+        }
+        .sf-modal-body label { min-width: 0; }
+        .sf-modal-body .text-amber-100\\/80 { color: #8b6335 !important; }
+        .sf-modal-body .bg-amber-300\\/5 { background: rgba(196,145,72,.09) !important; }
+        .sf-modal-body .border-amber-300\\/15 { border-color: rgba(196,145,72,.22) !important; }
+        .sf-modal-body .text-rose-300 { color: #b64f4f !important; }
+        .sf-modal-body .border-rose-400\\/80 { border-color: rgba(190,75,75,.7) !important; }
+        .sf-modal-body .bg-\\[\\#F8F6EF\\] { background: rgba(244,242,235,.72) !important; }
+        .sf-modal button, .sf-header button { -webkit-tap-highlight-color: transparent; }
+        .sf-shell button:focus-visible { outline: 3px solid rgba(180,119,76,.38); outline-offset: 3px; }
+        .sf-shell svg { flex-shrink: 0; }
+        @keyframes sf-fade { from { opacity: 0; } to { opacity: 1; } }
+        @keyframes sf-rise { from { opacity: 0; transform: translateY(14px) scale(.985); } to { opacity: 1; transform: translateY(0) scale(1); } }
+        @media (max-width: 640px) {
+          .sf-main { padding-left: 1rem; padding-right: 1rem; }
+          .sf-hero { border-radius: 1.5rem !important; padding: 1.35rem !important; }
+          .sf-action-grid > button, .sf-status-grid > div { min-width: 0; }
+          .sf-modal-overlay { padding: .5rem !important; align-items: center; }
+          .sf-modal { max-height: 96dvh !important; border-radius: 1.15rem !important; }
+          .sf-modal-body { padding: 1rem !important; }
+          .sf-modal-body .grid { min-width: 0; }
+        }
+        @media (prefers-reduced-motion: reduce) {
+          .sf-shell *, .sf-shell *:before, .sf-shell *:after {
+            animation-duration: .01ms !important;
+            animation-iteration-count: 1 !important;
+            scroll-behavior: auto !important;
+            transition-duration: .01ms !important;
+          }
+        }
+      `}</style>
       {formNotice && (
         <div
           className="fixed inset-x-4 top-4 z-[200] mx-auto w-auto max-w-lg sm:inset-x-auto sm:right-6 sm:w-full"
@@ -472,12 +712,12 @@ export default function Dashboard() {
               <p className="text-sm font-bold">
                 {formNoticeType === 'success' ? 'تم بنجاح' : formNoticeType === 'error' ? 'تعذّر إكمال العملية' : 'نحتاج إلى انتباهك'}
               </p>
-              <p className="mt-1 text-xs leading-6 text-white/75">{formNotice}</p>
+              <p className="mt-1 text-xs leading-6 text-[#68736C]">{formNotice}</p>
             </div>
             <button
               type="button"
               onClick={() => setFormNotice('')}
-              className="rounded-lg p-1.5 text-white/55 transition hover:bg-white/10 hover:text-white"
+              className="rounded-lg p-1.5 text-[#25352E]/55 transition hover:bg-[#ECE9DF] hover:text-[#25352E]"
               aria-label="إغلاق التنبيه"
             >
               <X size={17} />
@@ -485,182 +725,144 @@ export default function Dashboard() {
           </div>
         </div>
       )}
-      <div className="flex min-h-screen">
-
-        {/* القائمة الجانبية */}
-        <aside
-          className={`fixed inset-y-0 right-0 z-50 flex w-72 flex-col border-l border-white/10 bg-[#091F35] p-5 transition-transform duration-300 lg:static lg:translate-x-0 ${
-            mobileMenuOpen ? 'translate-x-0' : 'translate-x-full'
-          }`}
-        >
-          <div className="mb-8 flex items-center justify-between px-2">
-            <div className="flex items-center gap-3">
-              <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#DDBB82] text-[#071D32]">
-                <Truck size={25} />
+      <div className="sf-page min-h-screen bg-[#F4F2EB]">
+        {/* شريط التنقل العلوي — هوية FLOW */}
+        <header className="sf-header sticky top-0 z-40 border-b border-[#E6E1D6] bg-[#F4F2EB]/95 backdrop-blur-xl">
+          <div className="mx-auto flex max-w-[1600px] items-center justify-between gap-4 px-4 py-3 md:px-8">
+            <div className="flex shrink-0 items-center gap-3">
+              <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-[#174B3F] text-[#F4F2EB] shadow-lg shadow-[#174B3F]/15">
+                <Truck size={23} />
               </div>
-
               <div>
-                <h1 className="text-xl font-bold text-[#DDBB82]">شحنتي</h1>
-                <p className="text-[10px] tracking-widest text-white/50">
-                  SHAHNATI
-                </p>
+                <h1 className="text-xl font-black tracking-tight text-[#174B3F]">شحنتي</h1>
+                <p className="text-[9px] font-bold tracking-[0.28em] text-[#B4774C]">SHAHNATI FLOW</p>
               </div>
             </div>
 
-            <button
-              type="button"
-              onClick={() => setMobileMenuOpen(false)}
-              className="text-white/60 lg:hidden"
-              aria-label="إغلاق القائمة"
-            >
-              <X size={22} />
-            </button>
-          </div>
+            <nav className="hidden items-center gap-1 xl:flex" aria-label="التنقل الرئيسي">
+              {navigation.map((item) => {
+                const Icon = item.icon
+                return (
+                  <div
+                    key={item.title}
+                    className={`sf-nav-item flex min-w-0 cursor-default items-center gap-2 rounded-full px-3 py-2 text-xs transition-all duration-300 ${
+                      item.active
+                        ? 'bg-[#174B3F] font-bold text-[#F8F6EF] shadow-md shadow-[#174B3F]/15'
+                        : 'text-[#68736C] hover:bg-[#FFFEFA] hover:text-[#174B3F]'
+                    }`}
+                  >
+                    <Icon size={15} />
+                    <span>{item.title}</span>
+                  </div>
+                )
+              })}
+            </nav>
 
-          <p className="mb-3 px-3 text-xs text-white/40">
-            القائمة الرئيسية
-          </p>
-
-          <nav className="flex-1 space-y-1 overflow-y-auto">
-            {navigation.map((item) => {
-              const Icon = item.icon
-
-              return (
-                <div
-                  key={item.title}
-                  className={`flex cursor-default items-center gap-3 rounded-xl px-4 py-3 text-sm transition ${
-                    item.active
-                      ? 'border border-[#DDBB82]/20 bg-[#DDBB82]/15 font-semibold text-[#DDBB82]'
-                      : 'text-white/65 hover:bg-white/5 hover:text-white'
-                  }`}
-                >
-                  <Icon size={19} />
-                  <span>{item.title}</span>
-                  {item.active && (
-                    <span className="mr-auto h-1.5 w-1.5 rounded-full bg-[#DDBB82]" />
-                  )}
-                </div>
-              )
-            })}
-
-            <div className="my-4 border-t border-white/10" />
-
-            <p className="mb-3 px-3 text-xs text-white/40">
-              الحساب
-            </p>
-
-            <div className="flex items-center gap-3 rounded-xl px-4 py-3 text-sm text-white/65">
-              <Settings size={19} />
-              <span>الإعدادات</span>
-            </div>
-          </nav>
-
-          {/* بطاقة الدعم */}
-          <div className="mt-5 rounded-2xl border border-[#DDBB82]/20 bg-[#DDBB82]/5 p-4">
-            <div className="mb-3 flex h-10 w-10 items-center justify-center rounded-xl bg-[#DDBB82]/10 text-[#DDBB82]">
-              <Headphones size={21} />
-            </div>
-
-            <p className="mb-1 text-sm font-semibold">
-              تحتاج إلى مساعدة؟
-            </p>
-
-            <p className="text-xs leading-6 text-white/50">
-              فريق شحنتي هنا لمساعدتك في إدارة شحناتك.
-            </p>
-          </div>
-        </aside>
-
-        {/* خلفية القائمة على الجوال */}
-        {mobileMenuOpen && (
-          <button
-            type="button"
-            aria-label="إغلاق القائمة"
-            onClick={() => setMobileMenuOpen(false)}
-            className="fixed inset-0 z-40 bg-black/60 lg:hidden"
-          />
-        )}
-
-        {/* محتوى الصفحة */}
-        <main className="min-w-0 flex-1 p-4 md:p-7 lg:p-9">
-
-          {/* الشريط العلوي */}
-          <header className="mb-8 flex items-center justify-between gap-4">
-            <div className="flex items-center gap-3">
+            <div className="flex shrink-0 items-center gap-2">
               <button
                 type="button"
-                onClick={() => setMobileMenuOpen(true)}
-                className="rounded-xl border border-white/10 bg-white/5 p-2.5 text-white/80 lg:hidden"
+                onClick={() => setMobileMenuOpen((open) => !open)}
+                className="rounded-xl border border-[#DED9CD] bg-[#FFFEFA] p-2.5 text-[#174B3F] xl:hidden"
                 aria-label="فتح القائمة"
+                aria-expanded={mobileMenuOpen}
               >
-                <Menu size={21} />
+                {mobileMenuOpen ? <X size={19} /> : <Menu size={19} />}
               </button>
-
-              <div>
-                <h2 className="text-xl font-bold md:text-2xl">
-                  الرئيسية
-                </h2>
-                <p className="mt-2 text-xs text-white/45 md:text-sm">
-                  أهلاً بك، {displayName}
-                </p>
-              </div>
-            </div>
-
-            <div className="flex items-center gap-3">
               <button
                 type="button"
-                className="hidden items-center gap-2 rounded-xl border border-white/10 bg-white/5 px-4 py-2.5 text-xs text-white/50 sm:flex"
+                className="hidden h-10 items-center gap-2 rounded-full border border-[#DED9CD] bg-[#FFFEFA] px-4 text-xs text-[#68736C] transition hover:border-[#174B3F]/30 sm:flex"
               >
-                <Search size={16} />
+                <Search size={15} />
                 بحث
               </button>
-
               <button
                 type="button"
-                className="relative flex h-10 w-10 items-center justify-center rounded-xl border border-white/10 bg-white/5"
+                className="relative flex h-10 w-10 items-center justify-center rounded-full border border-[#DED9CD] bg-[#FFFEFA] text-[#174B3F]"
                 aria-label="الإشعارات"
               >
-                <Bell size={19} />
-                <span className="absolute left-2 top-2 h-2 w-2 rounded-full bg-[#DDBB82]" />
+                <Bell size={18} />
+                <span className="absolute left-2 top-2 h-2 w-2 rounded-full bg-[#B4774C]" />
               </button>
 
-              <div className="hidden min-w-0 max-w-44 text-right sm:block">
-                <p className="truncate text-xs font-semibold text-white">
-                  {displayName}
-                </p>
-                <p className="truncate text-[10px] text-white/45">
-                  {storeName || user?.email || 'حساب شحنتي'}
-                </p>
-              </div>
+                                          {!isAppInstalled && (installPrompt || showIOSInstall) && (
+                <button
+                  type="button"
+                  onClick={handleInstallApp}
+                  className="flex h-9 shrink-0 items-center justify-center gap-1.5 rounded-full border border-[#B4774C]/30 bg-[#F8F0E7] px-2.5 text-[11px] font-bold text-[#174B3F] shadow-sm transition-all hover:bg-[#F2E5D7] sm:h-10 sm:gap-2 sm:px-4 sm:text-xs"
+                >
+                  <Download size={15} />
+                  <span>تثبيت</span>
+                </button>
+              )}
 
+              <div className="hidden min-w-0 max-w-40 text-right sm:block">
+                <p className="truncate text-xs font-bold text-[#25352E]">{displayName}</p>
+                <p className="truncate text-[10px] text-[#7C877F]">{storeName || user?.email || 'حساب شحنتي'}</p>
+              </div>
               <div
                 title={displayName}
                 aria-label={`المستخدم: ${displayName}`}
-                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#DDBB82] font-bold text-[#071D32]"
+                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#DCE7DF] font-black text-[#174B3F]"
               >
                 {avatarInitial}
               </div>
-
-              {/* زر تسجيل الخروج */}
               <button
                 type="button"
                 onClick={handleLogout}
                 disabled={isLoggingOut}
-                className="flex h-10 items-center justify-center gap-2 rounded-xl border border-red-400/20 bg-red-400/10 px-3 text-xs font-semibold text-red-300 transition hover:bg-red-400/20 disabled:cursor-not-allowed disabled:opacity-50 sm:px-4"
+                className="flex h-10 items-center justify-center gap-2 rounded-full border border-[#E8D8D0] bg-[#FBF5F1] px-3 text-xs font-semibold text-[#9A5943] transition hover:bg-[#F4E8E1] disabled:cursor-not-allowed disabled:opacity-50 sm:px-4"
                 aria-label="تسجيل الخروج"
               >
-                <LogOut size={17} />
-                <span>
-                  {isLoggingOut ? 'جارٍ الخروج...' : 'تسجيل الخروج'}
-                </span>
+                <LogOut size={16} />
+                <span className="hidden sm:inline">{isLoggingOut ? 'جارٍ الخروج...' : 'خروج'}</span>
               </button>
             </div>
-          </header>
+          </div>
+
+          {mobileMenuOpen && (
+            <div className="border-t border-[#E6E1D6] bg-[#FBFAF6] px-4 py-3 shadow-xl xl:hidden">
+              <nav className="mx-auto grid max-w-[1600px] grid-cols-2 gap-2 sm:grid-cols-3" aria-label="قائمة الجوال">
+                {navigation.map((item) => {
+                  const Icon = item.icon
+                  return (
+                    <div
+                      key={item.title}
+                      className={`flex min-w-0 items-center gap-2 rounded-xl px-3 py-3 text-xs ${
+                        item.active ? 'bg-[#174B3F] font-bold text-white' : 'bg-[#FFFEFA] text-[#68736C]'
+                      }`}
+                    >
+                      <Icon size={16} />
+                      <span>{item.title}</span>
+                    </div>
+                  )
+                })}
+                <div className="flex items-center gap-2 rounded-xl bg-[#FFFEFA] px-3 py-3 text-xs text-[#68736C]">
+                  <Settings size={16} />
+                  <span>الإعدادات</span>
+                </div>
+              </nav>
+            </div>
+          )}
+        </header>
+
+        <main className="sf-main mx-auto min-w-0 max-w-[1600px] px-4 py-6 md:px-8 md:py-9">
+          {/* عنوان مساحة العمل */}
+          <div className="mb-8 flex flex-col justify-between gap-3 border-b border-[#DED9CD] pb-5 sm:flex-row sm:items-end">
+            <div>
+              <p className="mb-2 text-[11px] font-bold tracking-[0.18em] text-[#B4774C]">مساحة العمل / OVERVIEW</p>
+              <h2 className="text-2xl font-black tracking-tight text-[#20382F] md:text-3xl">الرئيسية</h2>
+              <p className="mt-2 text-sm text-[#78827A]">أهلاً بك، {displayName}</p>
+            </div>
+            <div className="flex items-center gap-2 text-xs text-[#78827A]">
+              <span className="h-2 w-2 rounded-full bg-[#668B70]" />
+              مساحة التاجر جاهزة للعمل
+            </div>
+          </div>
 
           {/* بيانات التاجر */}
-          <section className="mb-6 flex flex-col justify-between gap-4 rounded-2xl border border-[#DDBB82]/20 bg-gradient-to-l from-[#123653] to-[#0B263F] p-5 md:flex-row md:items-center md:p-7">
+          <section className="sf-hero relative mb-8 flex flex-col justify-between gap-4 overflow-hidden rounded-[2rem] border border-[#174B3F]/10 bg-[#174B3F] p-6 text-[#F8F6EF] shadow-xl shadow-[#174B3F]/10 md:flex-row md:items-center md:p-9">
             <div>
-              <p className="mb-2 text-sm text-[#DDBB82]">
+              <p className="mb-2 text-sm font-semibold text-[#D9B58D]">
                 مرحباً بك في شحنتي
               </p>
 
@@ -668,26 +870,126 @@ export default function Dashboard() {
                 أهلاً بك في رحلتك مع شحنتي
               </h2>
 
-              <p className="max-w-xl text-sm leading-7 text-white/60">
+              <p className="max-w-xl text-sm leading-7 text-[#E2E9E1]">
                 شحن سلس في لمحة واحدة — تابع عملياتك وأدر شحناتك
                 وحسّن تجربة التوصيل من مكان واحد.
               </p>
             </div>
 
-            <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl border border-[#DDBB82]/20 bg-[#DDBB82]/10 text-[#DDBB82]">
+            <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl border border-white/15 bg-white/10 text-[#F4F2EB]">
               <Truck size={30} />
             </div>
           </section>
 
-          {/* نقاط الولاء والمحفظة */}
-          <section className="mb-8 grid grid-cols-1 gap-4 xl:grid-cols-2">
+          {/* شبكة النقل البصرية المجردة */}
+          <section className="sf-network mb-8 rounded-[1.8rem] p-5 text-white md:p-7">
+            <div className="relative z-10 mb-4 flex flex-wrap items-end justify-between gap-3">
+              <div>
+                <p className="mb-2 text-[10px] font-bold tracking-[.22em] text-[#D9B58D]">SHAHNATI • LOGISTICS INTELLIGENCE</p>
+                <h3 className="text-lg font-bold md:text-xl">منظومة الربط اللوجستي</h3>
+                <p className="mt-1 text-xs text-white/55">شبكة بصرية ديناميكية — كل نقطة ومسار جزء من منظومة واحدة</p>
+              </div>
+              <div className="flex items-center gap-2 rounded-full border border-white/15 bg-white/[.08] px-3 py-2 text-[10px] text-white/75 backdrop-blur-xl">
+                <span className="h-2 w-2 animate-pulse rounded-full bg-[#D9B58D]" />
+                LIVE NETWORK
+              </div>
+            </div>
+            <div className="sf-network-grid absolute inset-0 opacity-70" />
+            <div className="relative z-10 overflow-hidden rounded-2xl border border-white/10 bg-[#061F1B]/45 px-1 py-2 shadow-[inset_0_0_55px_rgba(0,0,0,.28)] backdrop-blur-md">
+              <svg viewBox="0 0 1000 390" role="img" aria-label="تصور تجريدي متحرك لشبكة لوجستية مترابطة دون أسماء أو تسميات" className="h-auto w-full">
+                <defs>
+                  <linearGradient id="sf-route-gradient" x1="0" y1="0" x2="1" y2="1">
+                    <stop offset="0%" stopColor="#D9B58D" stopOpacity=".12" />
+                    <stop offset="48%" stopColor="#9DDDB8" stopOpacity=".9" />
+                    <stop offset="100%" stopColor="#D9B58D" stopOpacity=".22" />
+                  </linearGradient>
+                  <linearGradient id="sf-route-hot" x1="0" y1="0" x2="1" y2="0">
+                    <stop offset="0%" stopColor="#F1C99E" stopOpacity="0" />
+                    <stop offset="50%" stopColor="#F1C99E" stopOpacity="1" />
+                    <stop offset="100%" stopColor="#F1C99E" stopOpacity="0" />
+                  </linearGradient>
+                  <radialGradient id="sf-node-glow">
+                    <stop offset="0%" stopColor="#F7D8B5" stopOpacity="1" />
+                    <stop offset="45%" stopColor="#9DDDB8" stopOpacity=".45" />
+                    <stop offset="100%" stopColor="#9DDDB8" stopOpacity="0" />
+                  </radialGradient>
+                  <filter id="sf-blur-glow" x="-200%" y="-200%" width="400%" height="400%">
+                    <feGaussianBlur stdDeviation="5" />
+                  </filter>
+                </defs>
 
-            <div className="relative overflow-hidden rounded-2xl border border-[#DDBB82]/20 bg-[#102B44] p-5 md:p-6">
-              <div className="absolute -left-8 -top-8 h-32 w-32 rounded-full bg-[#DDBB82]/5" />
+                {/* طبقات التضاريس والمسارات الثانوية */}
+                <g fill="none" stroke="#9BCDB1" strokeOpacity=".12">
+                  <path d="M-20 290 C120 190 145 55 315 65 S520 180 660 80 890 20 1030 105" strokeWidth="1.2"/>
+                  <path d="M-30 330 C130 220 190 115 330 125 S530 235 690 135 875 75 1030 165" strokeWidth="1"/>
+                  <path d="M-20 235 C120 140 210 15 365 35 S565 145 710 55 900 5 1020 65" strokeWidth=".8"/>
+                  <path d="M20 390 C180 270 250 220 390 245 S600 345 760 250 920 210 1020 260" strokeWidth="1"/>
+                  <path d="M85 -20 C170 100 240 150 370 175 S590 160 720 265 900 340 980 410" strokeWidth=".8"/>
+                </g>
+
+                {/* شبكة الربط الأساسية */}
+                <g fill="none" stroke="url(#sf-route-gradient)" strokeLinecap="round">
+                  <path d="M55 230 Q145 80 260 135 T475 95 T700 145 T945 70" strokeWidth="2.5" className="sf-route"/>
+                  <path d="M70 335 Q190 250 260 135 T500 275 T730 225 T945 70" strokeWidth="2" className="sf-route sf-route-alt"/>
+                  <path d="M55 230 Q170 315 330 330 T570 300 T790 340 T945 70" strokeWidth="1.7" className="sf-route"/>
+                  <path d="M260 135 Q350 25 475 95 T700 145 Q820 175 945 70" strokeWidth="1.4" className="sf-route sf-route-alt"/>
+                  <path d="M145 70 Q250 205 390 205 T610 185 T850 275" strokeWidth="1.5" className="sf-route"/>
+                  <path d="M145 70 Q235 25 350 45 T570 65 T790 30" strokeWidth="1.1" className="sf-route sf-route-alt"/>
+                  <path d="M330 330 Q370 210 475 95 M500 275 Q535 180 700 145 M610 185 Q690 265 850 275 M390 205 Q450 315 570 300" strokeWidth="1.1" opacity=".7"/>
+                </g>
+
+                {/* مسارات ضوئية دقيقة */}
+                <g fill="none" stroke="#D8B58E" strokeWidth="1" strokeOpacity=".65">
+                  <path d="M55 230 Q145 80 260 135 T475 95 T700 145 T945 70" strokeDasharray="2 18" className="sf-route"/>
+                  <path d="M70 335 Q190 250 260 135 T500 275 T730 225 T945 70" strokeDasharray="1 15" className="sf-route sf-route-alt"/>
+                </g>
+
+                {/* نقاط الشبكة — بلا تسميات */}
+                {[
+                  [55,230,8],[145,70,5],[175,285,4],[260,135,10],[330,330,6],
+                  [390,205,5],[475,95,9],[500,275,6],[570,300,4],[610,185,7],
+                  [700,145,11],[730,225,5],[790,30,4],[850,275,7],[945,70,9],
+                  [905,190,4],[105,155,3],[350,45,4],[430,350,3],[650,55,4],
+                  [810,115,4],[920,330,3],[225,350,3],[545,35,3],[760,350,4]
+                ].map(([x,y,r],i) => (
+                  <g key={`node-${i}`}>
+                    <circle cx={x} cy={y} r={r*3.1} fill="url(#sf-node-glow)" opacity=".65" filter="url(#sf-blur-glow)" />
+                    <circle cx={x} cy={y} r={r} fill={i%4===0 ? "#F1C99E" : "#A8D9B8"} className="sf-node"/>
+                    <circle cx={x} cy={y} r={r+6} fill="none" stroke={i%4===0 ? "#F1C99E" : "#A8D9B8"} strokeOpacity=".28" />
+                    {r>=8 && <circle cx={x} cy={y} r={r+13} fill="none" stroke="#D9B58D" strokeOpacity=".18" strokeDasharray="2 5" />}
+                  </g>
+                ))}
+
+                {/* نبضات متحركة على عدة مسارات */}
+                <circle r="4.5" fill="#FFF0D9" className="sf-moving-dot">
+                  <animateMotion dur="7s" repeatCount="indefinite" path="M55 230 Q145 80 260 135 T475 95 T700 145 T945 70"/>
+                </circle>
+                <circle r="3.5" fill="#9FE0B6" className="sf-moving-dot">
+                  <animateMotion dur="10s" begin="-3s" repeatCount="indefinite" path="M70 335 Q190 250 260 135 T500 275 T730 225 T945 70"/>
+                </circle>
+                <circle r="3" fill="#F1C99E" className="sf-moving-dot">
+                  <animateMotion dur="12s" begin="-6s" repeatCount="indefinite" path="M145 70 Q250 205 390 205 T610 185 T850 275"/>
+                </circle>
+                <circle r="2.5" fill="#C5F1D2" className="sf-moving-dot">
+                  <animateMotion dur="8.5s" begin="-2s" repeatCount="indefinite" path="M330 330 Q370 210 475 95 T700 145 Q820 175 945 70"/>
+                </circle>
+              </svg>
+            </div>
+            <div className="relative z-10 mt-3 flex flex-wrap items-center justify-between gap-2 text-[10px] text-white/50">
+              <span>تصور بصري تجريدي لحركة البيانات والشحنات</span>
+              <span className="flex items-center gap-2"><span className="h-1.5 w-1.5 rounded-full bg-[#F1C99E]" /> نقاط ومسارات مترابطة</span>
+            </div>
+          </section>
+
+          {/* نقاط الولاء والمحفظة */}
+          <section className="sf-wallet-grid mb-8 grid grid-cols-1 gap-4 xl:grid-cols-2">
+
+            <div className="sf-surface relative overflow-hidden rounded-2xl border border-[#E4DED1] bg-[#FFFEFA] p-5 md:p-6">
+              <div className="absolute -left-8 -top-8 h-32 w-32 rounded-full bg-[#174B3F]/5" />
 
               <div className="relative flex items-start justify-between gap-3">
                 <div>
-                  <div className="mb-3 flex items-center gap-2 text-[#DDBB82]">
+                  <div className="mb-3 flex items-center gap-2 text-[#174B3F]">
                     <Gift size={20} />
                     <span className="text-sm font-semibold">
                       نقاط الولاء
@@ -698,64 +1000,64 @@ export default function Dashboard() {
                     اكسب نقاط XP مع شحنتي
                   </h3>
 
-                  <p className="text-xs leading-6 text-white/50">
+                  <p className="text-xs leading-6 text-[#7C877F]">
                     اجمع النقاط واستفد منها في المكافآت والعروض.
                   </p>
                 </div>
 
-                <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-[#DDBB82]/10 text-[#DDBB82]">
+                <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-[#174B3F]/10 text-[#174B3F]">
                   <Sparkles size={24} />
                 </div>
               </div>
 
-              <div className="relative mt-5 flex items-end justify-between border-t border-white/10 pt-4">
+              <div className="relative mt-5 flex items-end justify-between border-t border-[#E4DED1] pt-4">
                 <div>
-                  <p className="mb-1 text-xs text-white/45">
+                  <p className="mb-1 text-xs text-[#7C877F]">
                     رصيد نقاطك
                   </p>
-                  <p className="text-3xl font-bold text-[#DDBB82]" dir="ltr">
+                  <p className="text-3xl font-bold text-[#174B3F]" dir="ltr">
                     0 <span className="text-sm">XP</span>
                   </p>
                 </div>
 
-                <span className="rounded-lg bg-white/5 px-3 py-2 text-xs text-white/50">
+                <span className="rounded-lg bg-[#ECE9DF] px-3 py-2 text-xs text-[#7C877F]">
                   المكافآت قريباً
                 </span>
               </div>
             </div>
 
-            <div className="rounded-2xl border border-white/10 bg-[#102B44] p-5 md:p-6">
+            <div className="sf-surface rounded-2xl border border-[#E4DED1] bg-[#FFFEFA] p-5 md:p-6">
               <div className="flex items-start justify-between gap-3">
                 <div>
-                  <div className="mb-3 flex items-center gap-2 text-[#DDBB82]">
+                  <div className="mb-3 flex items-center gap-2 text-[#174B3F]">
                     <Wallet size={20} />
                     <span className="text-sm font-semibold">
                       المحفظة المالية
                     </span>
                   </div>
 
-                  <p className="mb-2 text-sm text-white/50">
+                  <p className="mb-2 text-sm text-[#7C877F]">
                     رصيد المحفظة
                   </p>
 
                   <h3 className="text-3xl font-bold" dir="ltr">
-                    0.00 <span className="text-base text-white/60">ر.س</span>
+                    0.00 <span className="text-base text-[#68736C]">ر.س</span>
                   </h3>
                 </div>
 
-                <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-[#DDBB82]/10 text-[#DDBB82]">
+                <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-[#174B3F]/10 text-[#174B3F]">
                   <CreditCard size={24} />
                 </div>
               </div>
 
-              <div className="mt-5 flex items-center justify-between border-t border-white/10 pt-4">
-                <p className="text-xs text-white/45">
+              <div className="mt-5 flex items-center justify-between border-t border-[#E4DED1] pt-4">
+                <p className="text-xs text-[#7C877F]">
                   رصيدك المتاح لإدارة عمليات الشحن
                 </p>
 
                 <button
                   type="button"
-                  className="flex items-center gap-2 rounded-xl bg-[#DDBB82] px-4 py-2.5 text-xs font-bold text-[#071D32] transition hover:bg-[#E8C997]"
+                  className="flex items-center gap-2 rounded-xl bg-[#174B3F] px-4 py-2.5 text-xs font-bold text-[#F8F6EF] transition hover:bg-[#103A31]"
                 >
                   <Plus size={15} />
                   شحن الحساب
@@ -769,13 +1071,13 @@ export default function Dashboard() {
             <div className="mb-5 flex items-center justify-between">
               <div>
                 <h3 className="font-bold">ابدأ من هنا</h3>
-                <p className="mt-2 text-xs text-white/45">
+                <p className="mt-2 text-xs text-[#7C877F]">
                   اختصارات تساعدك على بدء العمل
                 </p>
               </div>
             </div>
 
-            <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+            <div className="sf-action-grid grid grid-cols-1 gap-4 md:grid-cols-3">
               {quickActions.map((action) => {
                 const Icon = action.icon
 
@@ -785,17 +1087,17 @@ export default function Dashboard() {
                     key={action.title}
                     onClick={action.title === 'إنشاء شحنة' ? openShipmentModal : undefined}
                     disabled={action.title !== 'إنشاء شحنة'}
-                    className="group w-full rounded-2xl border border-white/10 bg-[#102B44] p-5 text-right transition hover:border-[#DDBB82]/40 hover:bg-[#123653] disabled:cursor-default"
+                    className="group w-full rounded-2xl border border-[#E4DED1] bg-[#FFFEFA] p-5 text-right transition hover:border-indigo-100/40 hover:bg-[#EEF2EC] disabled:cursor-default"
                     aria-label={action.title}
                   >
                     <div className="mb-5 flex items-center justify-between">
-                      <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-[#DDBB82]/10 text-[#DDBB82]">
+                      <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-[#174B3F]/10 text-[#174B3F]">
                         <Icon size={24} />
                       </div>
 
                       <ChevronLeft
                         size={19}
-                        className="text-white/30 transition group-hover:-translate-x-1 group-hover:text-[#DDBB82]"
+                        className="text-[#929A91] transition group-hover:-translate-x-1 group-hover:text-[#174B3F]"
                       />
                     </div>
 
@@ -803,7 +1105,7 @@ export default function Dashboard() {
                       {action.title}
                     </h4>
 
-                    <p className="text-xs leading-6 text-white/50">
+                    <p className="text-xs leading-6 text-[#7C877F]">
                       {action.description}
                     </p>
                   </button>
@@ -817,24 +1119,24 @@ export default function Dashboard() {
             <div className="mb-5 flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
               <div>
                 <h3 className="font-bold">عرض سريع للشحنات</h3>
-                <p className="mt-2 text-xs text-white/45">
+                <p className="mt-2 text-xs text-[#7C877F]">
                   تابع حالة جميع طلباتك وشحناتك
                 </p>
               </div>
 
-              <div className="rounded-lg border border-white/10 bg-white/5 px-3 py-2 text-xs text-white/60">
+              <div className="rounded-lg border border-[#E4DED1] bg-[#ECE9DF] px-3 py-2 text-xs text-[#68736C]">
                 الفترة الحالية
               </div>
             </div>
 
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
+            <div className="sf-status-grid grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
               {shipmentStatuses.map((status) => {
                 const Icon = status.icon
 
                 return (
                   <div
                     key={status.title}
-                    className="rounded-2xl border border-white/10 bg-[#102B44] p-5 transition hover:border-white/20"
+                    className="rounded-[1.5rem] border border-[#E4DED1] bg-[#FFFEFA] p-5 shadow-sm transition duration-300 hover:-translate-y-1 hover:border-[#B8C8BA] hover:shadow-lg"
                   >
                     <div className="mb-5 flex items-center justify-between">
                       <div
@@ -856,12 +1158,12 @@ export default function Dashboard() {
                       {status.title}
                     </p>
 
-                    <div className="flex items-center justify-between border-t border-white/10 pt-3">
-                      <span className="text-xs text-white/40">
+                    <div className="flex items-center justify-between border-t border-[#E4DED1] pt-3">
+                      <span className="text-xs text-[#7C877F]">
                         عرض التفاصيل
                       </span>
 
-                      <ArrowLeft size={15} className="text-[#DDBB82]" />
+                      <ArrowLeft size={15} className="text-[#174B3F]" />
                     </div>
                   </div>
                 )
@@ -870,41 +1172,41 @@ export default function Dashboard() {
           </section>
 
           {/* الدعم وحجز الموعد */}
-          <section className="mb-8 grid grid-cols-1 gap-4 md:grid-cols-2">
-            <div className="rounded-2xl border border-white/10 bg-[#102B44] p-5 md:p-6">
-              <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-xl bg-[#DDBB82]/10 text-[#DDBB82]">
+          <section className="sf-support-grid mb-8 grid grid-cols-1 gap-4 md:grid-cols-2">
+            <div className="rounded-2xl border border-[#E4DED1] bg-[#FFFEFA] p-5 md:p-6">
+              <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-xl bg-[#174B3F]/10 text-[#174B3F]">
                 <Headphones size={24} />
               </div>
 
               <h3 className="mb-2 font-bold">تحتاج إلى مساعدة؟</h3>
 
-              <p className="mb-5 text-xs leading-6 text-white/50">
+              <p className="mb-5 text-xs leading-6 text-[#7C877F]">
                 تواصل مع فريق دعم شحنتي لمساعدتك والإجابة عن استفساراتك.
               </p>
 
               <button
                 type="button"
-                className="flex items-center gap-2 text-sm font-semibold text-[#DDBB82]"
+                className="flex items-center gap-2 text-sm font-semibold text-[#174B3F]"
               >
                 تواصل مع الدعم
                 <ArrowLeft size={16} />
               </button>
             </div>
 
-            <div className="rounded-2xl border border-white/10 bg-[#102B44] p-5 md:p-6">
-              <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-xl bg-[#DDBB82]/10 text-[#DDBB82]">
+            <div className="rounded-2xl border border-[#E4DED1] bg-[#FFFEFA] p-5 md:p-6">
+              <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-xl bg-[#174B3F]/10 text-[#174B3F]">
                 <CalendarDays size={24} />
               </div>
 
               <h3 className="mb-2 font-bold">احجز موعداً</h3>
 
-              <p className="mb-5 text-xs leading-6 text-white/50">
+              <p className="mb-5 text-xs leading-6 text-[#7C877F]">
                 احجز موعداً مع فريقنا للحصول على الإعداد والتدريب.
               </p>
 
               <button
                 type="button"
-                className="flex items-center gap-2 text-sm font-semibold text-[#DDBB82]"
+                className="flex items-center gap-2 text-sm font-semibold text-[#174B3F]"
               >
                 احجز موعداً
                 <ArrowLeft size={16} />
@@ -913,9 +1215,9 @@ export default function Dashboard() {
           </section>
 
           {/* دليل الاستخدام */}
-          <section className="mb-6 flex flex-col justify-between gap-4 rounded-2xl border border-[#DDBB82]/20 bg-gradient-to-l from-[#123653] to-[#0B263F] p-5 md:flex-row md:items-center md:p-6">
+          <section className="sf-guide mb-6 flex flex-col justify-between gap-4 rounded-2xl border border-[#E4DED1] bg-gradient-to-l from-white to-slate-50 p-5 md:flex-row md:items-center md:p-6">
             <div className="flex items-center gap-4">
-              <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-[#DDBB82]/10 text-[#DDBB82]">
+              <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-[#174B3F]/10 text-[#174B3F]">
                 <BookOpen size={24} />
               </div>
 
@@ -923,7 +1225,7 @@ export default function Dashboard() {
                 <h3 className="mb-2 font-bold">
                   تعرّف على شحنتي
                 </h3>
-                <p className="text-xs leading-6 text-white/50">
+                <p className="text-xs leading-6 text-[#7C877F]">
                   اطلع على دليل الاستخدام وتعرّف على خدمات المنصة.
                 </p>
               </div>
@@ -931,7 +1233,7 @@ export default function Dashboard() {
 
             <button
               type="button"
-              className="flex items-center justify-center gap-2 rounded-xl border border-[#DDBB82]/30 px-5 py-3 text-xs font-semibold text-[#DDBB82]"
+              className="flex items-center justify-center gap-2 rounded-xl border border-[#D8E2D9] px-5 py-3 text-xs font-semibold text-[#174B3F]"
             >
               دليل الاستخدام
               <ArrowLeft size={16} />
@@ -939,7 +1241,7 @@ export default function Dashboard() {
           </section>
 
           {/* التذييل */}
-          <footer className="border-t border-white/10 pt-5 text-center text-[11px] text-white/35">
+          <footer className="border-t border-[#E4DED1] pt-5 text-center text-[11px] text-[#929A91]">
             © 2026 SHAHNATI — جميع الحقوق محفوظة
           </footer>
         </main>
@@ -947,25 +1249,25 @@ export default function Dashboard() {
 
       {shipmentModalOpen && (
         <div
-          className="fixed inset-0 z-[100] flex items-center justify-center bg-black/75 p-3 backdrop-blur-sm md:p-6"
+          className="sf-modal-overlay fixed inset-0 z-[100] flex items-center justify-center bg-[#20382F]/55 p-3 backdrop-blur-md md:p-6"
           role="dialog"
           aria-modal="true"
           aria-labelledby="shipment-modal-title"
         >
-          <div className="flex max-h-[94vh] w-full max-w-5xl flex-col overflow-hidden rounded-2xl border border-[#DDBB82]/20 bg-[#091F35] shadow-2xl">
-            <div className="flex items-center justify-between border-b border-white/10 px-5 py-4 md:px-7">
+          <div className="sf-modal flex max-h-[94vh] w-full max-w-5xl flex-col overflow-hidden rounded-2xl border border-[#E4DED1] bg-[#FFFEFA] shadow-2xl">
+            <div className="flex items-center justify-between border-b border-[#E4DED1] px-5 py-4 md:px-7">
               <div>
-                <h2 id="shipment-modal-title" className="text-lg font-bold text-[#DDBB82]">
+                <h2 id="shipment-modal-title" className="text-lg font-bold text-[#174B3F]">
                   إنشاء شحنة جديدة
                 </h2>
-                <p className="mt-1 text-xs text-white/45">
+                <p className="mt-1 text-xs text-[#7C877F]">
                   الخطوة {shipmentStep} من 2 — {shipmentStep === 1 ? 'معلومات المستلم' : 'معلومات الطلب'}
                 </p>
               </div>
               <button
                 type="button"
                 onClick={closeShipmentModal}
-                className="rounded-lg p-2 text-white/60 transition hover:bg-white/10 hover:text-white"
+                className="rounded-lg p-2 text-[#68736C] transition hover:bg-[#ECE9DF] hover:text-[#25352E]"
                 aria-label="إغلاق نافذة إنشاء الشحنة"
               >
                 <X size={21} />
@@ -973,16 +1275,16 @@ export default function Dashboard() {
             </div>
 
             <div className="flex gap-2 px-5 pt-4 md:px-7">
-              <div className={`h-1.5 flex-1 rounded-full ${shipmentStep >= 1 ? 'bg-[#DDBB82]' : 'bg-white/10'}`} />
-              <div className={`h-1.5 flex-1 rounded-full ${shipmentStep === 2 ? 'bg-[#DDBB82]' : 'bg-white/10'}`} />
+              <div className={`h-1.5 flex-1 rounded-full ${shipmentStep >= 1 ? 'bg-[#174B3F]' : 'bg-[#FFFEFA]/10'}`} />
+              <div className={`h-1.5 flex-1 rounded-full ${shipmentStep === 2 ? 'bg-[#174B3F]' : 'bg-[#FFFEFA]/10'}`} />
             </div>
 
-            <div className="overflow-y-auto px-5 py-5 md:px-7">
+            <div className="sf-modal-body overflow-y-auto px-5 py-5 md:px-7">
                       {shipmentStep === 1 ? (
                 <div className="space-y-5">
                   <div>
                     <h3 className="mb-1 font-bold">معلومات المستلم</h3>
-                    <p className="text-xs text-white/45">أدخل بيانات الشخص الذي ستصل إليه الشحنة.</p>
+                    <p className="text-xs text-[#7C877F]">أدخل بيانات الشخص الذي ستصل إليه الشحنة.</p>
                   </div>
 
                   <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
@@ -999,7 +1301,7 @@ export default function Dashboard() {
                     <label>
                       <span className={labelClass}>رقم الجوال *</span>
                       <div className="flex gap-2">
-                        <span className="flex shrink-0 items-center rounded-xl border border-white/15 bg-white/5 px-3 text-sm text-white/70" dir="ltr">🇸🇦 +966</span>
+                        <span className="flex shrink-0 items-center rounded-xl border border-[#E4DED1] bg-[#ECE9DF] px-3 text-sm text-[#25352E]/70" dir="ltr">🇸🇦 +966</span>
                         <input className={`${fieldClass} ${showRecipientErrors && !recipient.phone.trim() ? 'border-rose-400/80 focus:border-rose-300 focus:ring-rose-300/20' : ''}`} aria-invalid={showRecipientErrors && !recipient.phone.trim()} dir="ltr" value={recipient.phone} onChange={(e) => updateRecipient('phone', e.target.value)} placeholder="51 234 5678" />
                       </div>
                       {showRecipientErrors && !recipient.phone.trim() && <span className="mt-1.5 block text-[11px] text-rose-300">يرجى إدخال رقم الجوال.</span>}
@@ -1031,18 +1333,18 @@ export default function Dashboard() {
                     </label>
                   </div>
 
-                  <div className="rounded-xl border border-white/10 bg-white/[0.03] p-4">
+                  <div className="rounded-xl border border-[#E4DED1] bg-[#F8F6EF] p-4">
                     <div className="mb-3 flex items-center justify-between gap-3">
                       <div>
                         <p className="text-sm font-semibold">العنوان من الخريطة</p>
-                        <p className="mt-1 text-xs text-white/40">ابحث بالعنوان أو حدّد نقطة على الخريطة</p>
+                        <p className="mt-1 text-xs text-[#7C877F]">ابحث بالعنوان أو حدّد نقطة على الخريطة</p>
                       </div>
-                      <button type="button" onClick={() => setMapVisible((v) => !v)} className="flex shrink-0 items-center gap-2 rounded-lg border border-[#DDBB82]/30 px-3 py-2 text-xs font-semibold text-[#DDBB82]">
+                      <button type="button" onClick={() => setMapVisible((v) => !v)} className="flex shrink-0 items-center gap-2 rounded-lg border border-[#D8E2D9] px-3 py-2 text-xs font-semibold text-[#174B3F]">
                         <MapPin size={15} /> {mapVisible ? 'إخفاء الخريطة' : 'إظهار الخريطة'}
                       </button>
                     </div>
                     {mapVisible && (
-                      <div className="flex min-h-36 items-center justify-center rounded-lg border border-dashed border-white/15 bg-[#0A2238] p-4 text-center text-xs text-white/45">
+                      <div className="flex min-h-36 items-center justify-center rounded-lg border border-dashed border-[#E4DED1] bg-[#F8F6EF] p-4 text-center text-xs text-[#7C877F]">
                         سيتم ربط الخريطة وخدمة تحديد الموقع في مرحلة التكامل.
                       </div>
                     )}
@@ -1092,7 +1394,7 @@ export default function Dashboard() {
                         <span className={labelClass}>رقم الطلب *</span>
                         <div className="flex gap-2">
                           <input className={fieldClass} value={orderNumber} onChange={(e) => setOrderNumber(e.target.value)} placeholder="رقم الطلب" />
-                          <button type="button" onClick={() => setOrderNumber(`SH-${Date.now().toString().slice(-8)}`)} className="shrink-0 rounded-xl bg-[#DDBB82] px-3 text-xs font-bold text-[#071D32]">توليد</button>
+                          <button type="button" onClick={() => setOrderNumber(`SH-${Date.now().toString().slice(-8)}`)} className="shrink-0 rounded-xl bg-[#174B3F] px-3 text-xs font-bold text-[#F8F6EF]">توليد</button>
                         </div>
                       </label>
                       <label>
@@ -1125,13 +1427,13 @@ export default function Dashboard() {
                   <section>
                     <div className="mb-3 flex items-center justify-between">
                       <h3 className="font-bold">المنتجات</h3>
-                      <button type="button" onClick={addProduct} className="flex items-center gap-1 rounded-lg border border-[#DDBB82]/30 px-3 py-2 text-xs text-[#DDBB82]"><Plus size={14} /> إضافة عنصر</button>
+                      <button type="button" onClick={addProduct} className="flex items-center gap-1 rounded-lg border border-[#D8E2D9] px-3 py-2 text-xs text-[#174B3F]"><Plus size={14} /> إضافة عنصر</button>
                     </div>
                     <div className="space-y-3">
                       {products.map((product, index) => (
-                        <div key={product.id} className="rounded-xl border border-white/10 bg-white/[0.03] p-4">
+                        <div key={product.id} className="rounded-xl border border-[#E4DED1] bg-[#F8F6EF] p-4">
                           <div className="mb-3 flex items-center justify-between">
-                            <span className="text-xs font-semibold text-[#DDBB82]">المنتج {index + 1}</span>
+                            <span className="text-xs font-semibold text-[#174B3F]">المنتج {index + 1}</span>
                             {products.length > 1 && <button type="button" onClick={() => removeProduct(product.id)} className="text-red-300" aria-label="حذف المنتج"><Trash2 size={16} /></button>}
                           </div>
                           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
@@ -1142,7 +1444,7 @@ export default function Dashboard() {
                             <label><span className={labelClass}>الكمية *</span><input type="number" min="1" className={fieldClass} value={product.quantity} onChange={(e) => updateProduct(product.id, 'quantity', e.target.value)} /></label>
                             <label><span className={labelClass}>السعر (ر.س) *</span><input type="number" min="0" step="0.01" className={fieldClass} value={product.price} onChange={(e) => updateProduct(product.id, 'price', e.target.value)} placeholder="0.00" /></label>
                           </div>
-                          <p className="mt-3 text-left text-xs text-white/50" dir="ltr">
+                          <p className="mt-3 text-left text-xs text-[#7C877F]" dir="ltr">
                             الإجمالي: {(Math.max(0, Number(product.quantity) || 0) * Math.max(0, Number(product.price) || 0)).toFixed(2)} ر.س
                           </p>
                         </div>
@@ -1153,16 +1455,16 @@ export default function Dashboard() {
                   <section>
                     <div className="mb-3 flex items-center justify-between">
                       <h3 className="font-bold">الطرود</h3>
-                      <button type="button" onClick={addParcel} className="flex items-center gap-1 rounded-lg border border-[#DDBB82]/30 px-3 py-2 text-xs text-[#DDBB82]"><Plus size={14} /> إضافة طرد</button>
+                      <button type="button" onClick={addParcel} className="flex items-center gap-1 rounded-lg border border-[#D8E2D9] px-3 py-2 text-xs text-[#174B3F]"><Plus size={14} /> إضافة طرد</button>
                     </div>
                     <p className="mb-3 rounded-lg border border-amber-300/15 bg-amber-300/5 p-3 text-xs leading-6 text-amber-100/80">
                       يرجى التأكد من أبعاد ووزن الطرد بدقة؛ قد يؤدي إدخال بيانات غير صحيحة إلى رسوم إضافية من شركة الشحن.
                     </p>
                     <div className="space-y-3">
                       {parcels.map((parcel, index) => (
-                        <div key={parcel.id} className="rounded-xl border border-white/10 bg-white/[0.03] p-4">
+                        <div key={parcel.id} className="rounded-xl border border-[#E4DED1] bg-[#F8F6EF] p-4">
                           <div className="mb-3 flex items-center justify-between">
-                            <span className="text-xs font-semibold text-[#DDBB82]">الطرد {index + 1}</span>
+                            <span className="text-xs font-semibold text-[#174B3F]">الطرد {index + 1}</span>
                             {parcels.length > 1 && <button type="button" onClick={() => removeParcel(parcel.id)} className="text-red-300" aria-label="حذف الطرد"><Trash2 size={16} /></button>}
                           </div>
                           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
@@ -1181,34 +1483,34 @@ export default function Dashboard() {
                   <section>
                     <div className="mb-3 flex items-center justify-between">
                       <h3 className="font-bold">المستودع (اختياري حالياً)</h3>
-                      <button type="button" onClick={() => showFormNotice('ستتمكن من إضافة مستودعاتك وإدارتها بعد ربط بيانات المستودعات.', 'warning')} className="flex items-center gap-1 text-xs text-[#DDBB82]"><Plus size={14} /> أضف مستودع</button>
+                      <button type="button" onClick={() => showFormNotice('ستتمكن من إضافة مستودعاتك وإدارتها بعد ربط بيانات المستودعات.', 'warning')} className="flex items-center gap-1 text-xs text-[#174B3F]"><Plus size={14} /> أضف مستودع</button>
                     </div>
                     <select className={fieldClass} value={warehouse} onChange={(e) => setWarehouse(e.target.value)}>
                       <option value="">اختر المستودع</option>
                       <option value="default">المستودع الافتراضي (مؤقت للواجهة)</option>
                     </select>
-                    <p className="mt-2 text-[11px] text-white/35">قائمة المستودعات الفعلية ستظهر بعد ربطها بقاعدة البيانات.</p>
+                    <p className="mt-2 text-[11px] text-[#929A91]">قائمة المستودعات الفعلية ستظهر بعد ربطها بقاعدة البيانات.</p>
                   </section>
                 </div>
               )}
             </div>
 
-            <div className="flex flex-col-reverse gap-3 border-t border-white/10 px-5 py-4 sm:flex-row sm:items-center sm:justify-between md:px-7">
-              <button type="button" onClick={closeShipmentModal} className="rounded-xl border border-white/15 px-5 py-3 text-sm text-white/65 transition hover:bg-white/5">
+            <div className="flex flex-col-reverse gap-3 border-t border-[#E4DED1] px-5 py-4 sm:flex-row sm:items-center sm:justify-between md:px-7">
+              <button type="button" onClick={closeShipmentModal} className="rounded-xl border border-[#E4DED1] px-5 py-3 text-sm text-[#68736C] transition hover:bg-[#ECE9DF]">
                 إلغاء
               </button>
               <div className="flex flex-col-reverse gap-3 sm:flex-row">
                 {shipmentStep === 2 && (
-                  <button type="button" onClick={() => { setShipmentStep(1); setFormNotice('') }} className="flex items-center justify-center gap-2 rounded-xl border border-white/15 px-5 py-3 text-sm text-white/75 transition hover:bg-white/5">
+                  <button type="button" onClick={() => { setShipmentStep(1); setFormNotice('') }} className="flex items-center justify-center gap-2 rounded-xl border border-[#E4DED1] px-5 py-3 text-sm text-[#68736C] transition hover:bg-[#ECE9DF]">
                     <ChevronRight size={16} /> الخطوة السابقة
                   </button>
                 )}
                 {shipmentStep === 1 ? (
-                  <button type="button" onClick={goToOrderStep} className="flex items-center justify-center gap-2 rounded-xl bg-[#DDBB82] px-6 py-3 text-sm font-bold text-[#071D32] transition hover:bg-[#E8C997]">
+                  <button type="button" onClick={goToOrderStep} className="flex items-center justify-center gap-2 rounded-xl bg-[#174B3F] px-6 py-3 text-sm font-bold text-[#F8F6EF] transition hover:bg-[#103A31]">
                     الخطوة التالية <ChevronLeft size={16} />
                   </button>
                 ) : (
-                  <button type="button" onClick={prepareOrder} disabled={isSavingOrder} className="rounded-xl bg-[#DDBB82] px-6 py-3 text-sm font-bold text-[#071D32] transition hover:bg-[#E8C997] disabled:cursor-not-allowed disabled:opacity-60">
+                  <button type="button" onClick={prepareOrder} disabled={isSavingOrder} className="rounded-xl bg-[#174B3F] px-6 py-3 text-sm font-bold text-[#F8F6EF] transition hover:bg-[#103A31] disabled:cursor-not-allowed disabled:opacity-60">
                     {isSavingOrder ? 'جارٍ حفظ الطلب...' : 'حفظ الطلب'}
                   </button>
                 )}

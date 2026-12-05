@@ -1,0 +1,29 @@
+
+{
+  "id": "shahnati-pwa",
+  "name": "شحنتي",
+  "short_name": "شحنتي",
+  "description": "منصة شحنتي لإدارة الطلبات والشحنات",
+  "lang": "ar",
+  "dir": "rtl",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#071D32",
+  "theme_color": "#071D32",
+  "icons": [
+    {
+      "src": "/pwa-192.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    },
+    {
+      "src": "/pwa-512.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "maskable"
+    }
+  ]
+}
