@@ -1,0 +1,286 @@
+
+/* =========================================================
+   Taqi Al-Din - Personal Developer Portfolio
+   All website content: Arabic + English
+   ========================================================= */
+
+window.SITE = {
+  initials: "TQ",
+
+  links: [
+    { key: "email", href: "mailto:abtaqudeen@gmail.com" },
+    { key: "linkedin", href: "" },
+    { key: "github", href: "https://github.com/abtaqudeen-png/My-AI-Projects" },
+    { key: "whatsapp", href: "https://wa.me/966539240106" }
+  ],
+
+  ar: {
+    dir: "rtl",
+    switchTo: "EN",
+
+    nav: {
+      about: "نبذة عني",
+      skills: "المهارات",
+      projects: "مشاريعي",
+      experience: "الخبرات",
+      contact: "تواصل معي"
+    },
+
+    hello: "مرحباً، أنا",
+    name: "تقي الدين  البكاري",
+    role: "مهندس شبكات وأنظمة موزعة | مطور أتمتة وتطبيقات ويب ووكلاء ذكاء اصطناعي",
+
+    lead: "أصمم وأطور حلولاً برمجية ذكية، وأبني أنظمة أتمتة وتطبيقات ويب تدمج الذكاء الاصطناعي لحل المشكلات وتحسين كفاءة الأعمال.",
+
+    ctaWork: "استكشف مشاريعي",
+    ctaCv: "تحميل السيرة الذاتية",
+
+    json: {
+      location: "الدمام، المملكة العربية السعودية",
+      focus: ["Python", "AI Agents", "Automation", "Web Development"],
+      languages: ["العربية", "الإنجليزية", "الصينية"],
+      open_to: "فرص العمل والتعاون التقني"
+    },
+
+    about: {
+      title: "نبذة عني",
+      paragraphs: [
+        "مهندس شبكات حاسوب وأنظمة موزعة، ومطور متخصص في الأتمتة وتطبيقات الويب ووكلاء الذكاء الاصطناعي. أعمل على تحويل الأفكار والعمليات التقليدية إلى حلول رقمية ذكية باستخدام Python وn8n وReact وSupabase.",
+        "نفذت مشاريع عملية في إدارة الأعمال والتسويق وخدمة العملاء والتنبؤ بالطلب والمخزون، مع التركيز على التكامل بين الأنظمة وواجهات API وقواعد البيانات. أعمل حالياً في مجال تدريس البرمجة والروبوتات التعليمية، وأسعى باستمرار إلى تطوير حلول تقنية ذات قيمة عملية."
+      ]
+    },
+
+    skills: {
+      title: "المهارات والتقنيات",
+      groups: [
+        {
+          name: "البرمجة وتطوير التطبيقات",
+          items: ["Python", "JavaScript", "React", "HTML", "CSS", "FastAPI"]
+        },
+        {
+          name: "الأتمتة والذكاء الاصطناعي",
+          items: ["n8n", "AI Agents", "RAG", "Groq", "Prompt Engineering", "API Integration"]
+        },
+        {
+          name: "تعلم الآلة وتحليل البيانات",
+          items: ["Pandas", "NumPy", "Scikit-learn", "Data Analysis", "Feature Engineering"]
+        },
+        {
+          name: "قواعد البيانات والأنظمة",
+          items: ["PostgreSQL", "Supabase", "SQLite", "Computer Networks", "Distributed Systems", "Windows"]
+        },
+        {
+          name: "أدوات التطوير",
+          items: ["Git", "GitHub", "VS Code", "JSON"]
+        }
+      ]
+    },
+
+    projects: {
+      title: "مشاريع مختارة",
+      more: "عرض المشروع",
+      items: [
+        {
+          title: "Smart Quotations",
+          desc: "منصة SaaS ذكية لإدارة عروض الأسعار واستخراج بيانات الطلبات باستخدام الذكاء الاصطناعي، مع إنشاء ملفات PDF عربية تدعم RTL وإدارة متعددة الشركات.",
+          tags: ["React", "n8n", "Supabase", "Groq", "FastAPI"],
+          image: "assets/projects/smart-quotations.svg",
+          link: "https://github.com/abtaqudeen-png/My-AI-Projects/tree/main/SmartQuotations"
+        },
+        {
+          title: "MarketMind AI",
+          desc: "نظام تسويق ذكي يعتمد على وكلاء الذكاء الاصطناعي لتحليل الاتجاهات والمنافسين وتوليد المحتوى، مع لوحة تحكم وموافقة إدارية قبل النشر على Instagram.",
+          tags: ["Python", "FastAPI", "SQLite", "AI Agents", "Automation"],
+          image: "assets/projects/marketmind-ai.svg",
+          link: "https://github.com/abtaqudeen-png/My-AI-Projects/tree/main/MarketMind-AI"
+        },
+        {
+          title: "AI Customer Service Agent",
+          desc: "مساعد خدمة عملاء ذكي عبر Telegram، قابل للتكامل مع الأنظمة الخارجية من خلال API، لمتابعة طلبات العملاء وتقديم الردود الذكية.",
+          tags: ["Python", "Telegram", "AI", "API"],
+          image: "assets/projects/ai-customer-service.svg",
+          link: "https://github.com/abtaqudeen-png/My-AI-Projects/tree/main/AI-Customer-Service-Agent"
+        },
+        {
+          title: "Intelligent Demand & Inventory Management",
+          desc: "نظام ذكي يستخدم تعلم الآلة للتنبؤ بالطلب وإدارة المخزون واقتراح كميات إعادة الطلب والعروض الترويجية، مع مساعد RAG لتحليل النتائج والإجابة عن الاستفسارات.",
+          tags: ["Python", "Machine Learning", "Pandas", "Scikit-learn", "RAG"],
+          image: "assets/projects/retail-intelligence.svg",
+          link: "https://github.com/abtaqudeen-png/My-AI-Projects/tree/main/Retail-Intelligence"
+        }
+      ]
+    },
+
+    experience: {
+      title: "الخبرات والتعليم",
+      items: [
+        {
+          title: "مدرب تقنيات البرمجة والروبوتات التعليمية",
+          org: "رجال الغد للتدريب",
+          period: "أغسطس 2026 - حتى الآن",
+          text: "تدريس البرمجة والروبوتات التعليمية ومساعدة المتدربين على فهم المفاهيم التقنية وتطبيقها عملياً."
+        },
+        {
+          title: "العمل في الأنظمة المحاسبية والدعم الفني",
+          org: "خبرة مهنية سابقة",
+          period: "أكتوبر 2023 - يوليو 2026",
+          text: "العمل على الأنظمة المحاسبية وتقديم الدعم الفني ومتابعة المشكلات التقنية والمساعدة في تشغيل الأنظمة."
+        },
+        {
+          title: "بكالوريوس هندسة شبكات الحاسوب والأنظمة الموزعة",
+          org: "المؤهل الأكاديمي",
+          period: "",
+          text: "تخصص في هندسة شبكات الحاسوب والأنظمة الموزعة."
+        }
+      ]
+    },
+
+    contact: {
+      title: "لنعمل معاً",
+      text: "هل لديك فكرة مشروع أو عملية تحتاج إلى الأتمتة؟ يسعدني التواصل معك ومناقشة فرص التعاون.",
+      labels: {
+        email: "البريد الإلكتروني",
+        linkedin: "LinkedIn",
+        github: "GitHub",
+        whatsapp: "واتساب"
+      }
+    },
+
+    footer: "© 2026تقي الدين البكاري . جميع الحقوق محفوظة"
+  },
+
+  en: {
+    dir: "ltr",
+    switchTo: "عربي",
+
+    nav: {
+      about: "About",
+      skills: "Skills",
+      projects: "Projects",
+      experience: "Experience",
+      contact: "Contact"
+    },
+
+    hello: "Hello, I'm",
+    name: "Taqi Al-Din Al-Bakkari",
+    role: "Computer Networks & Distributed Systems Engineer | AI Automation & Full-Stack Developer",
+
+    lead: "I design and build intelligent software solutions, automation systems and web applications that integrate AI to solve real-world problems and improve business efficiency.",
+
+    ctaWork: "Explore My Work",
+    ctaCv: "Download CV",
+
+    json: {
+      location: "Dammam, Saudi Arabia",
+      focus: ["Python", "AI Agents", "Automation", "Web Development"],
+      languages: ["Arabic", "English", "Chinese"],
+      open_to: "Professional opportunities and technical collaboration"
+    },
+
+    about: {
+      title: "About Me",
+      paragraphs: [
+        "Computer Networks and Distributed Systems Engineer specializing in automation, web applications and AI agents. I build intelligent digital solutions using Python, n8n, React and Supabase, transforming traditional processes into efficient automated workflows.",
+        "I have developed practical projects in business management, marketing automation, customer service, demand forecasting and inventory management. My work focuses on system integration, APIs and database-driven applications. I currently teach programming and educational robotics while continuously exploring new technologies."
+      ]
+    },
+
+    skills: {
+      title: "Skills & Technologies",
+      groups: [
+        {
+          name: "Programming & Application Development",
+          items: ["Python", "JavaScript", "React", "HTML", "CSS", "FastAPI"]
+        },
+        {
+          name: "Automation & Artificial Intelligence",
+          items: ["n8n", "AI Agents", "RAG", "Groq", "Prompt Engineering", "API Integration"]
+        },
+        {
+          name: "Machine Learning & Data Analysis",
+          items: ["Pandas", "NumPy", "Scikit-learn", "Data Analysis", "Feature Engineering"]
+        },
+        {
+          name: "Databases & Systems",
+          items: ["PostgreSQL", "Supabase", "SQLite", "Computer Networks", "Distributed Systems", "Windows"]
+        },
+        {
+          name: "Development Tools",
+          items: ["Git", "GitHub", "VS Code", "JSON"]
+        }
+      ]
+    },
+
+    projects: {
+      title: "Featured Projects",
+      more: "View Project",
+      items: [
+        {
+          title: "Smart Quotations",
+          desc: "An intelligent multi-tenant SaaS platform for quotation management and AI-powered order data extraction, generating Arabic RTL PDF documents.",
+          tags: ["React", "n8n", "Supabase", "Groq", "FastAPI"],
+          image: "assets/projects/smart-quotations.svg",
+          link: "https://github.com/abtaqudeen-png/My-AI-Projects/tree/main/SmartQuotations"
+        },
+        {
+          title: "MarketMind AI",
+          desc: "An AI-powered marketing system that analyzes trends and competitors, generates marketing content and includes an admin approval workflow for Instagram publishing.",
+          tags: ["Python", "FastAPI", "SQLite", "AI Agents", "Automation"],
+          image: "assets/projects/marketmind-ai.svg",
+          link: "https://github.com/abtaqudeen-png/My-AI-Projects/tree/main/MarketMind-AI"
+        },
+        {
+          title: "AI Customer Service Agent",
+          desc: "An intelligent Telegram customer service assistant that integrates with external systems through APIs to track customer requests and provide automated responses.",
+          tags: ["Python", "Telegram", "AI", "API"],
+          image: "assets/projects/ai-customer-service.svg",
+          link: "https://github.com/abtaqudeen-png/My-AI-Projects/tree/main/AI-Customer-Service-Agent"
+        },
+        {
+          title: "Intelligent Demand & Inventory Management",
+          desc: "A machine learning system for demand forecasting, inventory management, reorder recommendations and promotions, supported by a RAG-powered AI assistant.",
+          tags: ["Python", "Machine Learning", "Pandas", "Scikit-learn", "RAG"],
+          image: "assets/projects/retail-intelligence.svg",
+          link: "https://github.com/abtaqudeen-png/My-AI-Projects/tree/main/Retail-Intelligence"
+        }
+      ]
+    },
+
+    experience: {
+      title: "Experience & Education",
+      items: [
+        {
+          title: "Programming & Educational Robotics Trainer",
+          org: "Rijal Al-Ghad Training",
+          period: "August 2026 - Present",
+          text: "Teaching programming and educational robotics, helping learners understand technical concepts through practical applications."
+        },
+        {
+          title: "Accounting Systems & Technical Support",
+          org: "Previous Professional Experience",
+          period: "October 2023 - July 2026",
+          text: "Worked with accounting systems, provided technical support and helped troubleshoot operational and technical issues."
+        },
+        {
+          title: "B.Sc. in Computer Networks & Distributed Systems Engineering",
+          org: "Academic Qualification",
+          period: "",
+          text: "Bachelor's degree in Computer Networks and Distributed Systems Engineering."
+        }
+      ]
+    },
+
+    contact: {
+      title: "Let's Work Together",
+      text: "Have a project idea or a process that needs automation? I'd be happy to connect and discuss collaboration opportunities.",
+      labels: {
+        email: "Email",
+        linkedin: "LinkedIn",
+        github: "GitHub",
+        whatsapp: "WhatsApp"
+      }
+    },
+
+    footer: "© 2026 Taqi Al-Din Al-Bakkari. All rights reserved."
+  }
+};

@@ -1,0 +1,64 @@
+
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 675">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop stop-color="#17243d"/>
+      <stop offset="1" stop-color="#090e19"/>
+    </linearGradient>
+    <linearGradient id="accent" x1="0" y1="0" x2="1" y2="1">
+      <stop stop-color="#a78bfa"/>
+      <stop offset="1" stop-color="#62d6c8"/>
+    </linearGradient>
+  </defs>
+
+  <rect width="1200" height="675" fill="url(#bg)"/>
+
+  <g opacity=".12" stroke="#a78bfa">
+    <path d="M0 120H1200M0 240H1200M0 360H1200M0 480H1200M0 600H1200"/>
+    <path d="M150 0V675M300 0V675M450 0V675M600 0V675M750 0V675M900 0V675M1050 0V675"/>
+  </g>
+
+  <rect x="100" y="115" width="440" height="445" rx="24" fill="#111d31" stroke="#35435d"/>
+  <text x="140" y="170" fill="#b7a4ff" font-size="17" font-family="Arial" letter-spacing="4">AI MARKETING PLATFORM</text>
+  <text x="140" y="235" fill="#f1f0ff" font-size="43" font-family="Arial" font-weight="bold">MARKETMIND</text>
+  <text x="140" y="285" fill="#a9b5cc" font-size="23" font-family="Arial">Intelligent Marketing Agents</text>
+
+  <rect x="140" y="330" width="350" height="82" rx="12" fill="#1b2b45"/>
+  <circle cx="180" cy="371" r="19" fill="#4c3c78"/>
+  <path d="M171 371h18M180 362v18" stroke="#d5c7ff" stroke-width="3" stroke-linecap="round"/>
+  <text x="220" y="365" fill="#e8e4ff" font-size="19" font-family="Arial">Trend Analysis</text>
+  <text x="220" y="390" fill="#91a0b9" font-size="14" font-family="Arial">Discover emerging opportunities</text>
+
+  <rect x="140" y="430" width="350" height="82" rx="12" fill="#1b2b45"/>
+  <circle cx="180" cy="471" r="19" fill="#285e60"/>
+  <path d="M169 477l8-12 8 7 8-12" fill="none" stroke="#80f0df" stroke-width="3"/>
+  <text x="220" y="465" fill="#e8e4ff" font-size="19" font-family="Arial">Content Generation</text>
+  <text x="220" y="490" fill="#91a0b9" font-size="14" font-family="Arial">AI-powered creative content</text>
+
+  <rect x="670" y="110" width="420" height="455" rx="22" fill="#142238" stroke="#3b4b68"/>
+  <text x="710" y="165" fill="#e9e7ff" font-size="21" font-family="Arial" font-weight="bold">Marketing Insights</text>
+  <text x="710" y="200" fill="#94a5bf" font-size="15" font-family="Arial">Performance overview</text>
+
+  <rect x="710" y="225" width="340" height="140" rx="13" fill="#1c2e48"/>
+  <path d="M740 330L790 300L840 315L890 265L940 280L1010 240" fill="none" stroke="url(#accent)" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M740 330L790 300L840 315L890 265L940 280L1010 240L1010 345L740 345Z" fill="#8b7af0" opacity=".10"/>
+  <g fill="#9baec5" font-family="Arial" font-size="12">
+    <text x="740" y="350">MON</text>
+    <text x="820" y="350">WED</text>
+    <text x="900" y="350">FRI</text>
+    <text x="980" y="350">SUN</text>
+  </g>
+
+  <rect x="710" y="390" width="160" height="115" rx="12" fill="#1c2e48"/>
+  <text x="735" y="425" fill="#9aaac0" font-size="14" font-family="Arial">AI AGENTS</text>
+  <text x="735" y="475" fill="#a99aff" font-size="36" font-family="Arial" font-weight="bold">04</text>
+
+  <rect x="890" y="390" width="160" height="115" rx="12" fill="#1c2e48"/>
+  <text x="915" y="425" fill="#9aaac0" font-size="14" font-family="Arial">WORKFLOW</text>
+  <text x="915" y="475" fill="#80f0df" font-size="25" font-family="Arial" font-weight="bold">READY</text>
+
+  <circle cx="600" cy="330" r="42" fill="#28264e" stroke="#a78bfa" stroke-width="2"/>
+  <path d="M580 340l12-25 9 17 19-9" fill="none" stroke="#c8b8ff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+
+  <text x="600" y="620" fill="#8291ae" font-size="16" font-family="Arial" text-anchor="middle" letter-spacing="5">ANALYZE  •  CREATE  •  AUTOMATE</text>
+</svg>

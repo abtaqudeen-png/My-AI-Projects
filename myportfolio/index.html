@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+
+  <title>تقي الدين البكاري | Taqi Al-Din Al-Bakkari</title>
+  <meta name="description" content="Portfolio">
+
+  <meta name="theme-color" content="#f7f8fc">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@300;400;500;600;700&family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+
+  <link rel="stylesheet" href="css/style.css">
+</head>
+
+<body>
+
+  <header class="topbar">
+    <a class="brand" href="#top" id="brand">tq.</a>
+
+    <nav id="nav" aria-label="Main navigation"></nav>
+
+    <div class="nav-actions">
+      <button class="theme-toggle" id="themeBtn" type="button" aria-label="Toggle theme" title="Toggle theme">☾</button>
+      <button class="lang" id="langBtn" type="button" aria-label="Switch language">EN</button>
+    </div>
+  </header>
+
+  <main id="top">
+
+    <section class="hero">
+      <div class="hero-text">
+        <p class="hello" id="heroHello"></p>
+        <h1 id="heroName"></h1>
+        <p class="role" id="heroRole"></p>
+        <p class="lead" id="heroLead"></p>
+
+        <div class="cta">
+          <a class="btn primary" id="ctaWork" href="#projects"></a>
+          <a class="btn" id="ctaCv" href="assets/files/CV.pdf" download="Taqi-Al-Din-CV.pdf"></a>
+        </div>
+      </div>
+
+      <aside class="card-profile">
+        <div class="photo">
+          <img src="assets/profile.jpg" alt="Profile photo" id="photo" onerror="this.remove()">
+          <span class="initials" id="initials"></span>
+        </div>
+        <pre class="json" id="jsonCard" dir="ltr"></pre>
+      </aside>
+    </section>
+
+    <section id="about">
+      <h2 id="aboutTitle"></h2>
+      <div class="prose" id="aboutBody"></div>
+    </section>
+
+    <section id="skills">
+      <h2 id="skillsTitle"></h2>
+      <div class="skills" id="skillsGrid"></div>
+    </section>
+
+    <section id="projects">
+      <h2 id="projectsTitle"></h2>
+      <div class="projects" id="projectsGrid"></div>
+    </section>
+
+    <section id="experience">
+      <h2 id="expTitle"></h2>
+      <ol class="timeline" id="timeline"></ol>
+    </section>
+
+    <section id="contact">
+      <h2 id="contactTitle"></h2>
+      <p class="prose" id="contactText"></p>
+      <div class="links" id="contactLinks"></div>
+    </section>
+
+  </main>
+
+  <footer id="footer"></footer>
+
+  <script src="js/content.js"></script>
+  <script src="js/main.js"></script>
+
+</body>
+</html>

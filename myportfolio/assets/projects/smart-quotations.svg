@@ -1,0 +1,58 @@
+
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 675">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#142b3c"/>
+      <stop offset="1" stop-color="#080e18"/>
+    </linearGradient>
+    <linearGradient id="accent" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#80f0df"/>
+      <stop offset="1" stop-color="#35a99e"/>
+    </linearGradient>
+    <filter id="shadow">
+      <feGaussianBlur stdDeviation="18"/>
+    </filter>
+  </defs>
+
+  <rect width="1200" height="675" fill="url(#bg)"/>
+  <circle cx="950" cy="120" r="210" fill="#42cbb8" opacity=".08" filter="url(#shadow)"/>
+
+  <g opacity=".12" stroke="#8de9db">
+    <path d="M0 110H1200M0 220H1200M0 330H1200M0 440H1200M0 550H1200"/>
+    <path d="M100 0V675M250 0V675M400 0V675M550 0V675M700 0V675M850 0V675M1000 0V675M1150 0V675"/>
+  </g>
+
+  <rect x="690" y="105" width="330" height="450" rx="22" fill="#02070d" opacity=".35"/>
+  <rect x="670" y="85" width="330" height="450" rx="20" fill="#182838" stroke="#456071" stroke-width="2"/>
+
+  <rect x="710" y="125" width="250" height="48" rx="9" fill="#223b4d"/>
+  <text x="835" y="156" fill="#80f0df" font-size="21" font-family="Arial" text-anchor="middle" font-weight="bold">QUOTATION</text>
+
+  <text x="715" y="218" fill="#e5f2f5" font-size="19" font-family="Arial">Quotation #1024</text>
+  <text x="715" y="250" fill="#8da7b5" font-size="15" font-family="Arial">Customer details</text>
+
+  <rect x="715" y="275" width="240" height="2" fill="#385365"/>
+  <rect x="715" y="300" width="145" height="9" rx="4" fill="#6b8292"/>
+  <rect x="715" y="325" width="210" height="9" rx="4" fill="#405c6d"/>
+  <rect x="715" y="350" width="180" height="9" rx="4" fill="#405c6d"/>
+
+  <rect x="715" y="390" width="240" height="2" fill="#385365"/>
+  <text x="715" y="430" fill="#8da7b5" font-size="16" font-family="Arial">TOTAL</text>
+  <text x="950" y="430" fill="#80f0df" font-size="26" font-family="Arial" text-anchor="end" font-weight="bold">2,450 SAR</text>
+
+  <rect x="715" y="465" width="240" height="38" rx="8" fill="url(#accent)"/>
+  <text x="835" y="490" fill="#09201e" font-size="15" font-family="Arial" text-anchor="middle" font-weight="bold">APPROVED</text>
+
+  <rect x="105" y="170" width="390" height="330" rx="22" fill="#102131" stroke="#29485a"/>
+  <text x="145" y="230" fill="#80f0df" font-size="17" font-family="Arial" letter-spacing="4">AI-POWERED SAAS</text>
+  <text x="145" y="295" fill="#f0f7fa" font-size="43" font-family="Arial" font-weight="bold">SMART</text>
+  <text x="145" y="345" fill="#f0f7fa" font-size="43" font-family="Arial" font-weight="bold">QUOTATIONS</text>
+  <rect x="145" y="375" width="85" height="4" rx="2" fill="#62d6c8"/>
+  <text x="145" y="425" fill="#a2b7c5" font-size="19" font-family="Arial">Intelligent quotation management</text>
+  <text x="145" y="455" fill="#a2b7c5" font-size="19" font-family="Arial">Automation • AI • PDF Generation</text>
+
+  <circle cx="555" cy="280" r="42" fill="#173c49" stroke="#62d6c8" stroke-width="2"/>
+  <path d="M537 280l13 13 25-28" fill="none" stroke="#80f0df" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+
+  <text x="600" y="615" fill="#668697" font-size="16" font-family="Arial" text-anchor="middle" letter-spacing="5">INTELLIGENCE  •  AUTOMATION  •  BUSINESS</text>
+</svg>
