@@ -1,22 +1,44 @@
 
 (function () {
+  "use strict";
+
   const S = window.SITE;
+
+  if (!S) {
+    console.error("SITE content is missing. Check js/content.js");
+    return;
+  }
+
   const $ = (id) => document.getElementById(id);
 
-  const esc = (s) =>
-    String(s).replace(/[&<>"]/g, (c) => ({
+  const esc = (value) =>
+    String(value ?? "").replace(/[&<>"']/g, (char) => ({
       "&": "&amp;",
       "<": "&lt;",
       ">": "&gt;",
-      '"': "&quot;"
-    }[c]));
+      '"': "&quot;",
+      "'": "&#39;"
+    }[char]));
 
-  /* Theme */
+  const reducedMotion = window.matchMedia(
+    "(prefers-reduced-motion: reduce)"
+  ).matches;
+
+  const finePointer = window.matchMedia(
+    "(hover: hover) and (pointer: fine)"
+  ).matches;
+
+  /* =================================
+     THEME
+  ================================= */
 
   let theme = "light";
 
   try {
-    theme = localStorage.getItem("theme") || "light";
+    const savedTheme = localStorage.getItem("theme");
+    if (savedTheme === "light" || savedTheme === "dark") {
+      theme = savedTheme;
+    }
   } catch (e) {}
 
   function applyTheme(value) {
@@ -24,15 +46,20 @@
 
     document.documentElement.dataset.theme = theme;
 
-    $("themeBtn").textContent = theme === "dark" ? "☀" : "☾";
+    const button = $("themeBtn");
 
-    $("themeBtn").setAttribute(
-      "aria-label",
-      theme === "dark" ? "Switch to light mode" : "Switch to dark mode"
-    );
+    if (button) {
+      button.textContent = theme === "dark" ? "☀" : "☾";
 
-    $("themeBtn").title =
-      theme === "dark" ? "Light mode" : "Dark mode";
+      button.setAttribute(
+        "aria-label",
+        theme === "dark"
+          ? "Switch to light mode"
+          : "Switch to dark mode"
+      );
+
+      button.title = theme === "dark" ? "Light mode" : "Dark mode";
+    }
 
     try {
       localStorage.setItem("theme", theme);
@@ -41,11 +68,93 @@
 
   applyTheme(theme);
 
-  $("themeBtn").addEventListener("click", () => {
+  $("themeBtn")?.addEventListener("click", () => {
     applyTheme(theme === "light" ? "dark" : "light");
   });
 
-  /* Language and content */
+
+  /* =================================
+     SCROLL REVEAL
+  ================================= */
+
+  let revealObserver = null;
+
+  function setupReveal() {
+    if (revealObserver) {
+      revealObserver.disconnect();
+    }
+
+    const items = document.querySelectorAll("main > section");
+
+    if (!("IntersectionObserver" in window) || reducedMotion) {
+      items.forEach((item) => {
+        item.classList.remove("reveal");
+        item.classList.add("visible");
+      });
+      return;
+    }
+
+    revealObserver = new IntersectionObserver(
+      (entries, observer) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) {
+            entry.target.classList.add("visible");
+            observer.unobserve(entry.target);
+          }
+        });
+      },
+      {
+        threshold: 0.12,
+        rootMargin: "0px 0px -35px 0px"
+      }
+    );
+
+    items.forEach((item) => {
+      item.classList.add("reveal");
+      revealObserver.observe(item);
+    });
+  }
+
+
+  /* =================================
+     SKILL ANIMATIONS
+  ================================= */
+
+  let skillsObserver = null;
+
+  function setupSkills() {
+    if (skillsObserver) {
+      skillsObserver.disconnect();
+    }
+
+    const groups = document.querySelectorAll(".skill-group");
+
+    if (!("IntersectionObserver" in window) || reducedMotion) {
+      groups.forEach((group) => group.classList.add("visible"));
+      return;
+    }
+
+    skillsObserver = new IntersectionObserver(
+      (entries, observer) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) {
+            entry.target.classList.add("visible");
+            observer.unobserve(entry.target);
+          }
+        });
+      },
+      { threshold: 0.2 }
+    );
+
+    groups.forEach((group) => {
+      skillsObserver.observe(group);
+    });
+  }
+
+
+  /* =================================
+     LANGUAGE AND CONTENT
+  ================================= */
 
   function render(lang) {
     const t = S[lang];
@@ -55,129 +164,195 @@
     document.documentElement.lang = lang;
     document.documentElement.dir = t.dir;
 
-    $("langBtn").textContent = t.switchTo;
+    if ($("langBtn")) {
+      $("langBtn").textContent = t.switchTo;
+    }
 
-    $("nav").innerHTML = Object.keys(t.nav)
-      .map((k) => `<a href="#${k}">${esc(t.nav[k])}</a>`)
-      .join("");
+    if ($("nav")) {
+      $("nav").innerHTML = Object.keys(t.nav)
+        .map((key) => `
+          <a href="#${esc(key)}">${esc(t.nav[key])}</a>
+        `)
+        .join("");
+    }
 
-    $("heroHello").textContent = t.hello;
-    $("heroName").textContent = t.name;
-    $("heroRole").textContent = t.role;
-    $("heroLead").textContent = t.lead;
+    const textFields = {
+      heroHello: t.hello,
+      heroName: t.name,
+      heroRole: t.role,
+      heroLead: t.lead,
+      ctaWork: t.ctaWork,
+      ctaCv: t.ctaCv,
+      initials: S.initials,
+      aboutTitle: t.about.title,
+      skillsTitle: t.skills.title,
+      projectsTitle: t.projects.title,
+      expTitle: t.experience.title,
+      contactTitle: t.contact.title,
+      contactText: t.contact.text,
+      footer: t.footer
+    };
 
-    $("ctaWork").textContent = t.ctaWork;
-    $("ctaCv").textContent = t.ctaCv;
+    Object.entries(textFields).forEach(([id, value]) => {
+      const element = $(id);
+      if (element) element.textContent = value ?? "";
+    });
 
-    $("initials").textContent = S.initials;
 
-    const j = t.json;
-    const q = (v) => `<i>"${esc(v)}"</i>`;
+    /* JSON CARD */
 
-    $("jsonCard").innerHTML =
+    if ($("jsonCard")) {
+      const j = t.json;
+      const q = (value) => `<i>"${esc(value)}"</i>`;
+
+      $("jsonCard").innerHTML =
 `{
   <b>"location"</b>: ${q(j.location)},
   <b>"focus"</b>: [${j.focus.map(q).join(", ")}],
   <b>"languages"</b>: [${j.languages.map(q).join(", ")}],
   <b>"open_to"</b>: ${q(j.open_to)}
 }`;
+    }
 
-    /* About */
 
-    $("aboutTitle").textContent = t.about.title;
+    /* ABOUT */
 
-    $("aboutBody").innerHTML = t.about.paragraphs
-      .map((p) => `<p>${esc(p)}</p>`)
-      .join("");
+    if ($("aboutBody")) {
+      $("aboutBody").innerHTML = t.about.paragraphs
+        .map((paragraph) => `<p>${esc(paragraph)}</p>`)
+        .join("");
+    }
 
-    /* Skills */
 
-    $("skillsTitle").textContent = t.skills.title;
+    /* SKILLS */
 
-    $("skillsGrid").innerHTML = t.skills.groups
-  .map((g) => `
-    <div class="skill-group">
-      <h3>${esc(g.name)}</h3>
+    if ($("skillsGrid")) {
+      $("skillsGrid").innerHTML = t.skills.groups
+        .map((group) => `
+          <div class="skill-group">
+            <h3>${esc(group.name)}</h3>
 
-      <div class="skill-line">
-        <span class="skill-line-fill"></span>
-      </div>
-
-      <div class="chips">
-        ${g.items.map((i) => `<span class="chip">${esc(i)}</span>`).join("")}
-      </div>
-    </div>
-  `)
-  .join("");
-
-document.dispatchEvent(new Event("skills:rendered"));
-
-    /* Projects */
-
-    $("projectsTitle").textContent = t.projects.title;
-
-    $("projectsGrid").innerHTML = t.projects.items
-      .map((p) => {
-        const shot = p.image
-          ? `<img src="${esc(p.image)}" alt="${esc(p.title)}">`
-          : `<span>assets/projects/</span>`;
-
-        const more = p.link
-          ? `<a class="more" href="${esc(p.link)}" target="_blank" rel="noopener">${esc(t.projects.more)}</a>`
-          : "";
-
-        return `
-          <article class="project">
-            <div class="shot">${shot}</div>
-            <div class="project-body">
-              <h3>${esc(p.title)}</h3>
-              <p>${esc(p.desc)}</p>
-              <div class="chips">
-                ${p.tags.map((x) => `<span class="chip">${esc(x)}</span>`).join("")}
-              </div>
-              ${more}
+            <div class="skill-line">
+              <span class="skill-line-fill"></span>
             </div>
-          </article>
-        `;
-      })
-      .join("");
 
-    /* Experience */
+            <div class="chips">
+              ${group.items
+                .map((item) => `<span class="chip">${esc(item)}</span>`)
+                .join("")}
+            </div>
+          </div>
+        `)
+        .join("");
+    }
 
-    $("expTitle").textContent = t.experience.title;
 
-    $("timeline").innerHTML = t.experience.items
-      .map((e) => `
-        <li>
-          <h3>${esc(e.title)}</h3>
-          <div class="meta">${esc(e.org)} | ${esc(e.period)}</div>
-          ${e.text ? `<p>${esc(e.text)}</p>` : ""}
-        </li>
-      `)
-      .join("");
+    /* PROJECTS */
 
-    /* Contact */
+    if ($("projectsGrid")) {
+      $("projectsGrid").innerHTML = t.projects.items
+        .map((project) => {
+          const shot = project.image
+            ? `<img src="${esc(project.image)}"
+                   alt="${esc(project.title)}"
+                   loading="lazy">`
+            : `<span>assets/projects/</span>`;
 
-    $("contactTitle").textContent = t.contact.title;
-    $("contactText").textContent = t.contact.text;
+          const more = project.link
+            ? `<a class="more"
+                  href="${esc(project.link)}"
+                  target="_blank"
+                  rel="noopener noreferrer">
+                  ${esc(t.projects.more)}
+               </a>`
+            : "";
 
-    $("contactLinks").innerHTML = S.links
-      .filter((l) => l.href)
-      .map((l) => `
-        <a class="btn" href="${esc(l.href)}" target="_blank" rel="noopener">
-          ${esc(t.contact.labels[l.key] || l.key)}
-        </a>
-      `)
-      .join("");
+          return `
+            <article class="project">
+              <div class="shot">${shot}</div>
 
-    $("footer").textContent = t.footer;
+              <div class="project-body">
+                <h3>${esc(project.title)}</h3>
 
-    document.title = t.name;
+                <p>${esc(project.desc)}</p>
+
+                <div class="chips">
+                  ${project.tags
+                    .map((tag) => `<span class="chip">${esc(tag)}</span>`)
+                    .join("")}
+                </div>
+
+                ${more}
+              </div>
+            </article>
+          `;
+        })
+        .join("");
+    }
+
+
+    /* EXPERIENCE */
+
+    if ($("timeline")) {
+      $("timeline").innerHTML = t.experience.items
+        .map((item) => `
+          <li>
+            <h3>${esc(item.title)}</h3>
+
+            <div class="meta">
+              ${esc(item.org)} | ${esc(item.period)}
+            </div>
+
+            ${item.text ? `<p>${esc(item.text)}</p>` : ""}
+          </li>
+        `)
+        .join("");
+    }
+
+
+/* CONTACT */
+
+if ($("contactLinks")) {
+  const contactIcons = {
+    email: `<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="m4 7 8 7 8-7"/></svg>`,
+
+    github: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 .9a11.1 11.1 0 0 0-3.51 21.63c.55.1.76-.24.76-.54v-2.1c-3.1.67-3.76-1.32-3.76-1.32-.5-1.28-1.23-1.62-1.23-1.62-1.01-.69.08-.68.08-.68 1.12.08 1.71 1.15 1.71 1.15.99 1.7 2.6 1.21 3.23.92.1-.72.39-1.21.7-1.49-2.48-.28-5.09-1.24-5.09-5.51 0-1.22.44-2.21 1.15-2.99-.12-.28-.5-1.42.11-2.95 0 0 .94-.3 3.05 1.14a10.6 10.6 0 0 1 5.55 0c2.12-1.44 3.05-1.14 3.05-1.14.61 1.53.23 2.67.12 2.95.71.78 1.14 1.77 1.14 2.99 0 4.28-2.61 5.23-5.1 5.5.4.35.75 1.02.75 2.06v3.09c0 .3.2.65.76.54A11.1 11.1 0 0 0 12 .9Z"/></svg>`,
+
+    whatsapp: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 11.7a8.5 8.5 0 0 1-12.6 7.4L3 20.5l1.4-4.7a8.5 8.5 0 1 1 16.1-4.1Z"/><path d="M8.5 8.1c.3-.6.6-.6.9-.6h.5c.2 0 .4.1.5.4l.8 1.8c.1.2.1.4-.1.6l-.6.7c-.2.2-.2.4-.1.6.5.9 1.2 1.6 2.1 2.1.2.1.4.1.6-.1l.7-.8c.2-.2.4-.2.6-.1l1.8.9c.2.1.3.3.3.5 0 .3-.2 1.1-.7 1.5-.5.4-1.1.6-1.8.5-1-.1-2.4-.7-3.8-2-1.2-1.1-2-2.5-2.2-3.5-.2-1 .1-1.8.5-2.5Z"/></svg>`
+  };
+
+  $("contactLinks").innerHTML = S.links
+    .filter((link) => link.href)
+    .map((link) => `
+      <a class="btn contact-btn contact-${esc(link.key)}"
+         href="${esc(link.href)}"
+         ${link.key === "email" ? "" : 'target="_blank" rel="noopener noreferrer"'}>
+        <span class="contact-icon">
+          ${contactIcons[link.key] || ""}
+        </span>
+        <span class="contact-label">
+          ${esc(t.contact.labels[link.key] || link.key)}
+        </span>
+        <span class="contact-arrow" aria-hidden="true">↗</span>
+      </a>
+    `)
+    .join("");
+}
+
+
+    /* REFRESH ANIMATIONS AFTER RENDER */
+
+    setupReveal();
+    setupSkills();
 
     try {
       localStorage.setItem("lang", lang);
     } catch (e) {}
+
   }
+
+
+  /* INITIAL LANGUAGE */
 
   let lang = "ar";
 
@@ -189,297 +364,242 @@ document.dispatchEvent(new Event("skills:rendered"));
 
   render(lang);
 
-  $("langBtn").addEventListener("click", () => {
+  $("langBtn")?.addEventListener("click", () => {
     lang = lang === "ar" ? "en" : "ar";
     render(lang);
   });
 
-})();
 
+  /* =================================
+     BACK TO TOP
+  ================================= */
 
-/* =================================
-   SCROLL ANIMATIONS & BACK TO TOP
-================================= */
+  let backToTop = $(".back-to-top");
 
-// ظهور الأقسام والبطاقات تدريجياً
-const revealItems = document.querySelectorAll(
-  "main > section, .skill-group, .project"
-);
+  if (!backToTop) {
+    backToTop = document.createElement("button");
 
-if ("IntersectionObserver" in window) {
-  const revealObserver = new IntersectionObserver((entries, observer) => {
-    entries.forEach(entry => {
-      if (entry.isIntersecting) {
-  entry.target.classList.remove("visible");
+    backToTop.className = "back-to-top";
+    backToTop.type = "button";
+    backToTop.innerHTML = "↑";
 
-  void entry.target.offsetWidth;
+    backToTop.setAttribute(
+      "aria-label",
+      "العودة إلى أعلى الصفحة"
+    );
 
-  entry.target.classList.add("visible");
-} else {
-  entry.target.classList.remove("visible");
-}
+    document.body.appendChild(backToTop);
+  }
+
+  window.addEventListener(
+    "scroll",
+    () => {
+      backToTop.classList.toggle(
+        "show",
+        window.scrollY > 400
+      );
+    },
+    { passive: true }
+  );
+
+  backToTop.addEventListener("click", () => {
+    window.scrollTo({
+      top: 0,
+      behavior: reducedMotion ? "auto" : "smooth"
     });
-  }, {
-    threshold: 0.12
   });
 
-  revealItems.forEach(item => {
-    item.classList.add("reveal");
-    revealObserver.observe(item);
-  });
-} else {
-  revealItems.forEach(item => item.classList.add("visible"));
-}
 
-// إنشاء زر العودة للأعلى
-const backToTop = document.createElement("button");
+  /* =================================
+     SCROLL PROGRESS
+  ================================= */
 
-backToTop.className = "back-to-top";
-backToTop.type = "button";
-backToTop.innerHTML = "↑";
-backToTop.setAttribute("aria-label", "العودة إلى أعلى الصفحة");
+  if (!$("scrollProgress")) {
+    const progressBar = document.createElement("div");
 
-document.body.appendChild(backToTop);
+    progressBar.id = "scrollProgress";
+    document.body.appendChild(progressBar);
 
-// إظهار الزر عند التمرير
-window.addEventListener("scroll", () => {
-  backToTop.classList.toggle("show", window.scrollY > 400);
-}, { passive: true });
+    let ticking = false;
 
-// العودة إلى الأعلى
-backToTop.addEventListener("click", () => {
-  window.scrollTo({
-    top: 0,
-    behavior: "smooth"
-  });
-});
+    function updateProgress() {
+      const scrollable =
+        document.documentElement.scrollHeight - window.innerHeight;
 
+      const progress = scrollable > 0
+        ? (window.scrollY / scrollable) * 100
+        : 0;
 
-/* =================================
-   3D PROJECT INTERACTION
-================================= */
+      progressBar.style.width =
+        `${Math.min(progress, 100)}%`;
 
-/* ADVANCED MAGNETIC 3D PROJECT INTERACTION */
-
-const projectsGrid = document.getElementById("projectsGrid");
-
-if (
-  projectsGrid &&
-  window.matchMedia("(hover: hover) and (pointer: fine)").matches &&
-  !window.matchMedia("(prefers-reduced-motion: reduce)").matches
-) {
-  let activeCard = null;
-
-  function resetCard(card) {
-    card.style.setProperty("--rotate-x", "0deg");
-    card.style.setProperty("--rotate-y", "0deg");
-    card.style.setProperty("--magnetic-x", "0px");
-    card.style.setProperty("--magnetic-y", "0px");
-    card.style.setProperty("--light-x", "50%");
-    card.style.setProperty("--light-y", "50%");
-  }
-
-  projectsGrid.addEventListener("pointermove", (event) => {
-    const card = event.target.closest(".project");
-    if (!card) return;
-
-    if (activeCard && activeCard !== card) {
-      resetCard(activeCard);
+      ticking = false;
     }
 
-    activeCard = card;
-
-    const rect = card.getBoundingClientRect();
-
-    const x = (event.clientX - rect.left) / rect.width - 0.5;
-    const y = (event.clientY - rect.top) / rect.height - 0.5;
-
-    card.style.setProperty("--rotate-y", `${x * 32}deg`);
-    card.style.setProperty("--rotate-x", `${-y * 32}deg`);
-
-    card.style.setProperty("--magnetic-x", `${x * 12}px`);
-    card.style.setProperty("--magnetic-y", `${y * 12}px`);
-
-    card.style.setProperty("--light-x", `${(x + 0.5) * 100}%`);
-    card.style.setProperty("--light-y", `${(y + 0.5) * 100}%`);
-  });
-
-  projectsGrid.addEventListener("pointerleave", () => {
-    if (activeCard) {
-      resetCard(activeCard);
-      activeCard = null;
-    }
-  });
-}
-
-
-
-/* SCROLL PROGRESS */
-(() => {
-  const bar = document.createElement("div");
-  bar.id = "scrollProgress";
-  document.body.appendChild(bar);
-
-  let ticking = false;
-
-  function updateProgress() {
-    const scrollable =
-      document.documentElement.scrollHeight - window.innerHeight;
-
-    const progress = scrollable > 0
-      ? (window.scrollY / scrollable) * 100
-      : 0;
-
-    bar.style.width = `${Math.min(progress, 100)}%`;
-    ticking = false;
-  }
-
-  window.addEventListener("scroll", () => {
-    if (!ticking) {
-      requestAnimationFrame(updateProgress);
-      ticking = true;
-    }
-  }, { passive: true });
-
-  window.addEventListener("resize", updateProgress);
-  updateProgress();
-})();
-
-
-/* PROJECT CURSOR SPOTLIGHT */
-(() => {
-  const grid = document.getElementById("projectsGrid");
-  if (!grid) return;
-
-  if (!window.matchMedia("(hover: hover) and (pointer: fine)").matches) return;
-
-  grid.addEventListener("pointermove", (event) => {
-    const card = event.target.closest(".project");
-    if (!card) return;
-
-    const rect = card.getBoundingClientRect();
-
-    card.style.setProperty("--cursor-x", `${event.clientX - rect.left}px`);
-    card.style.setProperty("--cursor-y", `${event.clientY - rect.top}px`);
-  });
-})();
-
-
-/* ANIMATED SKILL LINES */
-
-(() => {
-  const observeSkills = () => {
-    const groups = document.querySelectorAll(
-      ".skill-group:not(.visible)"
-    );
-
-    if (!("IntersectionObserver" in window)) {
-      groups.forEach(group => group.classList.add("visible"));
-      return;
-    }
-
-    const observer = new IntersectionObserver((entries) => {
-      entries.forEach(entry => {
-        if (entry.isIntersecting) {
-          entry.target.classList.add("visible");
-          observer.unobserve(entry.target);
+    window.addEventListener(
+      "scroll",
+      () => {
+        if (!ticking) {
+          requestAnimationFrame(updateProgress);
+          ticking = true;
         }
-      });
-    }, { threshold: 0.2 });
+      },
+      { passive: true }
+    );
 
-    groups.forEach(group => observer.observe(group));
-  };
+    window.addEventListener("resize", updateProgress);
 
-  observeSkills();
-
-  document.addEventListener("skills:rendered", observeSkills);
-})();
-
-
-
-
-/* CYBER CUSTOM CURSOR */
-
-(() => {
-  const finePointer = window.matchMedia(
-    "(hover: hover) and (pointer: fine)"
-  ).matches;
-
-  const reducedMotion = window.matchMedia(
-    "(prefers-reduced-motion: reduce)"
-  ).matches;
-
-  if (!finePointer || reducedMotion) return;
-
-  const dot = document.createElement("div");
-  dot.id = "cursor-dot";
-
-  const ring = document.createElement("div");
-  ring.id = "cursor-ring";
-
-  document.body.append(dot, ring);
-  document.documentElement.classList.add("custom-cursor");
-
-  let mouseX = -100;
-  let mouseY = -100;
-  let ringX = -100;
-  let ringY = -100;
-  let animationId;
-
-  document.addEventListener("pointermove", (event) => {
-    if (event.pointerType !== "mouse") return;
-
-    mouseX = event.clientX;
-    mouseY = event.clientY;
-
-    dot.style.left = `${mouseX}px`;
-    dot.style.top = `${mouseY}px`;
-
-    if (!animationId) {
-      animateRing();
-    }
-  });
-
-  function animateRing() {
-    ringX += (mouseX - ringX) * 0.18;
-    ringY += (mouseY - ringY) * 0.18;
-
-    ring.style.left = `${ringX}px`;
-    ring.style.top = `${ringY}px`;
-
-    if (
-      Math.abs(mouseX - ringX) > 0.1 ||
-      Math.abs(mouseY - ringY) > 0.1
-    ) {
-      animationId = requestAnimationFrame(animateRing);
-    } else {
-      animationId = null;
-    }
+    updateProgress();
   }
 
-  document.addEventListener("pointerover", (event) => {
-    if (event.pointerType !== "mouse") return;
 
-    const target = event.target.closest(
-      "a, button, .project, .skill-group"
-    );
+  /* =================================
+     PROJECT 3D INTERACTION
+  ================================= */
 
-    document.documentElement.classList.toggle(
-      "cursor-hover",
-      Boolean(target)
-    );
-  });
+  const projectsGrid = $("projectsGrid");
 
-  document.addEventListener("pointerdown", () => {
-    document.documentElement.classList.add("cursor-click");
-  });
+  if (
+    projectsGrid &&
+    finePointer &&
+    !reducedMotion
+  ) {
+    let activeCard = null;
 
-  document.addEventListener("pointerup", () => {
-    document.documentElement.classList.remove("cursor-click");
-  });
+    function resetCard(card) {
+  card.style.setProperty("--rotate-x", "0deg");
+  card.style.setProperty("--rotate-y", "0deg");
 
-  document.addEventListener("pointerleave", () => {
-    document.documentElement.classList.remove("cursor-hover");
-  });
+  card.style.setProperty("--magnetic-x", "0px");
+  card.style.setProperty("--magnetic-y", "0px");
+}
+
+    projectsGrid.addEventListener("pointermove", (event) => {
+      const card = event.target.closest(".project");
+
+      if (!card) return;
+
+      if (activeCard && activeCard !== card) {
+        resetCard(activeCard);
+      }
+
+      activeCard = card;
+
+      const rect = card.getBoundingClientRect();
+
+      if (!rect.width || !rect.height) return;
+
+      const x = (event.clientX - rect.left) / rect.width - 0.5;
+      const y = (event.clientY - rect.top) / rect.height - 0.5;
+
+      card.style.setProperty("--rotate-y", `${x * 24}deg`);
+      card.style.setProperty("--rotate-x", `${-y * 24}deg`);
+
+      card.style.setProperty("--magnetic-x", `${x * 5}px`);
+      card.style.setProperty("--magnetic-y", `${y * 5}px`);
+
+      card.style.setProperty("--light-x", `${(x + 0.5) * 100}%`);
+      card.style.setProperty("--light-y", `${(y + 0.5) * 100}%`);
+
+      card.style.setProperty(
+        "--cursor-x",
+        `${event.clientX - rect.left}px`
+      );
+
+      card.style.setProperty(
+        "--cursor-y",
+        `${event.clientY - rect.top}px`
+      );
+    });
+
+    projectsGrid.addEventListener("pointerleave", () => {
+      if (activeCard) {
+        resetCard(activeCard);
+        activeCard = null;
+      }
+    });
+  }
+
+
+  /* =================================
+     CYBER CUSTOM CURSOR
+  ================================= */
+
+  if (finePointer && !reducedMotion) {
+    const dot = document.createElement("div");
+    const ring = document.createElement("div");
+
+    dot.id = "cursor-dot";
+    ring.id = "cursor-ring";
+
+    document.body.append(dot, ring);
+
+    document.documentElement.classList.add("custom-cursor");
+
+    let mouseX = -100;
+    let mouseY = -100;
+
+    let ringX = -100;
+    let ringY = -100;
+
+    let animationId = null;
+
+    document.addEventListener("pointermove", (event) => {
+      if (event.pointerType !== "mouse") return;
+
+      mouseX = event.clientX;
+      mouseY = event.clientY;
+
+      dot.style.left = `${mouseX}px`;
+      dot.style.top = `${mouseY}px`;
+
+      if (!animationId) {
+        animateRing();
+      }
+    });
+
+    function animateRing() {
+      ringX += (mouseX - ringX) * 0.18;
+      ringY += (mouseY - ringY) * 0.18;
+
+      ring.style.left = `${ringX}px`;
+      ring.style.top = `${ringY}px`;
+
+      if (
+        Math.abs(mouseX - ringX) > 0.1 ||
+        Math.abs(mouseY - ringY) > 0.1
+      ) {
+        animationId = requestAnimationFrame(animateRing);
+      } else {
+        animationId = null;
+      }
+    }
+
+    document.addEventListener("pointerover", (event) => {
+      if (event.pointerType !== "mouse") return;
+
+      const target = event.target.closest(
+        "a, button, .project, .skill-group"
+      );
+
+      document.documentElement.classList.toggle(
+        "cursor-hover",
+        Boolean(target)
+      );
+    });
+
+    document.addEventListener("pointerdown", () => {
+      document.documentElement.classList.add("cursor-click");
+    });
+
+    document.addEventListener("pointerup", () => {
+      document.documentElement.classList.remove("cursor-click");
+    });
+
+    document.addEventListener("pointerleave", () => {
+      document.documentElement.classList.remove("cursor-hover");
+      document.documentElement.classList.remove("cursor-click");
+    });
+  }
+
 })();
-
