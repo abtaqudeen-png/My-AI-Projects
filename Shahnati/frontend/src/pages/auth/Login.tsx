@@ -800,7 +800,7 @@ export default function Login({ onRegister, onLoginSuccess }: LoginProps) {
 
           <div className="sh-login__heading">
             <span>
-              {forgotMode ? 'استعادة الوصول إلى حسابك' : 'مرحباً بعودتك'}
+              {forgotMode ? 'استعادة الوصول إلى حسابك' : 'سررنا بعودتك'}
             </span>
             <h2>
               {forgotMode ? 'نسيت كلمة المرور؟' : 'تسجيل الدخول'}
@@ -808,7 +808,7 @@ export default function Login({ onRegister, onLoginSuccess }: LoginProps) {
             <p>
               {forgotMode
                 ? 'أدخل بريدك الإلكتروني وسنرسل لك رابطاً آمناً لتعيين كلمة مرور جديدة.'
-                : 'أدخل بيانات حسابك للوصول إلى لوحة التحكم.'}
+                : 'أستخدم بريدك أو رقم الهاتف للبدء باستخدام منصتنا'}
             </p>
           </div>
 
