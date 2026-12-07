@@ -849,13 +849,13 @@ export default function Dashboard() {
           {/* عنوان مساحة العمل */}
           <div className="mb-8 flex flex-col justify-between gap-3 border-b border-[#DED9CD] pb-5 sm:flex-row sm:items-end">
             <div>
-              <p className="mb-2 text-[11px] font-bold tracking-[0.18em] text-[#B4774C]">مساحة العمل / OVERVIEW</p>
+              <p className="mb-2 text-[11px] font-bold tracking-[0.18em] text-[#B4774C]"> </p>
               <h2 className="text-2xl font-black tracking-tight text-[#20382F] md:text-3xl">الرئيسية</h2>
-              <p className="mt-2 text-sm text-[#78827A]">أهلاً بك، {displayName}</p>
+              <p className="mt-2 text-sm text-[#78827A]">أهلا بك يا، {displayName}</p>
             </div>
             <div className="flex items-center gap-2 text-xs text-[#78827A]">
               <span className="h-2 w-2 rounded-full bg-[#668B70]" />
-              مساحة التاجر جاهزة للعمل
+              جاهزة للعمل
             </div>
           </div>
 
@@ -886,13 +886,10 @@ export default function Dashboard() {
             <div className="relative z-10 mb-4 flex flex-wrap items-end justify-between gap-3">
               <div>
                 <p className="mb-2 text-[10px] font-bold tracking-[.22em] text-[#D9B58D]">SHAHNATI • LOGISTICS INTELLIGENCE</p>
-                <h3 className="text-lg font-bold md:text-xl">منظومة الربط اللوجستي</h3>
-                <p className="mt-1 text-xs text-white/55">شبكة بصرية ديناميكية — كل نقطة ومسار جزء من منظومة واحدة</p>
+                <h3 className="text-lg font-bold md:text-xl">   </h3>
+                <p className="mt-1 text-xs text-white/55">كل نقطة ومسار جزء من منظومة واحدة</p>
               </div>
-              <div className="flex items-center gap-2 rounded-full border border-white/15 bg-white/[.08] px-3 py-2 text-[10px] text-white/75 backdrop-blur-xl">
-                <span className="h-2 w-2 animate-pulse rounded-full bg-[#D9B58D]" />
-                LIVE NETWORK
-              </div>
+        
             </div>
             <div className="sf-network-grid absolute inset-0 opacity-70" />
             <div className="relative z-10 overflow-hidden rounded-2xl border border-white/10 bg-[#061F1B]/45 px-1 py-2 shadow-[inset_0_0_55px_rgba(0,0,0,.28)] backdrop-blur-md">
@@ -977,7 +974,6 @@ export default function Dashboard() {
             </div>
             <div className="relative z-10 mt-3 flex flex-wrap items-center justify-between gap-2 text-[10px] text-white/50">
               <span>تصور بصري تجريدي لحركة البيانات والشحنات</span>
-              <span className="flex items-center gap-2"><span className="h-1.5 w-1.5 rounded-full bg-[#F1C99E]" /> نقاط ومسارات مترابطة</span>
             </div>
           </section>
 
@@ -1345,7 +1341,7 @@ export default function Dashboard() {
                     </div>
                     {mapVisible && (
                       <div className="flex min-h-36 items-center justify-center rounded-lg border border-dashed border-[#E4DED1] bg-[#F8F6EF] p-4 text-center text-xs text-[#7C877F]">
-                        سيتم ربط الخريطة وخدمة تحديد الموقع في مرحلة التكامل.
+                        سيتم ربط الخريطة وخدمة تحديد الموقع قريبا  .
                       </div>
                     )}
                   </div>
@@ -1408,8 +1404,6 @@ export default function Dashboard() {
                       <label>
                         <span className={labelClass}>طريقة الدفع *</span>
                         <select className={fieldClass} value={paymentMethod} onChange={(e) => setPaymentMethod(e.target.value)}>
-                          <option value="">اختر طريقة الدفع</option>
-                          <option value="prepaid">مدفوع مسبقاً</option>
                           <option value="cod">الدفع عند الاستلام</option>
                           <option value="bank_transfer">تحويل بنكي</option>
                         </select>
@@ -1468,8 +1462,9 @@ export default function Dashboard() {
                             {parcels.length > 1 && <button type="button" onClick={() => removeParcel(parcel.id)} className="text-red-300" aria-label="حذف الطرد"><Trash2 size={16} /></button>}
                           </div>
                           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-                            <label><span className={labelClass}>نوع التغليف</span><select className={fieldClass} value={parcel.packageType} onChange={(e) => updateParcel(parcel.id, 'packageType', e.target.value)}><option value="">اختر نوع التغليف</option><option value="box">صندوق</option><option value="envelope">ظرف</option><option value="bag">كيس</option></select></label>
-                            <label><span className={labelClass}>نوع الطرد</span><select className={fieldClass} value={parcel.parcelType} onChange={(e) => updateParcel(parcel.id, 'parcelType', e.target.value)}><option value="">اختر نوع الطرد</option><option value="regular">عادي</option><option value="fragile">قابل للكسر</option><option value="document">مستندات</option></select></label>
+                            <label><span className={labelClass}>نوع التغليف</span><select className={fieldClass} value={parcel.packageType} onChange={(e) => updateParcel(parcel.id, 'packageType', e.target.value)}><option value="">  </option>
+                            <option value="box">صندوق</option><option value="envelope">ظرف</option><option value="bag">كيس</option></select></label>
+                            <label><span className={labelClass}>نوع الطرد</span><select className={fieldClass} value={parcel.parcelType} onChange={(e) => updateParcel(parcel.id, 'parcelType', e.target.value)}><option value="">  </option><option value="regular">عادي</option><option value="fragile">قابل للكسر</option><option value="document">مستندات</option></select></label>
                             <label><span className={labelClass}>الطول (سم)</span><input type="number" min="0" className={fieldClass} value={parcel.length} onChange={(e) => updateParcel(parcel.id, 'length', e.target.value)} placeholder="0" /></label>
                             <label><span className={labelClass}>العرض (سم)</span><input type="number" min="0" className={fieldClass} value={parcel.width} onChange={(e) => updateParcel(parcel.id, 'width', e.target.value)} placeholder="0" /></label>
                             <label><span className={labelClass}>الارتفاع (سم)</span><input type="number" min="0" className={fieldClass} value={parcel.height} onChange={(e) => updateParcel(parcel.id, 'height', e.target.value)} placeholder="0" /></label>
@@ -1486,10 +1481,9 @@ export default function Dashboard() {
                       <button type="button" onClick={() => showFormNotice('ستتمكن من إضافة مستودعاتك وإدارتها بعد ربط بيانات المستودعات.', 'warning')} className="flex items-center gap-1 text-xs text-[#174B3F]"><Plus size={14} /> أضف مستودع</button>
                     </div>
                     <select className={fieldClass} value={warehouse} onChange={(e) => setWarehouse(e.target.value)}>
-                      <option value="">اختر المستودع</option>
                       <option value="default">المستودع الافتراضي (مؤقت للواجهة)</option>
                     </select>
-                    <p className="mt-2 text-[11px] text-[#929A91]">قائمة المستودعات الفعلية ستظهر بعد ربطها بقاعدة البيانات.</p>
+                    <p className="mt-2 text-[11px] text-[#929A91]"> </p>
                   </section>
                 </div>
               )}
