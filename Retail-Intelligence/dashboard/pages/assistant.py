@@ -23,7 +23,7 @@ def render_assistant():
             else "Ask about sales, demand forecasts, categories, model performance, or any other topic."
         ),
         "status": (
-            "المساعد جاهز باستخدام Groq وخدمات المشروع"
+            "المساعد جاهز  "
             if is_ar
             else "Assistant configured with Groq and project services"
         ),
@@ -38,6 +38,8 @@ def render_assistant():
             else "Type your question here..."
         ),
         "source": "المصدر" if is_ar else "Source",
+        "references": "المراجع" if is_ar else "References",
+        "page": "الصفحة" if is_ar else "Page",
         "error": "تعذر إنشاء الإجابة." if is_ar else "Could not generate an answer.",
         "clear": "مسح المحادثة" if is_ar else "Clear conversation",
     }
@@ -67,11 +69,27 @@ def render_assistant():
                     f"{labels['source']}: {message['source']}"
                 )
 
+            references = message.get("sources", [])
+
+            if references:
+                st.markdown(f"**{labels['references']}:**")
+
+                for reference in references:
+                    filename = reference.get("source_file", "Unknown")
+                    page_number = reference.get("page_number")
+
+                    if page_number is not None:
+                        st.caption(
+                            f"📄 {filename} — "
+                            f"{labels['page']} {page_number}"
+                        )
+                    else:
+                        st.caption(f"📄 {filename}")
+
     # Chat input.
     prompt = st.chat_input(labels["placeholder"])
 
     if prompt:
-        # Save the new user message.
         st.session_state.ri_assistant_messages.append({
             "role": "user",
             "content": prompt,
@@ -99,6 +117,7 @@ def render_assistant():
             "role": "assistant",
             "content": answer,
             "source": result.get("source"),
+            "sources": result.get("sources", []),
         })
 
         st.rerun()
@@ -110,7 +129,7 @@ def render_assistant():
         if st.button(
             labels["clear"],
             key="ri_assistant_clear",
-            use_container_width=True,
+            width="stretch",
         ):
             st.session_state.ri_assistant_messages = []
             st.rerun()

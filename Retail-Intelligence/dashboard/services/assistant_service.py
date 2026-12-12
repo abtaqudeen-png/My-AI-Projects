@@ -5,13 +5,13 @@ from typing import Any
 import pandas as pd
 from dotenv import load_dotenv
 from groq import Groq
-
-from services.sales_service import get_sales_data
-from services.forecast_service import get_forecast
-from services.family_forecast_service import get_family_forecast
-from services.metrics_service import get_model_comparison
-from services.model_service import get_model_status
-
+from dashboard.services.rag_service import retrieve_knowledge
+from dashboard.services.sales_service import get_sales_data
+from dashboard.services.forecast_service import get_forecast
+from dashboard.services.family_forecast_service import get_family_forecast
+from dashboard.services.metrics_service import get_model_comparison
+from dashboard.services.model_service import get_model_status
+from dashboard.services.rag_service import retrieve_knowledge
 
 # Load the API key from the project's .env file.
 load_dotenv(override=False)
@@ -331,6 +331,30 @@ def _build_context(question: str) -> str:
 
 
 
+def _needs_rag_context(question: str) -> bool:
+    """Identify questions that may require document knowledge."""
+
+    q = _normalize(question)
+
+    knowledge_words = (
+        "ما هو", "ما هي", "ما اهمية", "اهمية",
+        "الفرق بين", "كيف يعمل", "كيف تعمل",
+        "اشرح", "مفهوم", "تعريف",
+        "العوامل المؤثرة", "بيانات المبيعات التاريخية",
+        "التنبؤ بالطلب", "مقاييس التقييم",
+        "mae", "rmse", "wape",
+        "historical sales", "demand forecasting",
+        "what is", "what are", "difference between",
+        "how does", "how do", "factors affect",
+        "explain", "definition",
+    )
+
+    return any(word in q for word in knowledge_words)
+
+
+
+
+
 def _system_prompt(language: str) -> str:
     response_language = "Arabic" if language == "ar" else "English"
 
@@ -388,9 +412,18 @@ COMMUNICATION STYLE:
 - Use tables or bullet points only when they improve readability.
 - Avoid unnecessary technical terminology.
 - Never overwhelm the store owner with lengthy generic advice.
-
+DOCUMENT KNOWLEDGE AND RAG:
+- When document knowledge context is provided, use it as the primary
+  source for document-based questions.
+- Do not invent information that is not supported by retrieved passages.
+- Cite sources using the exact filename and page number supplied.
+- Distinguish document knowledge from actual project sales data.
+- If retrieved passages are insufficient, clearly say so.
+- Never claim that a document supports something it does not contain.
+- Answer in the user's selected language.
 Your highest priority is accuracy, usefulness, and honesty.
 """
+
 
 
 def generate_response(
@@ -398,12 +431,13 @@ def generate_response(
     language: str = "en",
     history: list[dict[str, str]] | None = None,
 ) -> dict[str, Any]:
-    """Generate a natural, data-grounded response using Groq."""
+    """Generate a response using Groq, project services, and RAG."""
 
     if not isinstance(question, str) or not question.strip():
         return {
             "status": "invalid_input",
             "answer": "Please enter a valid question.",
+            "sources": [],
         }
 
     api_key = os.getenv("GROQ_API_KEY")
@@ -416,12 +450,28 @@ def generate_response(
                 if language == "ar"
                 else "Groq API key is missing. Check GROQ_API_KEY in .env."
             ),
+            "sources": [],
         }
 
     language = "ar" if language == "ar" else "en"
 
     try:
-        context = _build_context(question)
+        # Existing analytical project context.
+        project_context = _build_context(question)
+
+        # Retrieve document knowledge only when relevant.
+        rag_result = {
+            "has_context": False,
+            "context": "",
+            "sources": [],
+        }
+
+        if _needs_rag_context(question):
+            rag_result = retrieve_knowledge(
+                question=question,
+                n_results=5,
+                max_distance=0.70,
+            )
 
         messages = [
             {
@@ -430,13 +480,27 @@ def generate_response(
             }
         ]
 
-        if context:
+        if project_context:
             messages.append({
                 "role": "system",
-                "content": "PROJECT DATA AND CONTEXT:\n" + context,
+                "content": (
+                    "PROJECT DATA AND CONTEXT:\n"
+                    + project_context
+                ),
             })
 
-        # Include recent conversation turns for follow-up questions.
+        if rag_result["has_context"]:
+            messages.append({
+                "role": "system",
+                "content": (
+                    "RETRIEVED DOCUMENT KNOWLEDGE:\n"
+                    "Use these passages as evidence for document-based "
+                    "answers. Cite the exact source filename and page.\n\n"
+                    + rag_result["context"]
+                ),
+            })
+
+        # Preserve recent conversation turns.
         if isinstance(history, list):
             for item in history[-10:]:
                 if not isinstance(item, dict):
@@ -474,15 +538,17 @@ def generate_response(
                 else "I could not generate a response. Please try again."
             )
 
+        sources = rag_result.get("sources", [])
+
         return {
             "status": "success",
             "answer": answer.strip(),
             "model": GROQ_MODEL,
-            "source": "Groq",
+            "source": "Groq + RAG" if sources else "Groq",
+            "sources": sources,
         }
 
     except Exception as exc:
-        # Keep technical details out of the user interface.
         from groq import AuthenticationError, RateLimitError
 
         if isinstance(exc, AuthenticationError):
@@ -507,4 +573,5 @@ def generate_response(
         return {
             "status": "error",
             "answer": message,
+            "sources": [],
         }

@@ -1,7 +1,7 @@
 ﻿from pathlib import Path
 from typing import Any
 
-from utils.paths import MODELS_DIR
+from dashboard.utils.paths import MODELS_DIR
 
 
 def get_model_status() -> dict[str, Any]:

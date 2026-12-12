@@ -12,6 +12,11 @@ MODELS_DIR = PROJECT_ROOT / "models"
 REPORTS_DIR = PROJECT_ROOT / "reports"
 NOTEBOOKS_DIR = PROJECT_ROOT / "notebooks"
 
+# RAG knowledge base directories
+KNOWLEDGE_BASE_DIR = PROJECT_ROOT / "knowledge_base"
+DOCUMENTS_DIR = KNOWLEDGE_BASE_DIR / "documents"
+VECTOR_STORE_DIR = KNOWLEDGE_BASE_DIR / "vector_store"
+
 # Dashboard assets and resources
 ASSETS_DIR = DASHBOARD_ROOT / "assets"
 LOCALES_DIR = DASHBOARD_ROOT / "locales"
