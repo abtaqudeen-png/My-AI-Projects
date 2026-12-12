@@ -6,12 +6,13 @@ PROJECT_ROOT = Path(__file__).resolve().parents[1]
 if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 
-from pages.assistant import render_assistant
-from pathlib import Path
-import sys
-
 import streamlit as st
 
+from dashboard.services.knowledge_base_service import (
+    initialize_knowledge_base,
+)
+
+from pages.assistant import render_assistant
 
 # --------------------------------------------------
 # Application paths
@@ -76,12 +77,26 @@ def load_css():
 # --------------------------------------------------
 # Application initialization
 # --------------------------------------------------
-
 initialize_language()
 load_css()
 apply_direction()
 
+# Initialize RAG knowledge base
+try:
+    with st.spinner("Preparing AI knowledge base..."):
+        rag_status = initialize_knowledge_base()
 
+    if rag_status["status"] == "success":
+        st.sidebar.success(
+            f"Knowledge base ready: {rag_status['total_chunks']} chunks"
+        )
+    elif rag_status["status"] == "empty":
+        st.sidebar.warning("No knowledge documents found.")
+
+except Exception as error:
+    st.sidebar.warning(
+        f"Knowledge base initialization failed: {error}"
+    )
 # --------------------------------------------------
 # Sidebar navigation
 # --------------------------------------------------

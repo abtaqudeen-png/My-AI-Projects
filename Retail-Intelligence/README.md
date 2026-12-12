@@ -1,6 +1,6 @@
 # Retail Intelligence
 ### AI-Powered Retail Analytics and Demand Forecasting
-
+🚀 **Live Demo:** https://retail-demand-ai.streamlit.app/
 Retail Intelligence is a data-driven application designed to help retailers understand sales performance, analyze historical trends, and forecast future demand using machine learning.
 
 The project combines data analysis, predictive modeling, interactive dashboards, and a Retrieval-Augmented Generation (RAG) powered AI assistant in one bilingual application.
