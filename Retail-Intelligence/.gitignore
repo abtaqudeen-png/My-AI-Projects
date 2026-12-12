@@ -44,8 +44,7 @@ Thumbs.db
 .ruff_cache/
 
 # RAG knowledge base
-knowledge_base/documents/*
-!knowledge_base/documents/.gitkeep
+# RAG Knowledge Base
 knowledge_base/vector_store/
 knowledge_base/chroma_db/
 .embedding_cache/
