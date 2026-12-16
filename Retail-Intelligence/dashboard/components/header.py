@@ -1,6 +1,8 @@
 ﻿"""Reusable page header component."""
 
+import html
 import streamlit as st
+
 from utils.translations import t
 
 
@@ -9,23 +11,37 @@ def render_header(
     description_key: str,
     eyebrow_key: str | None = None,
 ) -> None:
-    """Render a consistent page header."""
-    eyebrow = (
-        f'<div class="ri-eyebrow">{t(eyebrow_key)}</div>'
-        if eyebrow_key
-        else ""
-    )
+    """Render a polished and consistent page header."""
+
+    eyebrow = ""
+
+    if eyebrow_key:
+        eyebrow_text = html.escape(str(t(eyebrow_key)))
+
+        eyebrow = f"""
+            <div class="ri-eyebrow">
+                {eyebrow_text}
+            </div>
+        """
+
+    title = html.escape(str(t(title_key)))
+    description = html.escape(str(t(description_key)))
 
     st.markdown(
         f"""
         <div class="ri-page-header">
-            <div>
+            <div class="ri-header-content">
                 {eyebrow}
-                <div class="ri-page-title">{t(title_key)}</div>
+
+                <div class="ri-page-title">
+                    {title}
+                </div>
+
                 <div class="ri-page-description">
-                    {t(description_key)}
+                    {description}
                 </div>
             </div>
+
             <div class="ri-status">
                 <span class="ri-status-dot"></span>
                 Retail Intelligence

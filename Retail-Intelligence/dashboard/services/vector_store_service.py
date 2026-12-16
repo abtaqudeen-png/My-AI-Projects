@@ -1,4 +1,3 @@
-
 from pathlib import Path
 
 import chromadb
@@ -14,7 +13,12 @@ EMBEDDING_MODEL_NAME = (
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 EMBEDDING_CACHE_DIR = PROJECT_ROOT / ".embedding_cache"
 
+# Existing collection: keep it unchanged.
 COLLECTION_NAME = "retail_knowledge"
+
+# New collection for Arabic-English separated chunks.
+BILINGUAL_COLLECTION_NAME = "retail_knowledge_bilingual"
+
 TEST_COLLECTION_NAME = "retail_rag_test"
 
 _model = None
@@ -80,7 +84,11 @@ def add_chunks(
     ).tolist()
 
     ids = [
-        f"{chunk['document_id']}_{chunk['page_number']}_{chunk['chunk_index']}"
+        (
+            f"{chunk['document_id']}_"
+            f"{chunk['page_number']}_"
+            f"{chunk['chunk_index']}"
+        )
         for chunk in chunks
     ]
 
@@ -90,6 +98,7 @@ def add_chunks(
             "source_file": chunk["source_file"],
             "page_number": chunk["page_number"],
             "chunk_index": chunk["chunk_index"],
+            "language": chunk.get("language", "unknown"),
         }
         for chunk in chunks
     ]
@@ -108,8 +117,9 @@ def search_chunks(
     query: str,
     n_results: int = 5,
     collection_name: str = COLLECTION_NAME,
+    language: str | None = None,
 ) -> list[dict]:
-    """Search for the most relevant document chunks."""
+    """Search document chunks, optionally filtering by language."""
 
     if not query or not query.strip():
         return []
@@ -128,15 +138,30 @@ def search_chunks(
         normalize_embeddings=True,
     ).tolist()
 
-    results = collection.query(
-        query_embeddings=query_embedding,
-        n_results=min(n_results, total_count),
-        include=["documents", "metadatas", "distances"],
-    )
+    query_arguments = {
+        "query_embeddings": query_embedding,
+        "n_results": min(n_results, total_count),
+        "include": [
+            "documents",
+            "metadatas",
+            "distances",
+        ],
+    }
+
+    if language in ("ar", "en"):
+        query_arguments["where"] = {
+            "language": language
+        }
+
+    results = collection.query(**query_arguments)
 
     matches = []
 
+    if not results["documents"] or not results["documents"][0]:
+        return []
+
     for index, text in enumerate(results["documents"][0]):
+
         metadata = results["metadatas"][0][index]
 
         matches.append({
@@ -144,6 +169,8 @@ def search_chunks(
             "source_file": metadata["source_file"],
             "page_number": metadata["page_number"],
             "document_id": metadata["document_id"],
+            "chunk_index": metadata["chunk_index"],
+            "language": metadata.get("language", "unknown"),
             "distance": results["distances"][0][index],
         })
 

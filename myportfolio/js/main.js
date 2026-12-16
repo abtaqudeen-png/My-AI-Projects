@@ -247,48 +247,62 @@
     }
 
 
-    /* PROJECTS */
+    
+/* PROJECTS */
 
-    if ($("projectsGrid")) {
-      $("projectsGrid").innerHTML = t.projects.items
-        .map((project) => {
-          const shot = project.image
-            ? `<img src="${esc(project.image)}"
-                   alt="${esc(project.title)}"
-                   loading="lazy">`
-            : `<span>assets/projects/</span>`;
+if ($("projectsGrid")) {
+  $("projectsGrid").innerHTML = t.projects.items
+    .map((project) => {
+      const shot = project.image
+        ? `<img src="${esc(project.image)}"
+               alt="${esc(project.title)}"
+               loading="lazy">`
+        : `<span>assets/projects/</span>`;
 
-          const more = project.link
-            ? `<a class="more"
-                  href="${esc(project.link)}"
-                  target="_blank"
-                  rel="noopener noreferrer">
-                  ${esc(t.projects.more)}
-               </a>`
-            : "";
+      const more = project.link
+        ? `<a class="more"
+              href="${esc(project.link)}"
+              target="_blank"
+              rel="noopener noreferrer">
+              ${esc(t.projects.more)}
+           </a>`
+        : "";
 
-          return `
-            <article class="project">
-              <div class="shot">${shot}</div>
+      const dashboard = project.dashboard
+        ? `<a class="dashboard-link"
+              href="${esc(project.dashboard)}"
+              target="_blank"
+              rel="noopener noreferrer">
+              ${esc(t.projects.dashboard)}
+              <span aria-hidden="true">↗</span>
+           </a>`
+        : "";
 
-              <div class="project-body">
-                <h3>${esc(project.title)}</h3>
+      return `
+        <article class="project">
+          <div class="shot">${shot}</div>
 
-                <p>${esc(project.desc)}</p>
+          <div class="project-body">
+            <h3>${esc(project.title)}</h3>
 
-                <div class="chips">
-                  ${project.tags
-                    .map((tag) => `<span class="chip">${esc(tag)}</span>`)
-                    .join("")}
-                </div>
+            <p>${esc(project.desc)}</p>
 
-                ${more}
-              </div>
-            </article>
-          `;
-        })
-        .join("");
-    }
+            <div class="chips">
+              ${project.tags
+                .map((tag) => `<span class="chip">${esc(tag)}</span>`)
+                .join("")}
+            </div>
+
+            <div class="project-actions">
+              ${more}
+              ${dashboard}
+            </div>
+          </div>
+        </article>
+      `;
+    })
+    .join("");
+}
 
 
     /* EXPERIENCE */

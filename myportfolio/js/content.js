@@ -27,7 +27,7 @@ window.SITE = {
     },
 
     hello: "مرحباً، أنا",
-    name: "تقي الدين  البكاري",
+    name: "تقي الدين البكاري",
     role: "مهندس شبكات وأنظمة موزعة | مطور أتمتة وتطبيقات ويب ووكلاء ذكاء اصطناعي",
 
     lead: "أصمم وأطور حلولاً برمجية ذكية، وأبني أنظمة أتمتة وتطبيقات ويب تدمج الذكاء الاصطناعي لحل المشكلات وتحسين كفاءة الأعمال.",
@@ -79,7 +79,17 @@ window.SITE = {
     projects: {
       title: "مشاريع مختارة",
       more: "عرض المشروع",
+      dashboard: "لوحة التحكم المباشرة",
+
       items: [
+        {
+          title: "Retail Intelligence | ذكاء التجزئة",
+          desc: "نظام ذكي يستخدم تعلم الآلة للتنبؤ بالطلب وإدارة المخزون واقتراح كميات إعادة الطلب والعروض الترويجية، مع مساعد RAG لتحليل النتائج والإجابة عن الاستفسارات.",
+          tags: ["Python", "Machine Learning", "Pandas", "Scikit-learn", "RAG"],
+          image: "assets/projects/retail-intelligence.svg",
+          link: "https://github.com/abtaqudeen-png/My-AI-Projects/tree/main/Retail-Intelligence",
+          dashboard: "https://retail-demand-ai.streamlit.app/"
+        },
         {
           title: "Smart Quotations",
           desc: "منصة SaaS ذكية لإدارة عروض الأسعار واستخراج بيانات الطلبات باستخدام الذكاء الاصطناعي، مع إنشاء ملفات PDF عربية تدعم RTL وإدارة متعددة الشركات.",
@@ -100,13 +110,6 @@ window.SITE = {
           tags: ["Python", "Telegram", "AI", "API"],
           image: "assets/projects/ai-customer-service.svg",
           link: "https://github.com/abtaqudeen-png/My-AI-Projects/tree/main/AI-Customer-Service-Agent"
-        },
-        {
-          title: "Intelligent Demand & Inventory Management",
-          desc: "نظام ذكي يستخدم تعلم الآلة للتنبؤ بالطلب وإدارة المخزون واقتراح كميات إعادة الطلب والعروض الترويجية، مع مساعد RAG لتحليل النتائج والإجابة عن الاستفسارات.",
-          tags: ["Python", "Machine Learning", "Pandas", "Scikit-learn", "RAG"],
-          image: "assets/projects/retail-intelligence.svg",
-          link: "https://github.com/abtaqudeen-png/My-AI-Projects/tree/main/Retail-Intelligence"
         }
       ]
     },
@@ -146,7 +149,7 @@ window.SITE = {
       }
     },
 
-    footer: "© 2026 تقي الدين البكاري . جميع الحقوق محفوظة"
+    footer: "© 2026 تقي الدين البكاري. جميع الحقوق محفوظة"
   },
 
   en: {
@@ -214,7 +217,17 @@ window.SITE = {
     projects: {
       title: "Featured Projects",
       more: "View Project",
+      dashboard: "Live Dashboard",
+
       items: [
+        {
+          title: "Retail Intelligence",
+          desc: "An intelligent machine learning system for demand forecasting, inventory management, reorder recommendations and promotions, supported by a RAG-powered AI assistant.",
+          tags: ["Python", "Machine Learning", "Pandas", "Scikit-learn", "RAG"],
+          image: "assets/projects/retail-intelligence.svg",
+          link: "https://github.com/abtaqudeen-png/My-AI-Projects/tree/main/Retail-Intelligence",
+          dashboard: "https://retail-demand-ai.streamlit.app/"
+        },
         {
           title: "Smart Quotations",
           desc: "An intelligent multi-tenant SaaS platform for quotation management and AI-powered order data extraction, generating Arabic RTL PDF documents.",
@@ -235,13 +248,6 @@ window.SITE = {
           tags: ["Python", "Telegram", "AI", "API"],
           image: "assets/projects/ai-customer-service.svg",
           link: "https://github.com/abtaqudeen-png/My-AI-Projects/tree/main/AI-Customer-Service-Agent"
-        },
-        {
-          title: "Intelligent Demand & Inventory Management",
-          desc: "A machine learning system for demand forecasting, inventory management, reorder recommendations and promotions, supported by a RAG-powered AI assistant.",
-          tags: ["Python", "Machine Learning", "Pandas", "Scikit-learn", "RAG"],
-          image: "assets/projects/retail-intelligence.svg",
-          link: "https://github.com/abtaqudeen-png/My-AI-Projects/tree/main/Retail-Intelligence"
         }
       ]
     },

@@ -10,7 +10,7 @@ def render_kpi_card(
     caption: str = "",
     accent: str = "primary",
 ) -> None:
-    """Render one KPI card without inventing unavailable values."""
+    """Render one polished KPI card."""
 
     accents = {
         "primary": "#38BDF8",
@@ -27,17 +27,28 @@ def render_kpi_card(
 
     st.markdown(
         f"""
-        <div class="ri-card">
-            <div style="
-                width:34px;
-                height:3px;
-                border-radius:4px;
-                background:{color};
-                margin-bottom:18px;
-            "></div>
-            <div class="ri-kpi-label">{safe_label}</div>
-            <div class="ri-kpi-value">{safe_value}</div>
-            <div class="ri-kpi-caption">{safe_caption}</div>
+        <div class="ri-card ri-kpi-card">
+            <div class="ri-kpi-accent"
+     style="
+        width: 38px;
+        height: 4px;
+        border-radius: 5px;
+        background:{color};
+        margin-bottom: 19px;
+     ">
+</div>
+
+            <div class="ri-kpi-label">
+                {safe_label}
+            </div>
+
+            <div class="ri-kpi-value">
+                {safe_value}
+            </div>
+
+            <div class="ri-kpi-caption">
+                {safe_caption}
+            </div>
         </div>
         """,
         unsafe_allow_html=True,
@@ -46,6 +57,10 @@ def render_kpi_card(
 
 def render_kpi_row(items: list[dict]) -> None:
     """Render a responsive row of KPI cards."""
+
+    if not items:
+        return
+
     columns = st.columns(len(items), gap="medium")
 
     for column, item in zip(columns, items):

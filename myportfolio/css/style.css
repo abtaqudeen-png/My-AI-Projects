@@ -836,6 +836,56 @@ main > section > h2::after {
   color: var(--accent-2);
 }
 
+/* Project Action Buttons */
+
+.project-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.project-actions .more {
+  margin-top: 23px;
+}
+
+.dashboard-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+
+  margin-top: 23px;
+  padding: 11px 17px;
+
+  color: #0b1220;
+  background: var(--accent-2);
+
+  border: 1px solid var(--accent-2);
+  border-radius: 10px;
+
+  font-size: .92rem;
+  font-weight: 800;
+  text-decoration: none;
+
+  transition:
+    transform .3s ease,
+    background .3s ease,
+    box-shadow .3s ease;
+}
+
+.dashboard-link:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 8px 22px rgba(6, 67, 47, .16);
+  filter: brightness(1.05);
+}
+
+.project-actions a:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 4px;
+}
+
+
 /* Responsive */
 
 @media (max-width: 680px) {
