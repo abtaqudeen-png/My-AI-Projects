@@ -476,3 +476,5 @@ html[dir="ltr"] [class*="css"] {
     .ri-page-title { font-size: 21px; }
     .ri-brand-title { font-size: 16px; }
 }
+
+[data-testid="stSidebarNav"] { display: none !important; }
