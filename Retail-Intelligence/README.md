@@ -201,6 +201,9 @@ Forecasting performance depends on data quality, historical coverage, and model 
 - Support for additional knowledge formats beyond PDF.
 - Expanded AI assistant capabilities.
 - Automated data pipelines and scheduled model retraining.
+- Measuring AI assistant reliability: hybrid retrieval, reranking, explicit "I don't know" behaviour when information is absent, and accuracy/source-grounding evaluation (e.g. with Ragas), with documented success and failure cases.
+- Incorporating external demand factors into forecasting features, including public holidays and oil prices.
+- Connecting an inventory database so forecasts can be matched against actual stock levels.
 
 ## Project Status
 
