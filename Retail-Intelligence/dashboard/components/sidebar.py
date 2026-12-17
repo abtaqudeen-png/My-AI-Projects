@@ -24,15 +24,14 @@ def render_sidebar():
     initialize_language()
 
     with st.sidebar:
-        st.markdown(
+        st.html(
             f"""
             <div class="sidebar-brand">
                 <div class="brand-mark">RI</div>
                 <div class="brand-name">{t("app.name")}</div>
                 <div class="brand-subtitle">{t("app.subtitle")}</div>
             </div>
-            """,
-            unsafe_allow_html=True,
+            """
         )
 
         st.markdown("---")

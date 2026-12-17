@@ -42,6 +42,8 @@ from components.sidebar import render_sidebar
 from pages.home import render_home
 from pages.forecasts import render_forecasts
 from pages.performance import render_performance
+from pages.overview import render_overview
+from pages.about import render_about
 
 
 # --------------------------------------------------
@@ -52,7 +54,7 @@ st.set_page_config(
     page_title="Retail Intelligence",
     page_icon="📊",
     layout="wide",
-    initial_sidebar_state="expanded",
+    initial_sidebar_state="auto",
 )
 
 
@@ -86,11 +88,7 @@ try:
     with st.spinner("Preparing AI knowledge base..."):
         rag_status = initialize_knowledge_base()
 
-    if rag_status["status"] == "success":
-        st.sidebar.success(
-            f"Knowledge base ready: {rag_status['total_chunks']} chunks"
-        )
-    elif rag_status["status"] == "empty":
+    if rag_status["status"] == "empty":
         st.sidebar.warning("No knowledge documents found.")
 
 except Exception as error:
@@ -124,17 +122,11 @@ def render_page(page: str):
     elif page == "assistant":
         render_assistant()
 
-    else:
-        page_titles = {
-            "overview": "navigation.overview",
-            "about": "navigation.about",
-        }
+    elif page == "overview":
+        render_overview()
 
-        title_key = page_titles.get(page)
-
-        if title_key:
-            st.title(t(title_key))
-            st.info(t("common.coming_soon"))
+    elif page == "about":
+        render_about()
 
 
 # --------------------------------------------------

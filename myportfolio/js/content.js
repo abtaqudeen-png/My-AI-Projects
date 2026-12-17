@@ -165,7 +165,7 @@ window.SITE = {
     },
 
     hello: "Hello, I'm",
-    name: "Taqi Al-Din Al-Bakkari",
+    name: "Taqi Al-Din Al-Bukari",
     role: "Computer Networks & Distributed Systems Engineer | AI Automation & Full-Stack Developer",
 
     lead: "I design and build intelligent software solutions, automation systems and web applications that integrate AI to solve real-world problems and improve business efficiency.",
@@ -287,6 +287,6 @@ window.SITE = {
       }
     },
 
-    footer: "© 2026 Taqi Al-Din Al-Bakkari. All rights reserved."
+    footer: "© 2026 Taqi Al-Din Al-Bukari. All rights reserved."
   }
 };

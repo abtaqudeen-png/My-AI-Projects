@@ -15,7 +15,7 @@ def render_empty_state(
     safe_description = html.escape(description)
     safe_icon = html.escape(icon)
 
-    st.markdown(
+    st.html(
         f"""
         <div class="ri-empty-state">
             <div class="ri-empty-icon">{safe_icon}</div>
@@ -24,8 +24,7 @@ def render_empty_state(
                 {safe_description}
             </div>
         </div>
-        """,
-        unsafe_allow_html=True,
+        """
     )
 
 
@@ -43,6 +42,5 @@ def render_demo_notice(message: str | None = None) -> None:
     notice = message or t("common.demo")
 
     st.markdown(
-        f'<div class="ri-demo-notice">ⓘ {html.escape(notice)}</div>',
-        unsafe_allow_html=True,
+        f'<div class="ri-demo-notice">ⓘ {html.escape(notice)}</div>'
     )
