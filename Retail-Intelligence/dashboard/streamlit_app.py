@@ -42,6 +42,8 @@ from components.sidebar import render_sidebar
 from pages.home import render_home
 from pages.forecasts import render_forecasts
 from pages.performance import render_performance
+from pages.overview import render_overview
+from pages.about import render_about
 
 
 # --------------------------------------------------
@@ -124,17 +126,11 @@ def render_page(page: str):
     elif page == "assistant":
         render_assistant()
 
-    else:
-        page_titles = {
-            "overview": "navigation.overview",
-            "about": "navigation.about",
-        }
+    elif page == "overview":
+        render_overview()
 
-        title_key = page_titles.get(page)
-
-        if title_key:
-            st.title(t(title_key))
-            st.info(t("common.coming_soon"))
+    elif page == "about":
+        render_about()
 
 
 # --------------------------------------------------
