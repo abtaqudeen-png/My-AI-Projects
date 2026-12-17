@@ -27,7 +27,7 @@ def render_header(
     title = html.escape(str(t(title_key)))
     description = html.escape(str(t(description_key)))
 
-    st.markdown(
+    st.html(
         f"""
         <div class="ri-page-header">
             <div class="ri-header-content">
@@ -47,6 +47,5 @@ def render_header(
                 Retail Intelligence
             </div>
         </div>
-        """,
-        unsafe_allow_html=True,
+        """
     )
