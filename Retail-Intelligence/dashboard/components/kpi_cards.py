@@ -25,7 +25,7 @@ def render_kpi_card(
     safe_value = html.escape(str(value))
     safe_caption = html.escape(str(caption))
 
-    st.markdown(
+    st.html(
         f"""
         <div class="ri-card ri-kpi-card">
             <div class="ri-kpi-accent"
@@ -50,8 +50,7 @@ def render_kpi_card(
                 {safe_caption}
             </div>
         </div>
-        """,
-        unsafe_allow_html=True,
+        """
     )
 
 
