@@ -54,7 +54,7 @@ st.set_page_config(
     page_title="Retail Intelligence",
     page_icon="📊",
     layout="wide",
-    initial_sidebar_state="expanded",
+    initial_sidebar_state="auto",
 )
 
 
@@ -88,11 +88,7 @@ try:
     with st.spinner("Preparing AI knowledge base..."):
         rag_status = initialize_knowledge_base()
 
-    if rag_status["status"] == "success":
-        st.sidebar.success(
-            f"Knowledge base ready: {rag_status['total_chunks']} chunks"
-        )
-    elif rag_status["status"] == "empty":
+    if rag_status["status"] == "empty":
         st.sidebar.warning("No knowledge documents found.")
 
 except Exception as error:
