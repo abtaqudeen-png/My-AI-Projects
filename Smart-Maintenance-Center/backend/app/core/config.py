@@ -1,6 +1,7 @@
 
 from pathlib import Path
 
+from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -14,10 +15,12 @@ class Settings(BaseSettings):
     ENVIRONMENT: str = "development"
     DEBUG: bool = True
 
-    SECRET_KEY: str = "change-this-development-secret"
+    # Security
+    SECRET_KEY: str = Field(min_length=32)
     ACCESS_TOKEN_EXPIRE_MINUTES: int = 30
     ALGORITHM: str = "HS256"
 
+    # Database
     DATABASE_URL: str = (
         f"sqlite:///{(PROJECT_ROOT / 'data' / 'smart_maintenance.db').as_posix()}"
     )
