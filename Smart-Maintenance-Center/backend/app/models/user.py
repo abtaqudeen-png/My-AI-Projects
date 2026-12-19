@@ -2,6 +2,7 @@
 import enum
 
 from sqlalchemy import Boolean, Column, DateTime, Enum, Integer, String
+from sqlalchemy.orm import relationship
 from sqlalchemy.sql import func
 
 from app.db.database import Base
@@ -48,4 +49,21 @@ class User(Base):
         server_default=func.now(),
         onupdate=func.now(),
         nullable=False,
+    )
+
+    created_tickets = relationship(
+        "Ticket",
+        foreign_keys="Ticket.customer_id",
+        back_populates="customer",
+    )
+
+    ticket_assignments = relationship(
+    "TicketAssignment",
+    back_populates="technician",
+)
+
+    assigned_tickets = relationship(
+        "Ticket",
+        foreign_keys="Ticket.technician_id",
+        back_populates="technician",
     )
