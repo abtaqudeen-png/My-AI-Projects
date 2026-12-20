@@ -1,11 +1,28 @@
+from pathlib import Path
 
+from sqlalchemy.engine import make_url
+
+from app.core.config import settings
 from app.db.database import Base, engine
-from app.models.user import User
-from app.models.ticket import Ticket
-from app.models.ticket_assignment import TicketAssignment
+
+# Import every model so its table is registered on Base.metadata.
+from app.models.notification import Notification  # noqa: F401
+from app.models.ticket import Ticket  # noqa: F401
+from app.models.ticket_assignment import TicketAssignment  # noqa: F401
+from app.models.ticket_history import TicketHistory  # noqa: F401
+from app.models.user import User  # noqa: F401
+
+
+def _ensure_sqlite_directory() -> None:
+    url = make_url(settings.DATABASE_URL)
+    if url.get_dialect().name == "sqlite" and url.database not in (None, ":memory:"):
+        Path(url.database).expanduser().parent.mkdir(parents=True, exist_ok=True)
+
 
 def init_db() -> None:
-    """Create all database tables."""
+    """Create all database tables (Alembic remains the migration path for
+    existing databases; this only creates tables that do not exist yet)."""
+    _ensure_sqlite_directory()
     Base.metadata.create_all(bind=engine)
 
 

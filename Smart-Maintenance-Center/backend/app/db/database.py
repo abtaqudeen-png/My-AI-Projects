@@ -9,7 +9,7 @@ from app.core.config import settings
 connect_args = {}
 
 if settings.DATABASE_URL.startswith("sqlite"):
-    connect_args = {"check_same_thread": False}
+    connect_args = {"check_same_thread": False, "timeout": 30}
 
 engine = create_engine(
     settings.DATABASE_URL,
@@ -35,6 +35,9 @@ if settings.DATABASE_URL.startswith("sqlite"):
     def enable_foreign_keys(dbapi_connection, connection_record):
         cursor = dbapi_connection.cursor()
         cursor.execute("PRAGMA foreign_keys=ON")
+        # Writers queue on the lock instead of failing with "database is
+        # locked" while another transaction holds BEGIN IMMEDIATE.
+        cursor.execute("PRAGMA busy_timeout=30000")
         cursor.close()
 
 

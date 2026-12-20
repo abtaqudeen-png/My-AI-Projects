@@ -67,3 +67,14 @@ class User(Base):
         foreign_keys="Ticket.technician_id",
         back_populates="technician",
     )
+
+    notifications = relationship(
+        "Notification",
+        back_populates="user",
+        cascade="all, delete-orphan",
+    )
+
+    ticket_history_events = relationship(
+        "TicketHistory",
+        back_populates="actor",
+    )

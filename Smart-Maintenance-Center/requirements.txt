@@ -1,4 +1,4 @@
-﻿fastapi
+fastapi
 uvicorn[standard]
 sqlalchemy
 pydantic-settings
@@ -14,3 +14,4 @@ email-validator
 
 pwdlib[argon2]
 PyJWT
+alembic

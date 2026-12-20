@@ -1,0 +1,591 @@
+import { useCallback, useEffect, useState } from 'react';
+import { Link, useParams } from 'react-router-dom';
+import {
+  ArrowRight,
+  CalendarClock,
+  CheckCircle2,
+  Loader2,
+  PlayCircle,
+  RefreshCw,
+  Repeat2,
+  UserCheck,
+  XCircle,
+} from 'lucide-react';
+import { PageHead } from '../components/Layout';
+import {
+  AssignmentStatusBadge,
+  ConfirmModal,
+  EmptyState,
+  ErrorBanner,
+  Modal,
+  PriorityBadge,
+  ReasonModal,
+  SeverityBadge,
+  Spinner,
+  TicketStatusBadge,
+  useToast,
+} from '../components/ui';
+import { api, errorMessage } from '../lib/api';
+import { homePathForRole, useAuth } from '../lib/auth';
+import {
+  eventLabels,
+  formatDateTime,
+  ticketStatusLabels,
+} from '../lib/labels';
+import type { Assignment, Ticket, TicketHistoryEntry } from '../lib/types';
+
+type Dialog =
+  | 'reject'
+  | 'withdraw'
+  | 'cancel'
+  | 'reassign'
+  | 'accept'
+  | 'start'
+  | 'complete'
+  | 'assign'
+  | 'arrival'
+  | null;
+
+function toLocalInputValue(date: Date): string {
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
+}
+
+export function TicketDetailPage() {
+  const { id } = useParams();
+  const ticketId = Number(id);
+  const { user } = useAuth();
+  const toast = useToast();
+  const [ticket, setTicket] = useState<Ticket | null>(null);
+  const [history, setHistory] = useState<TicketHistoryEntry[]>([]);
+  const [assignments, setAssignments] = useState<Assignment[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+  const [dialog, setDialog] = useState<Dialog>(null);
+  const [busy, setBusy] = useState(false);
+  const [arrival, setArrival] = useState('');
+  const [arrivalError, setArrivalError] = useState('');
+
+  const load = useCallback(async () => {
+    if (!Number.isInteger(ticketId) || ticketId <= 0) {
+      setError('رقم البلاغ غير صالح.');
+      setLoading(false);
+      return;
+    }
+    setLoading(true);
+    setError('');
+    try {
+      const [ticketData, historyData, assignmentData] = await Promise.all([
+        api.getTicket(ticketId),
+        api.ticketHistory(ticketId),
+        api.ticketAssignments(ticketId),
+      ]);
+      setTicket(ticketData);
+      setHistory(historyData);
+      setAssignments(assignmentData);
+    } catch (err) {
+      setError(errorMessage(err));
+    } finally {
+      setLoading(false);
+    }
+  }, [ticketId]);
+
+  useEffect(() => {
+    void load();
+  }, [load]);
+
+  if (!user) return null;
+  const home = homePathForRole(user.role);
+
+  const run = async (
+    action: () => Promise<Ticket>,
+    successText: (updated: Ticket) => string,
+  ) => {
+    setBusy(true);
+    try {
+      const updated = await action();
+      setTicket(updated);
+      setDialog(null);
+      toast('success', successText(updated));
+      window.dispatchEvent(new Event('smc:notifications-changed'));
+      const [historyData, assignmentData] = await Promise.all([
+        api.ticketHistory(ticketId).catch(() => history),
+        api.ticketAssignments(ticketId).catch(() => assignments),
+      ]);
+      setHistory(historyData);
+      setAssignments(assignmentData);
+    } catch (err) {
+      toast('error', errorMessage(err));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const submitArrival = () => {
+    if (!arrival) {
+      setArrivalError('يرجى اختيار موعد الوصول.');
+      return;
+    }
+    const when = new Date(arrival);
+    if (Number.isNaN(when.getTime()) || when.getTime() <= Date.now()) {
+      setArrivalError('موعد الوصول يجب أن يكون في المستقبل.');
+      return;
+    }
+    void run(
+      () => api.setArrival(ticketId, when.toISOString()),
+      (updated) =>
+        `تم تحديد موعد الوصول: ${formatDateTime(updated.arrival_at)}.`,
+    );
+  };
+
+  if (loading) return <Spinner label="جارٍ تحميل تفاصيل البلاغ…" />;
+  if (error || !ticket) {
+    return (
+      <>
+        <PageHead title="تفاصيل البلاغ" />
+        <ErrorBanner
+          message={error || 'البلاغ غير موجود أو لا تملك صلاحية عرضه.'}
+          onRetry={() => void load()}
+        />
+        <p>
+          <Link to={`${home}/tickets`} className="btn btn-ghost">
+            <ArrowRight size={16} /> العودة إلى البلاغات
+          </Link>
+        </p>
+      </>
+    );
+  }
+
+  const isOpen = ticket.status !== 'completed' && ticket.status !== 'cancelled';
+  const canCancel =
+    isOpen && (user.role === 'admin' || user.role === 'customer');
+  const canReassign =
+    user.role === 'admin' &&
+    ticket.technician_id !== null &&
+    ['assigned', 'accepted', 'in_progress'].includes(ticket.status);
+
+  return (
+    <>
+      <PageHead
+        title={`بلاغ #${ticket.id}: ${ticket.title}`}
+        subtitle={`أُنشئ في ${formatDateTime(ticket.created_at)} · آخر تحديث ${formatDateTime(ticket.updated_at)}`}
+        actions={
+          <>
+            <button type="button" className="btn btn-ghost" onClick={() => void load()}>
+              <RefreshCw size={16} /> تحديث
+            </button>
+            <Link to={`${home}/tickets`} className="btn btn-ghost">
+              <ArrowRight size={16} /> كل البلاغات
+            </Link>
+          </>
+        }
+      />
+
+      <section className="card detail-card">
+        <div className="detail-badges">
+          <TicketStatusBadge status={ticket.status} />
+          <SeverityBadge severity={ticket.severity} />
+          <PriorityBadge priority={ticket.priority} />
+        </div>
+        <p className="detail-desc">{ticket.description}</p>
+        <dl className="info-grid">
+          <div>
+            <dt>نوع الصيانة</dt>
+            <dd>{ticket.maintenance_type}</dd>
+          </div>
+          <div>
+            <dt>الموقع</dt>
+            <dd>
+              مبنى {ticket.building_number} · شقة {ticket.apartment_number}
+            </dd>
+          </div>
+          <div>
+            <dt>العميل</dt>
+            <dd>{ticket.customer_name ?? `#${ticket.customer_id}`}</dd>
+          </div>
+          <div>
+            <dt>الفني المسند</dt>
+            <dd>
+              {ticket.technician_name ??
+                (ticket.status === 'new'
+                  ? 'بانتظار إسناد فني متاح'
+                  : 'لا يوجد فني مسند حاليًا')}
+            </dd>
+          </div>
+          <div>
+            <dt>موعد الوصول</dt>
+            <dd>{formatDateTime(ticket.arrival_at)}</dd>
+          </div>
+          <div>
+            <dt>بدء العمل</dt>
+            <dd>{formatDateTime(ticket.started_at)}</dd>
+          </div>
+          <div>
+            <dt>الإنهاء</dt>
+            <dd>{formatDateTime(ticket.completed_at)}</dd>
+          </div>
+          {ticket.status === 'cancelled' ? (
+            <div>
+              <dt>سبب الإلغاء</dt>
+              <dd>
+                {ticket.cancellation_reason ?? '—'}
+                {ticket.cancelled_at
+                  ? ` (${formatDateTime(ticket.cancelled_at)})`
+                  : ''}
+              </dd>
+            </div>
+          ) : null}
+        </dl>
+
+        {/* ---- Actions by role and status (backend enforces the same) ---- */}
+        <div className="action-bar">
+          {user.role === 'technician' && ticket.status === 'assigned' ? (
+            <>
+              <button
+                type="button"
+                className="btn btn-primary"
+                disabled={busy}
+                onClick={() => setDialog('accept')}
+              >
+                <UserCheck size={17} /> قبول البلاغ
+              </button>
+              <button
+                type="button"
+                className="btn btn-danger-outline"
+                disabled={busy}
+                onClick={() => setDialog('reject')}
+              >
+                <XCircle size={17} /> رفض مع سبب
+              </button>
+            </>
+          ) : null}
+
+          {user.role === 'technician' &&
+          (ticket.status === 'accepted' || ticket.status === 'in_progress') ? (
+            <>
+              <button
+                type="button"
+                className="btn btn-secondary"
+                disabled={busy}
+                onClick={() => {
+                  setArrival(
+                    toLocalInputValue(new Date(Date.now() + 60 * 60 * 1000)),
+                  );
+                  setArrivalError('');
+                  setDialog('arrival');
+                }}
+              >
+                <CalendarClock size={17} />
+                {ticket.arrival_at ? 'تعديل موعد الوصول' : 'تحديد موعد الوصول'}
+              </button>
+              {ticket.status === 'accepted' ? (
+                <button
+                  type="button"
+                  className="btn btn-primary"
+                  disabled={busy}
+                  onClick={() => setDialog('start')}
+                >
+                  <PlayCircle size={17} /> بدء العمل
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  className="btn btn-primary"
+                  disabled={busy}
+                  onClick={() => setDialog('complete')}
+                >
+                  <CheckCircle2 size={17} /> إنهاء البلاغ
+                </button>
+              )}
+              <button
+                type="button"
+                className="btn btn-danger-outline"
+                disabled={busy}
+                onClick={() => setDialog('withdraw')}
+              >
+                <XCircle size={17} /> اعتذار مع سبب
+              </button>
+            </>
+          ) : null}
+
+          {user.role === 'admin' && ticket.status === 'new' ? (
+            <button
+              type="button"
+              className="btn btn-primary"
+              disabled={busy}
+              onClick={() => setDialog('assign')}
+            >
+              <UserCheck size={17} /> إسناد إلى فني متاح الآن
+            </button>
+          ) : null}
+          {canReassign ? (
+            <button
+              type="button"
+              className="btn btn-secondary"
+              disabled={busy}
+              onClick={() => setDialog('reassign')}
+            >
+              <Repeat2 size={17} /> إعادة إسناد لفني آخر
+            </button>
+          ) : null}
+
+          {canCancel ? (
+            <button
+              type="button"
+              className="btn btn-danger-outline"
+              disabled={busy}
+              onClick={() => setDialog('cancel')}
+            >
+              <XCircle size={17} /> إلغاء البلاغ مع سبب
+            </button>
+          ) : null}
+
+          {!isOpen ? (
+            <p className="muted-note">
+              هذا البلاغ {ticket.status === 'completed' ? 'مكتمل' : 'ملغى'} ولا
+              توجد إجراءات إضافية عليه.
+            </p>
+          ) : null}
+        </div>
+      </section>
+
+      <div className="two-columns">
+        <section className="card">
+          <h2 className="section-title">سجل حالات البلاغ</h2>
+          {history.length === 0 ? (
+            <EmptyState title="لا يوجد سجل بعد" />
+          ) : (
+            <ol className="timeline">
+              {history.map((entry) => (
+                <li key={entry.id}>
+                  <span className="timeline-dot" aria-hidden="true" />
+                  <div>
+                    <strong>{eventLabels[entry.event_type] ?? entry.event_type}</strong>
+                    <small>
+                      {formatDateTime(entry.created_at)}
+                      {entry.actor_name ? ` · بواسطة ${entry.actor_name}` : ''}
+                      {entry.from_status || entry.to_status
+                        ? ` · ${entry.from_status ? ticketStatusLabels[entry.from_status] : '—'} ← ${entry.to_status ? ticketStatusLabels[entry.to_status] : '—'}`
+                        : ''}
+                    </small>
+                    {entry.details ? <p>{entry.details}</p> : null}
+                  </div>
+                </li>
+              ))}
+            </ol>
+          )}
+        </section>
+
+        <section className="card">
+          <h2 className="section-title">سجل الإسنادات</h2>
+          {assignments.length === 0 ? (
+            <EmptyState
+              title="لم يُسند البلاغ إلى أي فني بعد"
+              hint="سيظهر هنا كل إسناد وردّ الفني عليه."
+            />
+          ) : (
+            <ul className="assignment-list">
+              {assignments.map((assignment) => (
+                <li key={assignment.id}>
+                  <div className="assignment-head">
+                    <strong>
+                      {assignment.technician_name ??
+                        `فني #${assignment.technician_id}`}
+                    </strong>
+                    <AssignmentStatusBadge status={assignment.status} />
+                  </div>
+                  <small>أُسند في {formatDateTime(assignment.assigned_at)}</small>
+                  {assignment.responded_at ? (
+                    <small>الرد في {formatDateTime(assignment.responded_at)}</small>
+                  ) : null}
+                  {assignment.closed_at ? (
+                    <small>أُغلق في {formatDateTime(assignment.closed_at)}</small>
+                  ) : null}
+                  {assignment.response_reason ? (
+                    <p>السبب: {assignment.response_reason}</p>
+                  ) : null}
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+      </div>
+
+      {/* ---- Dialogs ---- */}
+      {dialog === 'accept' ? (
+        <ConfirmModal
+          title="قبول البلاغ"
+          description={`هل تؤكد قبول البلاغ «${ticket.title}» والالتزام بتنفيذه؟`}
+          submitLabel="نعم، قبول البلاغ"
+          busy={busy}
+          onCancel={() => setDialog(null)}
+          onConfirm={() =>
+            void run(
+              () => api.acceptTicket(ticketId),
+              () => 'تم قبول البلاغ. حدّد موعد الوصول ثم ابدأ العمل.',
+            )
+          }
+        />
+      ) : null}
+      {dialog === 'start' ? (
+        <ConfirmModal
+          title="بدء العمل"
+          description="سيتحول البلاغ إلى «قيد التنفيذ» وسيُبلَّغ العميل ببدء العمل."
+          submitLabel="بدء العمل الآن"
+          busy={busy}
+          onCancel={() => setDialog(null)}
+          onConfirm={() =>
+            void run(
+              () => api.startTicket(ticketId),
+              () => 'بدأ العمل على البلاغ بنجاح.',
+            )
+          }
+        />
+      ) : null}
+      {dialog === 'complete' ? (
+        <ConfirmModal
+          title="إنهاء البلاغ"
+          description="هل أُنجزت الصيانة بالكامل؟ سيتحول البلاغ إلى «مكتمل» وسيُبلَّغ العميل."
+          submitLabel="نعم، إنهاء البلاغ"
+          busy={busy}
+          onCancel={() => setDialog(null)}
+          onConfirm={() =>
+            void run(
+              () => api.completeTicket(ticketId),
+              () => 'تم إنهاء البلاغ بنجاح. شكرًا لك.',
+            )
+          }
+        />
+      ) : null}
+      {dialog === 'assign' ? (
+        <ConfirmModal
+          title="إسناد البلاغ"
+          description="سيُسند البلاغ تلقائيًا إلى الفني المؤهل الأقل عبئًا حاليًا إن وُجد."
+          submitLabel="إسناد الآن"
+          busy={busy}
+          onCancel={() => setDialog(null)}
+          onConfirm={() =>
+            void run(
+              () => api.assignTicket(ticketId),
+              (updated) =>
+                updated.technician_name
+                  ? `تم إسناد البلاغ إلى الفني ${updated.technician_name}.`
+                  : 'تم تنفيذ طلب الإسناد.',
+            )
+          }
+        />
+      ) : null}
+      {dialog === 'reject' ? (
+        <ReasonModal
+          title="رفض البلاغ"
+          description="سيُسند البلاغ تلقائيًا إلى فني آخر إن توفر، وسيصل سبب الرفض إلى الإدارة."
+          submitLabel="تأكيد الرفض"
+          danger
+          busy={busy}
+          onCancel={() => setDialog(null)}
+          onSubmit={(reason) =>
+            void run(
+              () => api.rejectTicket(ticketId, reason),
+              (updated) =>
+                updated.technician_name
+                  ? `تم رفض البلاغ وإعادة إسناده إلى ${updated.technician_name}.`
+                  : 'تم رفض البلاغ وهو بانتظار إسناد فني آخر.',
+            )
+          }
+        />
+      ) : null}
+      {dialog === 'withdraw' ? (
+        <ReasonModal
+          title="الاعتذار عن البلاغ"
+          description="الاعتذار متاح حتى بعد بدء العمل. سيُسند البلاغ إلى فني آخر إن توفر، وسيصل السبب إلى الإدارة والعميل."
+          submitLabel="تأكيد الاعتذار"
+          danger
+          busy={busy}
+          onCancel={() => setDialog(null)}
+          onSubmit={(reason) =>
+            void run(
+              () => api.withdrawTicket(ticketId, reason),
+              (updated) =>
+                updated.technician_name
+                  ? `تم تسجيل الاعتذار وإعادة إسناد البلاغ إلى ${updated.technician_name}.`
+                  : 'تم تسجيل الاعتذار والبلاغ بانتظار إسناد فني آخر.',
+            )
+          }
+        />
+      ) : null}
+      {dialog === 'cancel' ? (
+        <ReasonModal
+          title="إلغاء البلاغ"
+          description="لا يمكن التراجع عن الإلغاء. سيُبلَّغ الفني المسند إن وُجد."
+          submitLabel="تأكيد إلغاء البلاغ"
+          danger
+          busy={busy}
+          onCancel={() => setDialog(null)}
+          onSubmit={(reason) =>
+            void run(
+              () => api.cancelTicket(ticketId, reason),
+              () => 'تم إلغاء البلاغ بنجاح.',
+            )
+          }
+        />
+      ) : null}
+      {dialog === 'reassign' ? (
+        <ReasonModal
+          title="إعادة إسناد البلاغ"
+          description="سيُسحب البلاغ من الفني الحالي ويُسند تلقائيًا إلى فني آخر مؤهل إن توفر."
+          submitLabel="تأكيد إعادة الإسناد"
+          busy={busy}
+          onCancel={() => setDialog(null)}
+          onSubmit={(reason) =>
+            void run(
+              () => api.reassignTicket(ticketId, reason),
+              (updated) =>
+                updated.technician_name
+                  ? `أُعيد إسناد البلاغ إلى الفني ${updated.technician_name}.`
+                  : 'سُحب البلاغ من الفني الحالي وهو بانتظار فني متاح.',
+            )
+          }
+        />
+      ) : null}
+      {dialog === 'arrival' ? (
+        <Modal title="تحديد موعد الوصول" onClose={() => setDialog(null)}>
+          <p className="modal-desc">
+            اختر موعد وصولك المتوقع إلى موقع البلاغ؛ سيُبلَّغ العميل به.
+          </p>
+          <label className="field">
+            <span>موعد الوصول *</span>
+            <input
+              type="datetime-local"
+              value={arrival}
+              min={toLocalInputValue(new Date())}
+              onChange={(event) => {
+                setArrival(event.target.value);
+                setArrivalError('');
+              }}
+            />
+          </label>
+          {arrivalError ? <p className="field-error">{arrivalError}</p> : null}
+          <div className="modal-actions">
+            <button
+              type="button"
+              className="btn btn-ghost"
+              disabled={busy}
+              onClick={() => setDialog(null)}
+            >
+              تراجع
+            </button>
+            <button
+              type="button"
+              className="btn btn-primary"
+              disabled={busy}
+              onClick={submitArrival}
+            >
+              {busy ? <Loader2 className="spin" size={17} /> : null}
+              حفظ موعد الوصول
+            </button>
+          </div>
+        </Modal>
+      ) : null}
+    </>
+  );
+}

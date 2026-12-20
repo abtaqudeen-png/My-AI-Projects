@@ -1,14 +1,20 @@
-import pytest
+import os
 
+# Test-only settings so the suite runs in a fresh clone without a real .env.
+# This key is not a secret and must never be used outside tests.
+os.environ.setdefault(
+    "SECRET_KEY", "test-only-secret-key-for-local-tests-0123456789"
+)
+os.environ.setdefault("DEBUG", "false")
+
+import pytest
+from fastapi.testclient import TestClient
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 from sqlalchemy.pool import StaticPool
 
-from fastapi.testclient import TestClient
-
-from app.main import app
 from app.db.database import Base, get_db
-
+from app.main import app
 
 # Independent in-memory test database
 TEST_DATABASE_URL = "sqlite://"
@@ -41,7 +47,6 @@ def db_session():
 
 @pytest.fixture()
 def client(db_session):
-
     def override_get_db():
         yield db_session
 
@@ -50,8 +55,7 @@ def client(db_session):
     test_client = TestClient(app)
 
     try:
-       yield test_client
+        yield test_client
     finally:
-       test_client.close()
-
-    app.dependency_overrides.clear()
+        test_client.close()
+        app.dependency_overrides.clear()

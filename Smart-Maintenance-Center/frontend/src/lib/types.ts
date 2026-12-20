@@ -1,0 +1,148 @@
+// Types mirror the FastAPI schemas in backend/app/schemas exactly.
+export type Role = 'admin' | 'technician' | 'customer';
+
+export interface User {
+  id: number;
+  username: string;
+  full_name: string;
+  role: Role;
+  is_active: boolean;
+  created_at: string;
+}
+
+export interface LoginResponse {
+  access_token: string;
+  token_type: string;
+  user: User;
+}
+
+export type TicketStatus =
+  | 'new'
+  | 'assigned'
+  | 'accepted'
+  | 'in_progress'
+  | 'completed'
+  | 'cancelled';
+
+export type Severity = 'low' | 'medium' | 'high' | 'critical';
+export type Priority = 'low' | 'normal' | 'high' | 'urgent';
+
+export interface Ticket {
+  id: number;
+  title: string;
+  description: string;
+  maintenance_type: string;
+  building_number: string;
+  apartment_number: string;
+  severity: Severity;
+  priority: Priority;
+  status: TicketStatus;
+  customer_id: number;
+  customer_name: string | null;
+  technician_id: number | null;
+  technician_name: string | null;
+  arrival_at: string | null;
+  started_at: string | null;
+  completed_at: string | null;
+  cancellation_reason: string | null;
+  cancelled_at: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface TicketCreateInput {
+  title: string;
+  description: string;
+  maintenance_type: string;
+  building_number: string;
+  apartment_number: string;
+  severity: Severity;
+  priority: Priority;
+}
+
+export type AssignmentStatus =
+  | 'pending'
+  | 'accepted'
+  | 'rejected'
+  | 'withdrawn'
+  | 'completed'
+  | 'cancelled';
+
+export interface Assignment {
+  id: number;
+  ticket_id: number;
+  ticket_title: string | null;
+  technician_id: number;
+  technician_name: string | null;
+  status: AssignmentStatus;
+  response_reason: string | null;
+  assigned_at: string;
+  responded_at: string | null;
+  closed_at: string | null;
+}
+
+export type TicketEventType =
+  | 'created'
+  | 'assigned'
+  | 'waiting_assignment'
+  | 'accepted'
+  | 'rejected'
+  | 'withdrawn'
+  | 'arrival_scheduled'
+  | 'started'
+  | 'completed'
+  | 'cancelled'
+  | 'reassigned';
+
+export interface TicketHistoryEntry {
+  id: number;
+  ticket_id: number;
+  actor_id: number | null;
+  actor_name: string | null;
+  event_type: TicketEventType;
+  from_status: TicketStatus | null;
+  to_status: TicketStatus | null;
+  details: string | null;
+  created_at: string;
+}
+
+export interface AppNotification {
+  id: number;
+  user_id: number;
+  ticket_id: number | null;
+  type: string;
+  title: string;
+  message: string;
+  is_read: boolean;
+  created_at: string;
+  read_at: string | null;
+}
+
+export interface TechnicianWorkload {
+  technician_id: number;
+  username: string;
+  full_name: string;
+  is_active: boolean;
+  open_tickets: number;
+  completed_tickets: number;
+  rejected_assignments: number;
+  withdrawn_assignments: number;
+}
+
+export interface AdminStats {
+  total_users: number;
+  active_users: number;
+  admins: number;
+  technicians: number;
+  active_technicians: number;
+  customers: number;
+  total_tickets: number;
+  tickets_by_status: Record<string, number>;
+  waiting_assignment: number;
+  open_tickets: number;
+  completed_tickets: number;
+  cancelled_tickets: number;
+  total_assignments: number;
+  assignments_by_status: Record<string, number>;
+  technician_workloads: TechnicianWorkload[];
+}

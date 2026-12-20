@@ -34,7 +34,9 @@ def test_inactive_user_cannot_login(client, db_session):
         },
     )
 
-    assert response.status_code == 401
+    # Correct password on a disabled account: clear Arabic 403.
+    assert response.status_code == 403
+    assert "معطّل" in response.json()["detail"]
 
 
 def test_admin_cannot_deactivate_own_account(client, db_session):

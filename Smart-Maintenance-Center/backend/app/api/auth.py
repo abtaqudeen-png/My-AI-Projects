@@ -1,40 +1,36 @@
-
+import jwt
 from fastapi import APIRouter, Depends, HTTPException, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy.orm import Session
-import jwt
 
 from app.core.config import settings
 from app.db.database import get_db
 from app.models.user import User
 from app.schemas.user import UserLogin, UserResponse
 from app.services.auth_service import login_user
+from app.services.errors import ServiceError
 
-
-router = APIRouter(
-    prefix="/auth",
-    tags=["Authentication"],
-)
+router = APIRouter(prefix="/auth", tags=["Authentication"])
 
 bearer_scheme = HTTPBearer(auto_error=False)
 
 
 @router.post("/login")
-def login(
-    credentials: UserLogin,
-    db: Session = Depends(get_db),
-):
-    result = login_user(
-        db=db,
-        username=credentials.username,
-        password=credentials.password,
-    )
-
-    if not result:
+def login(credentials: UserLogin, db: Session = Depends(get_db)):
+    try:
+        result = login_user(
+            db=db,
+            username=credentials.username,
+            password=credentials.password,
+            role=credentials.role,
+        )
+    except ServiceError as error:
         raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Invalid username or password",
-            headers={"WWW-Authenticate": "Bearer"},
+            status_code=error.status_code,
+            detail=error.detail,
+            headers={"WWW-Authenticate": "Bearer"}
+            if error.status_code == status.HTTP_401_UNAUTHORIZED
+            else None,
         )
 
     return {
@@ -48,11 +44,10 @@ def get_current_user(
     credentials: HTTPAuthorizationCredentials = Depends(bearer_scheme),
     db: Session = Depends(get_db),
 ) -> User:
-
     if credentials is None:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Authentication required",
+            detail="يلزم تسجيل الدخول للوصول إلى هذا المورد",
             headers={"WWW-Authenticate": "Bearer"},
         )
 
@@ -62,42 +57,29 @@ def get_current_user(
             settings.SECRET_KEY,
             algorithms=[settings.ALGORITHM],
         )
-
-        user_id = payload.get("sub")
-
-        if user_id is None:
-            raise HTTPException(
-                status_code=status.HTTP_401_UNAUTHORIZED,
-                detail="Invalid authentication token",
-            )
-
-    except jwt.InvalidTokenError:
+        user_id = int(payload.get("sub"))
+    except (jwt.InvalidTokenError, TypeError, ValueError):
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Invalid or expired token",
+            detail="جلسة الدخول غير صالحة أو منتهية، يرجى تسجيل الدخول مجددًا",
+            headers={"WWW-Authenticate": "Bearer"},
         )
-
-    try:
-     user_id = int(user_id)
-    except (ValueError, TypeError):
-     raise HTTPException(
-        status_code=401,
-        detail="Invalid authentication token",
-    )
 
     user = db.query(User).filter(User.id == user_id).first()
-
-    if not user or not user.is_active:
+    if user is None:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="User not found or inactive",
+            detail="جلسة الدخول غير صالحة أو منتهية، يرجى تسجيل الدخول مجددًا",
+            headers={"WWW-Authenticate": "Bearer"},
         )
-
+    if not user.is_active:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="هذا الحساب معطّل، يرجى التواصل مع الإدارة",
+        )
     return user
 
 
 @router.get("/me", response_model=UserResponse)
-def get_my_profile(
-    current_user: User = Depends(get_current_user),
-):
+def get_my_profile(current_user: User = Depends(get_current_user)):
     return current_user

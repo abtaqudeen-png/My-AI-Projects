@@ -1,8 +1,11 @@
-
-from sqlalchemy.orm import Session
+from sqlalchemy import func
+from sqlalchemy.orm import Session, joinedload
 
 from app.core.security import hash_password
+from app.models.ticket import Ticket, TicketStatus
+from app.models.ticket_assignment import AssignmentStatus, TicketAssignment
 from app.models.user import User, UserRole
+from app.services.assignment_service import OPEN_TICKET_STATUSES
 
 
 def create_managed_user(
@@ -12,22 +15,12 @@ def create_managed_user(
     password: str,
     role: UserRole,
 ) -> User:
+    if role not in (UserRole.CUSTOMER, UserRole.TECHNICIAN, UserRole.ADMIN):
+        raise ValueError("دور المستخدم غير صالح")
 
-    if role not in (
-        UserRole.CUSTOMER,
-        UserRole.TECHNICIAN,
-        UserRole.ADMIN,
-    ):
-        raise ValueError("Invalid user role")
-
-    existing_user = (
-        db.query(User)
-        .filter(User.username == username)
-        .first()
-    )
-
+    existing_user = db.query(User).filter(User.username == username).first()
     if existing_user:
-        raise ValueError("Username already exists")
+        raise ValueError("اسم المستخدم مستخدم بالفعل")
 
     user = User(
         username=username,
@@ -36,74 +29,165 @@ def create_managed_user(
         role=role,
         is_active=True,
     )
-
     db.add(user)
     db.commit()
     db.refresh(user)
-
     return user
 
 
-def get_users(
-    db: Session,
-    role: UserRole | None = None,
-):
+def get_users(db: Session, role: UserRole | None = None):
     query = db.query(User)
-
     if role is not None:
         query = query.filter(User.role == role)
-
     return query.order_by(User.id.asc()).all()
 
 
-def get_user_by_id(
-    db: Session,
-    user_id: int,
-):
+def get_user_by_id(db: Session, user_id: int):
     return db.query(User).filter(User.id == user_id).first()
 
 
-def update_user_status(
-    db: Session,
-    user: User,
-    is_active: bool,
-) -> User:
-
-    if (
-        user.role == UserRole.ADMIN
-        and user.is_active
-        and not is_active
-    ):
+def update_user_status(db: Session, user: User, is_active: bool) -> User:
+    if user.role == UserRole.ADMIN and user.is_active and not is_active:
         active_admins = (
             db.query(User)
-            .filter(
-                User.role == UserRole.ADMIN,
-                User.is_active.is_(True),
-            )
+            .filter(User.role == UserRole.ADMIN, User.is_active.is_(True))
             .count()
         )
-
         if active_admins <= 1:
-            raise ValueError(
-                "Cannot deactivate the last active admin"
-            )
+            raise ValueError("لا يمكن تعطيل آخر مدير نشط في النظام")
 
     user.is_active = is_active
-
     db.commit()
     db.refresh(user)
-
     return user
 
-def reset_user_password(
-    db: Session,
-    user: User,
-    new_password: str,
-) -> User:
 
+def reset_user_password(db: Session, user: User, new_password: str) -> User:
     user.hashed_password = hash_password(new_password)
-
     db.commit()
     db.refresh(user)
-
     return user
+
+
+def list_assignments(
+    db: Session,
+    status: AssignmentStatus | None = None,
+    technician_id: int | None = None,
+    ticket_id: int | None = None,
+    limit: int = 50,
+    offset: int = 0,
+) -> list[TicketAssignment]:
+    """Full assignment/rejection/withdrawal log for the admin dashboard."""
+    query = db.query(TicketAssignment).options(
+        joinedload(TicketAssignment.technician),
+        joinedload(TicketAssignment.ticket),
+    )
+    if status is not None:
+        query = query.filter(TicketAssignment.status == status)
+    if technician_id is not None:
+        query = query.filter(TicketAssignment.technician_id == technician_id)
+    if ticket_id is not None:
+        query = query.filter(TicketAssignment.ticket_id == ticket_id)
+    return (
+        query.order_by(TicketAssignment.id.desc())
+        .offset(offset)
+        .limit(limit)
+        .all()
+    )
+
+
+def get_admin_stats(db: Session) -> dict:
+    def count_users(role: UserRole | None = None, active: bool | None = None) -> int:
+        query = db.query(func.count(User.id))
+        if role is not None:
+            query = query.filter(User.role == role)
+        if active is not None:
+            query = query.filter(User.is_active.is_(active))
+        return query.scalar() or 0
+
+    tickets_by_status = {
+        status.value: 0 for status in TicketStatus
+    }
+    for status, count in (
+        db.query(Ticket.status, func.count(Ticket.id))
+        .group_by(Ticket.status)
+        .all()
+    ):
+        tickets_by_status[status.value] = count
+
+    assignments_by_status = {status.value: 0 for status in AssignmentStatus}
+    for status, count in (
+        db.query(TicketAssignment.status, func.count(TicketAssignment.id))
+        .group_by(TicketAssignment.status)
+        .all()
+    ):
+        assignments_by_status[status.value] = count
+
+    technicians = (
+        db.query(User)
+        .filter(User.role == UserRole.TECHNICIAN)
+        .order_by(User.id.asc())
+        .all()
+    )
+
+    def ticket_count(technician_id: int, statuses) -> int:
+        return (
+            db.query(func.count(Ticket.id))
+            .filter(
+                Ticket.technician_id == technician_id,
+                Ticket.status.in_(statuses),
+            )
+            .scalar()
+            or 0
+        )
+
+    def assignment_count(technician_id: int, status: AssignmentStatus) -> int:
+        return (
+            db.query(func.count(TicketAssignment.id))
+            .filter(
+                TicketAssignment.technician_id == technician_id,
+                TicketAssignment.status == status,
+            )
+            .scalar()
+            or 0
+        )
+
+    workloads = [
+        {
+            "technician_id": technician.id,
+            "username": technician.username,
+            "full_name": technician.full_name,
+            "is_active": technician.is_active,
+            "open_tickets": ticket_count(technician.id, OPEN_TICKET_STATUSES),
+            "completed_tickets": ticket_count(
+                technician.id, [TicketStatus.COMPLETED]
+            ),
+            "rejected_assignments": assignment_count(
+                technician.id, AssignmentStatus.REJECTED
+            ),
+            "withdrawn_assignments": assignment_count(
+                technician.id, AssignmentStatus.WITHDRAWN
+            ),
+        }
+        for technician in technicians
+    ]
+
+    return {
+        "total_users": count_users(),
+        "active_users": count_users(active=True),
+        "admins": count_users(UserRole.ADMIN),
+        "technicians": count_users(UserRole.TECHNICIAN),
+        "active_technicians": count_users(UserRole.TECHNICIAN, active=True),
+        "customers": count_users(UserRole.CUSTOMER),
+        "total_tickets": sum(tickets_by_status.values()),
+        "tickets_by_status": tickets_by_status,
+        "waiting_assignment": tickets_by_status[TicketStatus.NEW.value],
+        "open_tickets": sum(
+            tickets_by_status[status.value] for status in OPEN_TICKET_STATUSES
+        ),
+        "completed_tickets": tickets_by_status[TicketStatus.COMPLETED.value],
+        "cancelled_tickets": tickets_by_status[TicketStatus.CANCELLED.value],
+        "total_assignments": sum(assignments_by_status.values()),
+        "assignments_by_status": assignments_by_status,
+        "technician_workloads": workloads,
+    }

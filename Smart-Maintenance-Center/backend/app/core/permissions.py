@@ -1,4 +1,3 @@
-
 from fastapi import Depends, HTTPException, status
 
 from app.api.auth import get_current_user
@@ -6,20 +5,16 @@ from app.models.user import User, UserRole
 
 
 def require_roles(*allowed_roles: UserRole):
-    """
-    Restrict access to users with specific roles.
-    """
+    """Restrict access to users with specific roles (enforced in backend)."""
 
     def role_checker(
         current_user: User = Depends(get_current_user),
     ) -> User:
-
         if current_user.role not in allowed_roles:
             raise HTTPException(
                 status_code=status.HTTP_403_FORBIDDEN,
-                detail="You do not have permission to perform this action",
+                detail="ليست لديك صلاحية تنفيذ هذا الإجراء",
             )
-
         return current_user
 
     return role_checker

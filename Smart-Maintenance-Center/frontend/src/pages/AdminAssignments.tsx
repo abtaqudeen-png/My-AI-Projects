@@ -1,0 +1,151 @@
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { Link } from 'react-router-dom';
+import { RefreshCw, Search } from 'lucide-react';
+import { PageHead } from '../components/Layout';
+import {
+  AssignmentStatusBadge,
+  EmptyState,
+  ErrorBanner,
+  Spinner,
+} from '../components/ui';
+import { api, errorMessage } from '../lib/api';
+import {
+  assignmentStatusLabels,
+  assignmentStatuses,
+  formatDateTime,
+} from '../lib/labels';
+import type { Assignment, AssignmentStatus } from '../lib/types';
+
+export function AdminAssignmentsPage() {
+  const [items, setItems] = useState<Assignment[]>([]);
+  const [status, setStatus] = useState<AssignmentStatus | ''>('');
+  const [search, setSearch] = useState('');
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+
+  const load = useCallback(async () => {
+    setLoading(true);
+    setError('');
+    try {
+      setItems(await api.adminAssignments(status || undefined));
+    } catch (err) {
+      setError(errorMessage(err));
+    } finally {
+      setLoading(false);
+    }
+  }, [status]);
+
+  useEffect(() => {
+    void load();
+  }, [load]);
+
+  const visible = useMemo(() => {
+    const term = search.trim().toLowerCase();
+    if (!term) return items;
+    return items.filter((item) =>
+      [
+        String(item.id),
+        String(item.ticket_id),
+        item.ticket_title ?? '',
+        item.technician_name ?? '',
+        item.response_reason ?? '',
+      ]
+        .join(' ')
+        .toLowerCase()
+        .includes(term),
+    );
+  }, [items, search]);
+
+  return (
+    <>
+      <PageHead
+        title="سجل الإسنادات"
+        subtitle="كل محاولات إسناد البلاغات إلى الفنيين، بما فيها الرفض والاعتذار وأسبابهما."
+        actions={
+          <button type="button" className="btn btn-ghost" onClick={() => void load()}>
+            <RefreshCw size={16} /> تحديث
+          </button>
+        }
+      />
+
+      <div className="filter-bar card">
+        <label className="search-box">
+          <Search size={17} />
+          <input
+            type="search"
+            value={search}
+            placeholder="ابحث برقم البلاغ أو عنوانه أو اسم الفني أو السبب…"
+            onChange={(event) => setSearch(event.target.value)}
+            aria-label="بحث في الإسنادات"
+          />
+        </label>
+        <label className="field field-inline">
+          <span>حالة الإسناد</span>
+          <select
+            value={status}
+            onChange={(event) =>
+              setStatus(event.target.value as AssignmentStatus | '')
+            }
+          >
+            <option value="">كل الحالات</option>
+            {assignmentStatuses.map((value) => (
+              <option key={value} value={value}>
+                {assignmentStatusLabels[value]}
+              </option>
+            ))}
+          </select>
+        </label>
+      </div>
+
+      {loading ? (
+        <Spinner label="جارٍ تحميل سجل الإسنادات…" />
+      ) : error ? (
+        <ErrorBanner message={error} onRetry={() => void load()} />
+      ) : visible.length === 0 ? (
+        <EmptyState
+          title="لا توجد إسنادات مطابقة"
+          hint="ستظهر هنا محاولات الإسناد عند إنشاء البلاغات وإسنادها."
+        />
+      ) : (
+        <section className="card">
+          <p className="result-count">عدد الإسنادات المعروضة: {visible.length}</p>
+          <div className="table-wrap">
+            <table className="table">
+              <thead>
+                <tr>
+                  <th>البلاغ</th>
+                  <th>الفني</th>
+                  <th>الحالة</th>
+                  <th>وقت الإسناد</th>
+                  <th>الرد / الإغلاق</th>
+                  <th>السبب</th>
+                </tr>
+              </thead>
+              <tbody>
+                {visible.map((item) => (
+                  <tr key={item.id}>
+                    <td>
+                      <Link to={`/admin/tickets/${item.ticket_id}`} className="text-link">
+                        #{item.ticket_id}
+                        {item.ticket_title ? ` — ${item.ticket_title}` : ''}
+                      </Link>
+                    </td>
+                    <td>{item.technician_name ?? `فني #${item.technician_id}`}</td>
+                    <td>
+                      <AssignmentStatusBadge status={item.status} />
+                    </td>
+                    <td>{formatDateTime(item.assigned_at)}</td>
+                    <td>
+                      {formatDateTime(item.closed_at ?? item.responded_at)}
+                    </td>
+                    <td>{item.response_reason ?? '—'}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </section>
+      )}
+    </>
+  );
+}

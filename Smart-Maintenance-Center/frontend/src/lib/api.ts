@@ -1,0 +1,254 @@
+import type {
+  AdminStats,
+  AppNotification,
+  Assignment,
+  LoginResponse,
+  Role,
+  Ticket,
+  TicketCreateInput,
+  TicketHistoryEntry,
+  TicketStatus,
+  AssignmentStatus,
+  User,
+} from './types';
+
+const TOKEN_KEY = 'smc_access_token';
+const USER_KEY = 'smc_user';
+export const SESSION_MESSAGE_KEY = 'smc_session_message';
+
+// VITE_API_BASE_URL is the backend origin (e.g. https://api.example.com).
+// Empty means same-origin relative /api calls (Vite dev proxy locally).
+function apiBase(): string {
+  const raw = (import.meta.env.VITE_API_BASE_URL as string | undefined)?.trim();
+  if (!raw) return '/api';
+  const trimmed = raw.replace(/\/+$/, '');
+  return trimmed.endsWith('/api') ? trimmed : `${trimmed}/api`;
+}
+
+export class ApiError extends Error {
+  status: number;
+  constructor(status: number, message: string) {
+    super(message);
+    this.status = status;
+  }
+}
+
+export function getToken(): string | null {
+  return localStorage.getItem(TOKEN_KEY);
+}
+
+export function getStoredUser(): User | null {
+  try {
+    const raw = localStorage.getItem(USER_KEY);
+    return raw ? (JSON.parse(raw) as User) : null;
+  } catch {
+    return null;
+  }
+}
+
+export function storeSession(token: string, user: User): void {
+  localStorage.setItem(TOKEN_KEY, token);
+  localStorage.setItem(USER_KEY, JSON.stringify(user));
+}
+
+export function clearSession(): void {
+  localStorage.removeItem(TOKEN_KEY);
+  localStorage.removeItem(USER_KEY);
+}
+
+// Set by the auth provider so a 401 anywhere returns the user to login.
+let onUnauthorized: (() => void) | null = null;
+export function setUnauthorizedHandler(handler: (() => void) | null): void {
+  onUnauthorized = handler;
+}
+
+interface RequestOptions {
+  method?: string;
+  body?: unknown;
+  /** Login must not trigger the global 401 redirect. */
+  skipAuthRedirect?: boolean;
+}
+
+async function request<T>(path: string, options: RequestOptions = {}): Promise<T> {
+  const token = getToken();
+  let response: Response;
+  try {
+    response = await fetch(`${apiBase()}${path}`, {
+      method: options.method ?? 'GET',
+      headers: {
+        'Content-Type': 'application/json',
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      },
+      body: options.body !== undefined ? JSON.stringify(options.body) : undefined,
+    });
+  } catch {
+    throw new ApiError(
+      0,
+      'تعذّر الاتصال بالخادم. تحقق من اتصالك بالشبكة ثم حاول مرة أخرى.',
+    );
+  }
+
+  const data: unknown = await response.json().catch(() => null);
+
+  if (!response.ok) {
+    const detail =
+      data && typeof data === 'object' && 'detail' in data
+        ? (data as { detail: unknown }).detail
+        : null;
+    const message =
+      typeof detail === 'string' && detail.trim()
+        ? detail
+        : 'حدث خطأ غير متوقع. حاول مرة أخرى بعد قليل.';
+    if (response.status === 401 && !options.skipAuthRedirect) {
+      clearSession();
+      sessionStorage.setItem(
+        SESSION_MESSAGE_KEY,
+        'انتهت جلسة الدخول أو لم تعد صالحة. يرجى تسجيل الدخول مجددًا.',
+      );
+      onUnauthorized?.();
+    }
+    throw new ApiError(response.status, message);
+  }
+  return data as T;
+}
+
+function query(params: Record<string, string | number | boolean | undefined>): string {
+  const search = new URLSearchParams();
+  for (const [key, value] of Object.entries(params)) {
+    if (value !== undefined && value !== '') search.set(key, String(value));
+  }
+  const text = search.toString();
+  return text ? `?${text}` : '';
+}
+
+export const api = {
+  login(username: string, password: string, role: Role): Promise<LoginResponse> {
+    return request<LoginResponse>('/auth/login', {
+      method: 'POST',
+      body: { username, password, role },
+      skipAuthRedirect: true,
+    });
+  },
+  me(): Promise<User> {
+    return request<User>('/auth/me');
+  },
+
+  listTickets(status?: TicketStatus, limit = 200): Promise<Ticket[]> {
+    return request<Ticket[]>(`/tickets${query({ status, limit })}`);
+  },
+  getTicket(id: number): Promise<Ticket> {
+    return request<Ticket>(`/tickets/${id}`);
+  },
+  createTicket(input: TicketCreateInput): Promise<Ticket> {
+    return request<Ticket>('/tickets', { method: 'POST', body: input });
+  },
+  ticketHistory(id: number): Promise<TicketHistoryEntry[]> {
+    return request<TicketHistoryEntry[]>(`/tickets/${id}/history`);
+  },
+  ticketAssignments(id: number): Promise<Assignment[]> {
+    return request<Assignment[]>(`/tickets/${id}/assignments`);
+  },
+  acceptTicket(id: number): Promise<Ticket> {
+    return request<Ticket>(`/tickets/${id}/accept`, { method: 'POST' });
+  },
+  rejectTicket(id: number, reason: string): Promise<Ticket> {
+    return request<Ticket>(`/tickets/${id}/reject`, {
+      method: 'POST',
+      body: { reason },
+    });
+  },
+  withdrawTicket(id: number, reason: string): Promise<Ticket> {
+    return request<Ticket>(`/tickets/${id}/withdraw`, {
+      method: 'POST',
+      body: { reason },
+    });
+  },
+  setArrival(id: number, arrivalAtIso: string): Promise<Ticket> {
+    return request<Ticket>(`/tickets/${id}/arrival`, {
+      method: 'POST',
+      body: { arrival_at: arrivalAtIso },
+    });
+  },
+  startTicket(id: number): Promise<Ticket> {
+    return request<Ticket>(`/tickets/${id}/start`, { method: 'POST' });
+  },
+  completeTicket(id: number): Promise<Ticket> {
+    return request<Ticket>(`/tickets/${id}/complete`, { method: 'POST' });
+  },
+  cancelTicket(id: number, reason: string): Promise<Ticket> {
+    return request<Ticket>(`/tickets/${id}/cancel`, {
+      method: 'POST',
+      body: { reason },
+    });
+  },
+  assignTicket(id: number): Promise<Ticket> {
+    return request<Ticket>(`/tickets/${id}/assign`, { method: 'POST' });
+  },
+  reassignTicket(id: number, reason: string): Promise<Ticket> {
+    return request<Ticket>(`/tickets/${id}/reassign`, {
+      method: 'POST',
+      body: { reason },
+    });
+  },
+
+  listNotifications(unreadOnly = false, limit = 100): Promise<AppNotification[]> {
+    return request<AppNotification[]>(
+      `/notifications${query({ unread_only: unreadOnly || undefined, limit })}`,
+    );
+  },
+  unreadCount(): Promise<{ unread_count: number }> {
+    return request<{ unread_count: number }>('/notifications/unread-count');
+  },
+  markNotificationRead(id: number): Promise<AppNotification> {
+    return request<AppNotification>(`/notifications/${id}/read`, {
+      method: 'PATCH',
+    });
+  },
+  markAllNotificationsRead(): Promise<{ marked_read: number }> {
+    return request<{ marked_read: number }>('/notifications/read-all', {
+      method: 'POST',
+    });
+  },
+
+  adminStats(): Promise<AdminStats> {
+    return request<AdminStats>('/admin/stats');
+  },
+  adminListUsers(role?: Role): Promise<User[]> {
+    return request<User[]>(`/admin/users${query({ role })}`);
+  },
+  adminCreateUser(
+    role: Role,
+    input: { username: string; full_name: string; password: string },
+  ): Promise<User> {
+    const segment =
+      role === 'customer'
+        ? 'customers'
+        : role === 'technician'
+          ? 'technicians'
+          : 'admins';
+    return request<User>(`/admin/users/${segment}`, {
+      method: 'POST',
+      body: input,
+    });
+  },
+  adminSetUserStatus(id: number, isActive: boolean): Promise<User> {
+    return request<User>(`/admin/users/${id}/status`, {
+      method: 'PATCH',
+      body: { is_active: isActive },
+    });
+  },
+  adminResetPassword(id: number, newPassword: string): Promise<User> {
+    return request<User>(`/admin/users/${id}/password`, {
+      method: 'PATCH',
+      body: { new_password: newPassword },
+    });
+  },
+  adminAssignments(status?: AssignmentStatus, limit = 200): Promise<Assignment[]> {
+    return request<Assignment[]>(`/admin/assignments${query({ status, limit })}`);
+  },
+};
+
+export function errorMessage(error: unknown): string {
+  if (error instanceof ApiError) return error.message;
+  return 'حدث خطأ غير متوقع. حاول مرة أخرى بعد قليل.';
+}

@@ -94,11 +94,28 @@ class Ticket(Base):
     )
 
     assignments = relationship(
-    "TicketAssignment",
-    back_populates="ticket",
-    cascade="all, delete-orphan",
-)
+        "TicketAssignment",
+        back_populates="ticket",
+        cascade="all, delete-orphan",
+    )
+
+    history = relationship(
+        "TicketHistory",
+        back_populates="ticket",
+        cascade="all, delete-orphan",
+        order_by="TicketHistory.id",
+    )
+
+    notifications = relationship(
+        "Notification",
+        back_populates="ticket",
+    )
+
     arrival_at = Column(DateTime(timezone=True), nullable=True)
+
+    started_at = Column(DateTime(timezone=True), nullable=True)
+
+    completed_at = Column(DateTime(timezone=True), nullable=True)
 
     created_at = Column(
         DateTime(timezone=True),
