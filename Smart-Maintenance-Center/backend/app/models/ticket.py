@@ -98,9 +98,6 @@ class Ticket(Base):
     back_populates="ticket",
     cascade="all, delete-orphan",
 )
-
-    
-
     arrival_at = Column(DateTime(timezone=True), nullable=True)
 
     created_at = Column(

@@ -33,7 +33,7 @@ def assign_ticket(
 
     # Finish the previous transaction before acquiring the SQLite write lock.
     if db.in_transaction():
-     db.commit()
+        db.commit()
 
     try:
         # Acquire SQLite write lock before reading assignment data.
