@@ -274,12 +274,13 @@ p { margin: 0; }
 
 /* ---------- Highlight (marker) ---------- */
 .hl {
+  display: inline-block;
   background: linear-gradient(120deg, var(--gold), var(--gold-2));
   color: #101216;
+  line-height: 1.08;
+  padding-block: 0.03em;
   padding-inline: 0.14em;
   border-radius: 0.16em;
-  -webkit-box-decoration-break: clone;
-  box-decoration-break: clone;
 }
 
 /* ---------- Eyebrow ---------- */
@@ -458,9 +459,9 @@ html[lang="en"] .hero h1 {
 /* ---------- Profile / JSON card ---------- */
 .profile-card {
   margin: clamp(48px, 7vw, 72px) auto 0;
-  max-width: 940px;
+  max-width: 560px;
   display: grid;
-  grid-template-columns: 240px minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr);
   gap: 26px;
   align-items: stretch;
   text-align: start;
@@ -479,6 +480,7 @@ html[lang="en"] .hero h1 {
   border-radius: 24px;
   overflow: hidden;
   min-height: 260px;
+  aspect-ratio: 4 / 3;
   background: linear-gradient(160deg, #23272F, #0B0D10);
 }
 
@@ -504,6 +506,7 @@ html[lang="en"] .hero h1 {
 }
 
 #jsonCard {
+  display: none;
   margin: 0;
   align-self: center;
   min-width: 0;
