@@ -1,619 +1,459 @@
-
 (function () {
-  "use strict";
+  'use strict';
 
-  const S = window.SITE;
+  var SITE = window.SITE || {};
+  var reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-  if (!S) {
-    console.error("SITE content is missing. Check js/content.js");
-    return;
+  function $(id) { return document.getElementById(id); }
+
+  function storageGet(key) {
+    try { return localStorage.getItem(key); } catch (e) { return null; }
+  }
+  function storageSet(key, value) {
+    try { localStorage.setItem(key, value); } catch (e) { /* private mode */ }
   }
 
-  const $ = (id) => document.getElementById(id);
-
-  const esc = (value) =>
-    String(value ?? "").replace(/[&<>"']/g, (char) => ({
-      "&": "&amp;",
-      "<": "&lt;",
-      ">": "&gt;",
-      '"': "&quot;",
-      "'": "&#39;"
-    }[char]));
-
-  const reducedMotion = window.matchMedia(
-    "(prefers-reduced-motion: reduce)"
-  ).matches;
-
-  const finePointer = window.matchMedia(
-    "(hover: hover) and (pointer: fine)"
-  ).matches;
-
-  /* =================================
-     THEME
-  ================================= */
-
-  let theme = "light";
-
-  try {
-    const savedTheme = localStorage.getItem("theme");
-    if (savedTheme === "light" || savedTheme === "dark") {
-      theme = savedTheme;
-    }
-  } catch (e) {}
-
-  function applyTheme(value) {
-    theme = value;
-
-    document.documentElement.dataset.theme = theme;
-
-    const button = $("themeBtn");
-
-    if (button) {
-      button.textContent = theme === "dark" ? "☀" : "☾";
-
-      button.setAttribute(
-        "aria-label",
-        theme === "dark"
-          ? "Switch to light mode"
-          : "Switch to dark mode"
-      );
-
-      button.title = theme === "dark" ? "Light mode" : "Dark mode";
-    }
-
-    try {
-      localStorage.setItem("theme", theme);
-    } catch (e) {}
-  }
-
-  applyTheme(theme);
-
-  $("themeBtn")?.addEventListener("click", () => {
-    applyTheme(theme === "light" ? "dark" : "light");
-  });
-
-
-  /* =================================
-     SCROLL REVEAL
-  ================================= */
-
-  let revealObserver = null;
-
-  function setupReveal() {
-    if (revealObserver) {
-      revealObserver.disconnect();
-    }
-
-    const items = document.querySelectorAll("main > section");
-
-    if (!("IntersectionObserver" in window) || reducedMotion) {
-      items.forEach((item) => {
-        item.classList.remove("reveal");
-        item.classList.add("visible");
-      });
-      return;
-    }
-
-    revealObserver = new IntersectionObserver(
-      (entries, observer) => {
-        entries.forEach((entry) => {
-          if (entry.isIntersecting) {
-            entry.target.classList.add("visible");
-            observer.unobserve(entry.target);
-          }
-        });
-      },
-      {
-        threshold: 0.01,
-        rootMargin: "0px 0px 80px 0px"
-      }
-    );
-
-    items.forEach((item) => {
-      item.classList.add("reveal");
-      revealObserver.observe(item);
-    });
-  }
-
-
-  /* =================================
-     SKILL ANIMATIONS
-  ================================= */
-
-  let skillsObserver = null;
-
-  function setupSkills() {
-    if (skillsObserver) {
-      skillsObserver.disconnect();
-    }
-
-    const groups = document.querySelectorAll(".skill-group");
-
-    if (!("IntersectionObserver" in window) || reducedMotion) {
-      groups.forEach((group) => group.classList.add("visible"));
-      return;
-    }
-
-    skillsObserver = new IntersectionObserver(
-      (entries, observer) => {
-        entries.forEach((entry) => {
-          if (entry.isIntersecting) {
-            entry.target.classList.add("visible");
-            observer.unobserve(entry.target);
-          }
-        });
-      },
-      { threshold: 0.2 }
-    );
-
-    groups.forEach((group) => {
-      skillsObserver.observe(group);
-    });
-  }
-
-
-  /* =================================
-     LANGUAGE AND CONTENT
-  ================================= */
-
-  function render(lang) {
-    const t = S[lang];
-
-    if (!t) return;
-
-    document.documentElement.lang = lang;
-    document.documentElement.dir = t.dir;
-
-    if ($("langBtn")) {
-      $("langBtn").textContent = t.switchTo;
-    }
-
-    if ($("nav")) {
-      $("nav").innerHTML = Object.keys(t.nav)
-        .map((key) => `
-          <a href="#${esc(key)}">${esc(t.nav[key])}</a>
-        `)
-        .join("");
-    }
-
-    const textFields = {
-      heroHello: t.hello,
-      heroName: t.name,
-      heroRole: t.role,
-      heroLead: t.lead,
-      ctaWork: t.ctaWork,
-      ctaCv: t.ctaCv,
-      initials: S.initials,
-      aboutTitle: t.about.title,
-      skillsTitle: t.skills.title,
-      projectsTitle: t.projects.title,
-      expTitle: t.experience.title,
-      contactTitle: t.contact.title,
-      contactText: t.contact.text,
-      footer: t.footer
-    };
-
-    Object.entries(textFields).forEach(([id, value]) => {
-      const element = $(id);
-      if (element) element.textContent = value ?? "";
-    });
-
-
-    /* JSON CARD */
-
-    if ($("jsonCard")) {
-      const j = t.json;
-      const q = (value) => `<i>"${esc(value)}"</i>`;
-
-      $("jsonCard").innerHTML =
-`{
-  <b>"location"</b>: ${q(j.location)},
-  <b>"focus"</b>: [${j.focus.map(q).join(", ")}],
-  <b>"languages"</b>: [${j.languages.map(q).join(", ")}],
-  <b>"open_to"</b>: ${q(j.open_to)}
-}`;
-    }
-
-
-    /* ABOUT */
-
-    if ($("aboutBody")) {
-      $("aboutBody").innerHTML = t.about.paragraphs
-        .map((paragraph) => `<p>${esc(paragraph)}</p>`)
-        .join("");
-    }
-
-
-    /* SKILLS */
-
-    if ($("skillsGrid")) {
-      $("skillsGrid").innerHTML = t.skills.groups
-        .map((group) => `
-          <div class="skill-group">
-            <h3>${esc(group.name)}</h3>
-
-            <div class="skill-line">
-              <span class="skill-line-fill"></span>
-            </div>
-
-            <div class="chips">
-              ${group.items
-                .map((item) => `<span class="chip">${esc(item)}</span>`)
-                .join("")}
-            </div>
-          </div>
-        `)
-        .join("");
-    }
-
-
-    
-/* PROJECTS */
-
-if ($("projectsGrid")) {
-  $("projectsGrid").innerHTML = t.projects.items
-    .map((project) => {
-      const shot = project.image
-        ? `<img src="${esc(project.image)}"
-               alt="${esc(project.title)}"
-               loading="lazy">`
-        : `<span>assets/projects/</span>`;
-
-      const more = project.link
-        ? `<a class="more"
-              href="${esc(project.link)}"
-              target="_blank"
-              rel="noopener noreferrer">
-              ${esc(t.projects.more)}
-           </a>`
-        : "";
-
-      const dashboard = project.dashboard
-        ? `<a class="dashboard-link"
-              href="${esc(project.dashboard)}"
-              target="_blank"
-              rel="noopener noreferrer">
-              ${esc(t.projects.dashboard)}
-              <span aria-hidden="true">↗</span>
-           </a>`
-        : "";
-
-      return `
-        <article class="project">
-          <div class="shot">${shot}</div>
-
-          <div class="project-body">
-            <h3>${esc(project.title)}</h3>
-
-            <p>${esc(project.desc)}</p>
-
-            <div class="chips">
-              ${project.tags
-                .map((tag) => `<span class="chip">${esc(tag)}</span>`)
-                .join("")}
-            </div>
-
-            <div class="project-actions">
-              ${more}
-              ${dashboard}
-            </div>
-          </div>
-        </article>
-      `;
-    })
-    .join("");
-}
-
-
-    /* EXPERIENCE */
-
-    if ($("timeline")) {
-      $("timeline").innerHTML = t.experience.items
-        .map((item) => `
-          <li>
-            <h3>${esc(item.title)}</h3>
-
-            <div class="meta">
-              ${esc(item.org)} | ${esc(item.period)}
-            </div>
-
-            ${item.text ? `<p>${esc(item.text)}</p>` : ""}
-          </li>
-        `)
-        .join("");
-    }
-
-
-/* CONTACT */
-
-if ($("contactLinks")) {
-  const contactIcons = {
-    email: `<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="m4 7 8 7 8-7"/></svg>`,
-
-    github: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 .9a11.1 11.1 0 0 0-3.51 21.63c.55.1.76-.24.76-.54v-2.1c-3.1.67-3.76-1.32-3.76-1.32-.5-1.28-1.23-1.62-1.23-1.62-1.01-.69.08-.68.08-.68 1.12.08 1.71 1.15 1.71 1.15.99 1.7 2.6 1.21 3.23.92.1-.72.39-1.21.7-1.49-2.48-.28-5.09-1.24-5.09-5.51 0-1.22.44-2.21 1.15-2.99-.12-.28-.5-1.42.11-2.95 0 0 .94-.3 3.05 1.14a10.6 10.6 0 0 1 5.55 0c2.12-1.44 3.05-1.14 3.05-1.14.61 1.53.23 2.67.12 2.95.71.78 1.14 1.77 1.14 2.99 0 4.28-2.61 5.23-5.1 5.5.4.35.75 1.02.75 2.06v3.09c0 .3.2.65.76.54A11.1 11.1 0 0 0 12 .9Z"/></svg>`,
-
-    whatsapp: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 11.7a8.5 8.5 0 0 1-12.6 7.4L3 20.5l1.4-4.7a8.5 8.5 0 1 1 16.1-4.1Z"/><path d="M8.5 8.1c.3-.6.6-.6.9-.6h.5c.2 0 .4.1.5.4l.8 1.8c.1.2.1.4-.1.6l-.6.7c-.2.2-.2.4-.1.6.5.9 1.2 1.6 2.1 2.1.2.1.4.1.6-.1l.7-.8c.2-.2.4-.2.6-.1l1.8.9c.2.1.3.3.3.5 0 .3-.2 1.1-.7 1.5-.5.4-1.1.6-1.8.5-1-.1-2.4-.7-3.8-2-1.2-1.1-2-2.5-2.2-3.5-.2-1 .1-1.8.5-2.5Z"/></svg>`
+  /* ---------- State ---------- */
+  var theme = storageGet('theme') === 'dark' ? 'dark' : 'light';
+  var lang = storageGet('lang') === 'en' ? 'en' : 'ar';
+  if (!SITE[lang]) lang = SITE.ar ? 'ar' : 'en';
+
+  /* ---------- Elements ---------- */
+  var els = {
+    progress: $('scrollProgress'),
+    topbar: $('topbar'),
+    brandName: $('brandName'),
+    nav: $('nav'),
+    themeBtn: $('themeBtn'),
+    langBtn: $('langBtn'),
+    heroHello: $('heroHello'),
+    heroName: $('heroName'),
+    heroRole: $('heroRole'),
+    heroLead: $('heroLead'),
+    ctaWork: $('ctaWork'),
+    ctaCv: $('ctaCv'),
+    profileImg: $('profileImg'),
+    initials: $('initials'),
+    jsonCard: $('jsonCard'),
+    marqueeTrack: $('marqueeTrack'),
+    aboutEyebrow: $('aboutEyebrow'),
+    aboutTitle: $('aboutTitle'),
+    aboutBody: $('aboutBody'),
+    skillsEyebrow: $('skillsEyebrow'),
+    skillsTitle: $('skillsTitle'),
+    skillsGrid: $('skillsGrid'),
+    projectsEyebrow: $('projectsEyebrow'),
+    projectsTitle: $('projectsTitle'),
+    projectsGrid: $('projectsGrid'),
+    expEyebrow: $('expEyebrow'),
+    expTitle: $('expTitle'),
+    timeline: $('timeline'),
+    contactEyebrow: $('contactEyebrow'),
+    contactTitle: $('contactTitle'),
+    contactText: $('contactText'),
+    contactLinks: $('contactLinks'),
+    footer: $('footer'),
+    toTop: $('toTop')
   };
 
-  $("contactLinks").innerHTML = S.links
-    .filter((link) => link.href)
-    .map((link) => `
-      <a class="btn contact-btn contact-${esc(link.key)}"
-         href="${esc(link.href)}"
-         ${link.key === "email" ? "" : 'target="_blank" rel="noopener noreferrer"'}>
-        <span class="contact-icon">
-          ${contactIcons[link.key] || ""}
-        </span>
-        <span class="contact-label">
-          ${esc(t.contact.labels[link.key] || link.key)}
-        </span>
-        <span class="contact-arrow" aria-hidden="true">↗</span>
-      </a>
-    `)
-    .join("");
-}
-
-
-    /* REFRESH ANIMATIONS AFTER RENDER */
-
-    setupReveal();
-    setupSkills();
-
-    try {
-      localStorage.setItem("lang", lang);
-    } catch (e) {}
-
+  /* ---------- Helpers ---------- */
+  function el(tag, className, text) {
+    var node = document.createElement(tag);
+    if (className) node.className = className;
+    if (text != null) node.textContent = text;
+    return node;
   }
 
+  function clear(node) {
+    while (node && node.firstChild) node.removeChild(node.firstChild);
+  }
 
-  /* INITIAL LANGUAGE */
+  /* Wrap the last word of a heading in a gold marker span.
+     Text itself is untouched: textContent stays identical. */
+  function setHighlighted(node, text) {
+    clear(node);
+    var value = String(text == null ? '' : text);
+    var trimmed = value.trim();
+    var words = trimmed.split(/\s+/).filter(Boolean);
+    if (words.length <= 1) {
+      node.appendChild(el('span', 'hl', value));
+      return;
+    }
+    var last = words[words.length - 1];
+    var head = words.slice(0, -1).join(' ');
+    node.appendChild(document.createTextNode(head + ' '));
+    node.appendChild(el('span', 'hl', last));
+  }
 
-  let lang = "ar";
+  function setCta(anchor, text) {
+    clear(anchor);
+    anchor.appendChild(document.createTextNode(String(text == null ? '' : text)));
+    var arrow = el('span', 'arrow', '↗');
+    arrow.setAttribute('aria-hidden', 'true');
+    anchor.appendChild(arrow);
+  }
 
-  try {
-    lang = localStorage.getItem("lang") || "ar";
-  } catch (e) {}
+  function chips(items) {
+    var wrap = el('div', 'chips');
+    (items || []).forEach(function (item) {
+      wrap.appendChild(el('span', 'chip', item));
+    });
+    return wrap;
+  }
 
-  if (!S[lang]) lang = "ar";
+  /* ---------- Icons (decorative SVG only) ---------- */
+  var ICONS = {
+    email: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="2.5" y="5" width="19" height="14" rx="2.5"/><path d="m3.5 7 8.5 6 8.5-6"/></svg>',
+    github: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false"><path d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12Z"/></svg>',
+    whatsapp: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M21 11.5a8.5 8.5 0 0 1-12.4 7.5L3 21l2-5.4A8.5 8.5 0 1 1 21 11.5Z"/><path d="M9 9.5c.5 2.5 3 5 5.5 5.5l1.5-1.5 2.5 1c-.3 1.4-1.3 2-2.7 1.9C11 16 8 13 7.6 8.2 7.5 6.8 8.1 5.8 9.5 5.5l1 2.5L9 9.5Z" fill="currentColor" stroke="none"/></svg>',
+    linkedin: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false"><path d="M4.98 3.5C4.98 4.88 3.87 6 2.5 6S0 4.88 0 3.5 1.12 1 2.5 1s2.48 1.12 2.48 2.5ZM.22 8.09h4.56V23H.22V8.09ZM8.34 8.09h4.37v2.04h.06c.61-1.15 2.1-2.37 4.32-2.37 4.62 0 5.47 3.04 5.47 7v8.24h-4.55v-7.3c0-1.74-.03-3.99-2.43-3.99-2.44 0-2.81 1.9-2.81 3.86V23H8.34V8.09Z"/></svg>'
+  };
 
-  render(lang);
+  /* ---------- Theme ---------- */
+  function applyTheme() {
+    document.documentElement.dataset.theme = theme;
+    els.themeBtn.textContent = theme === 'dark' ? '☀' : '☾';
+    els.themeBtn.setAttribute('aria-pressed', theme === 'dark' ? 'true' : 'false');
+  }
 
-  $("langBtn")?.addEventListener("click", () => {
-    lang = lang === "ar" ? "en" : "ar";
-    render(lang);
+  els.themeBtn.addEventListener('click', function () {
+    theme = theme === 'dark' ? 'light' : 'dark';
+    storageSet('theme', theme);
+    applyTheme();
   });
 
-
-  /* =================================
-     BACK TO TOP
-  ================================= */
-
-  let backToTop = $(".back-to-top");
-
-  if (!backToTop) {
-    backToTop = document.createElement("button");
-
-    backToTop.className = "back-to-top";
-    backToTop.type = "button";
-    backToTop.innerHTML = "↑";
-
-    backToTop.setAttribute(
-      "aria-label",
-      "العودة إلى أعلى الصفحة"
-    );
-
-    document.body.appendChild(backToTop);
+  /* ---------- JSON card ---------- */
+  function jsonSpan(className, text) {
+    return el('span', className, text);
   }
 
-  window.addEventListener(
-    "scroll",
-    () => {
-      backToTop.classList.toggle(
-        "show",
-        window.scrollY > 400
-      );
-    },
-    { passive: true }
-  );
+  function renderJsonValue(parent, value, indent) {
+    if (Array.isArray(value)) {
+      if (!value.length) {
+        parent.appendChild(jsonSpan('json-punct', '[]'));
+        return;
+      }
+      parent.appendChild(jsonSpan('json-punct', '[\n'));
+      value.forEach(function (item, i) {
+        parent.appendChild(document.createTextNode(indent + '  '));
+        renderJsonValue(parent, item, indent + '  ');
+        if (i < value.length - 1) parent.appendChild(jsonSpan('json-punct', ','));
+        parent.appendChild(document.createTextNode('\n'));
+      });
+      parent.appendChild(document.createTextNode(indent));
+      parent.appendChild(jsonSpan('json-punct', ']'));
+      return;
+    }
+    parent.appendChild(jsonSpan('json-string', JSON.stringify(String(value == null ? '' : value))));
+  }
 
-  backToTop.addEventListener("click", () => {
-    window.scrollTo({
-      top: 0,
-      behavior: reducedMotion ? "auto" : "smooth"
+  function renderJson(json) {
+    clear(els.jsonCard);
+    var data = json || {};
+    var keys = ['location', 'focus', 'languages', 'open_to'];
+    els.jsonCard.appendChild(jsonSpan('json-punct', '{\n'));
+    keys.forEach(function (key, i) {
+      els.jsonCard.appendChild(document.createTextNode('  '));
+      els.jsonCard.appendChild(jsonSpan('json-key', JSON.stringify(key)));
+      els.jsonCard.appendChild(jsonSpan('json-punct', ': '));
+      renderJsonValue(els.jsonCard, data[key], '  ');
+      if (i < keys.length - 1) els.jsonCard.appendChild(jsonSpan('json-punct', ','));
+      els.jsonCard.appendChild(document.createTextNode('\n'));
     });
+    els.jsonCard.appendChild(jsonSpan('json-punct', '}'));
+  }
+
+  /* ---------- Marquee (existing content only) ---------- */
+  function renderMarquee(t) {
+    clear(els.marqueeTrack);
+    var items = [];
+    var seen = {};
+    function push(value) {
+      var text = String(value == null ? '' : value).trim();
+      if (text && !seen[text]) {
+        seen[text] = true;
+        items.push(text);
+      }
+    }
+    ((t.json && t.json.focus) || []).forEach(push);
+    ((t.skills && t.skills.groups) || []).forEach(function (group) {
+      (group.items || []).forEach(push);
+    });
+
+    var wrap = els.marqueeTrack.closest('.marquee-wrap');
+    if (!items.length) {
+      if (wrap) wrap.style.display = 'none';
+      return;
+    }
+    if (wrap) wrap.style.display = '';
+
+    for (var copy = 0; copy < 2; copy++) {
+      var group = el('div', 'marquee-group');
+      if (copy === 1) group.setAttribute('aria-hidden', 'true');
+      items.forEach(function (item) {
+        var cell = el('span', 'marquee-item');
+        cell.appendChild(document.createTextNode(item));
+        var sep = el('span', 'marquee-sep', '✦');
+        sep.setAttribute('aria-hidden', 'true');
+        cell.appendChild(sep);
+        group.appendChild(cell);
+      });
+      els.marqueeTrack.appendChild(group);
+    }
+  }
+
+  /* ---------- Reveal on scroll ----------
+     Content is visible by default (no-JS / reduced-motion safe).
+     Only when JS + IntersectionObserver are available do we opt
+     into the hidden-then-reveal state. Threshold stays 0.01 with
+     an 80px bottom rootMargin so content appears early. */
+  var revealObserver = null;
+  var spyObserver = null;
+
+  function observeReveals() {
+    var nodes = document.querySelectorAll('.reveal:not(.in)');
+    if (reducedMotion || !('IntersectionObserver' in window)) {
+      nodes.forEach(function (node) { node.classList.add('in'); });
+      return;
+    }
+    document.documentElement.classList.add('js-reveal');
+    if (!revealObserver) {
+      revealObserver = new IntersectionObserver(function (entries) {
+        entries.forEach(function (entry) {
+          if (entry.isIntersecting) {
+            entry.target.classList.add('in');
+            revealObserver.unobserve(entry.target);
+          }
+        });
+      }, { threshold: 0.01, rootMargin: '0px 0px 80px 0px' });
+    }
+    nodes.forEach(function (node) { revealObserver.observe(node); });
+  }
+
+  /* ---------- Scrollspy ---------- */
+  function observeSpy() {
+    if (spyObserver) spyObserver.disconnect();
+    if (!('IntersectionObserver' in window)) return;
+    var links = {};
+    els.nav.querySelectorAll('a').forEach(function (a) {
+      links[a.getAttribute('href').slice(1)] = a;
+    });
+    spyObserver = new IntersectionObserver(function (entries) {
+      entries.forEach(function (entry) {
+        if (!entry.isIntersecting) return;
+        Object.keys(links).forEach(function (key) {
+          links[key].classList.toggle('active', key === entry.target.id);
+        });
+      });
+    }, { rootMargin: '-38% 0px -55% 0px', threshold: 0 });
+    Object.keys(links).forEach(function (id) {
+      var section = $(id);
+      if (section) spyObserver.observe(section);
+    });
+  }
+
+  /* ---------- Render ---------- */
+  function render() {
+    var t = SITE[lang] || {};
+    document.documentElement.lang = lang;
+    document.documentElement.dir = t.dir || (lang === 'ar' ? 'rtl' : 'ltr');
+    els.langBtn.textContent = t.switchTo || '';
+
+    /* Nav */
+    clear(els.nav);
+    var nav = t.nav || {};
+    Object.keys(nav).forEach(function (key) {
+      var a = el('a', '', nav[key]);
+      a.href = '#' + key;
+      els.nav.appendChild(a);
+    });
+
+    /* Eyebrows reuse the current nav labels (no new text) */
+    els.aboutEyebrow.textContent = nav.about || '';
+    els.skillsEyebrow.textContent = nav.skills || '';
+    els.projectsEyebrow.textContent = nav.projects || '';
+    els.expEyebrow.textContent = nav.experience || '';
+    els.contactEyebrow.textContent = nav.contact || '';
+
+    /* Hero */
+    els.brandName.textContent = t.name || '';
+    els.heroHello.textContent = t.hello || '';
+    setHighlighted(els.heroName, t.name || '');
+    els.heroRole.textContent = t.role || '';
+    els.heroLead.textContent = t.lead || '';
+    setCta(els.ctaWork, t.ctaWork || '');
+    setCta(els.ctaCv, t.ctaCv || '');
+    els.profileImg.alt = t.name || '';
+    els.initials.textContent = SITE.initials || '';
+    renderJson(t.json);
+    renderMarquee(t);
+
+    /* About */
+    setHighlighted(els.aboutTitle, (t.about && t.about.title) || '');
+    clear(els.aboutBody);
+    ((t.about && t.about.paragraphs) || []).forEach(function (paragraph) {
+      els.aboutBody.appendChild(el('p', 'reveal', paragraph));
+    });
+
+    /* Skills */
+    setHighlighted(els.skillsTitle, (t.skills && t.skills.title) || '');
+    clear(els.skillsGrid);
+    ((t.skills && t.skills.groups) || []).forEach(function (group) {
+      var card = el('article', 'skill-group reveal');
+      card.appendChild(el('h3', '', group.name));
+      card.appendChild(chips(group.items));
+      els.skillsGrid.appendChild(card);
+    });
+
+    /* Projects */
+    setHighlighted(els.projectsTitle, (t.projects && t.projects.title) || '');
+    clear(els.projectsGrid);
+    ((t.projects && t.projects.items) || []).forEach(function (item) {
+      var card = el('article', 'project reveal');
+
+      var shot = el('div', 'shot');
+      if (item.image) {
+        var img = document.createElement('img');
+        img.src = item.image;
+        img.alt = item.title || '';
+        img.loading = 'lazy';
+        img.decoding = 'async';
+        shot.appendChild(img);
+      }
+      card.appendChild(shot);
+
+      var body = el('div', 'project-body');
+      body.appendChild(el('h3', '', item.title));
+      body.appendChild(el('p', '', item.desc));
+      body.appendChild(chips(item.tags));
+
+      var links = el('div', 'project-links');
+      if (item.link) {
+        var more = el('a', 'more');
+        more.href = item.link;
+        more.target = '_blank';
+        more.rel = 'noopener';
+        more.appendChild(document.createTextNode((t.projects && t.projects.more) || ''));
+        var moreArrow = el('span', 'link-arrow', '↗');
+        moreArrow.setAttribute('aria-hidden', 'true');
+        more.appendChild(moreArrow);
+        links.appendChild(more);
+      }
+      if (item.dashboard) {
+        var dash = el('a', 'dashboard-link');
+        dash.href = item.dashboard;
+        dash.target = '_blank';
+        dash.rel = 'noopener';
+        dash.appendChild(document.createTextNode((t.projects && t.projects.dashboard) || ''));
+        var dashArrow = el('span', 'link-arrow', '↗');
+        dashArrow.setAttribute('aria-hidden', 'true');
+        dash.appendChild(dashArrow);
+        links.appendChild(dash);
+      }
+      if (links.childNodes.length) body.appendChild(links);
+      card.appendChild(body);
+
+      /* Custom cursor position (fine pointers only, via CSS) */
+      card.addEventListener('mousemove', function (event) {
+        var rect = card.getBoundingClientRect();
+        card.style.setProperty('--mx', (event.clientX - rect.left) + 'px');
+        card.style.setProperty('--my', (event.clientY - rect.top) + 'px');
+      });
+
+      els.projectsGrid.appendChild(card);
+    });
+
+    /* Experience */
+    setHighlighted(els.expTitle, (t.experience && t.experience.title) || '');
+    clear(els.timeline);
+    ((t.experience && t.experience.items) || []).forEach(function (item) {
+      var li = el('li', 'reveal');
+      li.appendChild(el('h3', '', item.title));
+      li.appendChild(el('span', 'meta', (item.org || '') + ' | ' + (item.period || '')));
+      li.appendChild(el('p', '', item.text));
+      els.timeline.appendChild(li);
+    });
+
+    /* Contact */
+    setHighlighted(els.contactTitle, (t.contact && t.contact.title) || '');
+    els.contactText.textContent = (t.contact && t.contact.text) || '';
+    clear(els.contactLinks);
+    var labels = (t.contact && t.contact.labels) || {};
+    (SITE.links || []).forEach(function (link) {
+      if (!link || !link.href) return;
+      var a = el('a', 'reveal');
+      a.href = link.href;
+      if (!/^mailto:/i.test(link.href)) {
+        a.target = '_blank';
+        a.rel = 'noopener';
+      }
+      if (ICONS[link.key]) {
+        var iconWrap = el('span', 'contact-icon');
+        iconWrap.innerHTML = ICONS[link.key];
+        a.appendChild(iconWrap);
+      }
+      a.appendChild(document.createTextNode(labels[link.key] || link.key || ''));
+      var arrow = el('span', 'link-arrow', '↗');
+      arrow.setAttribute('aria-hidden', 'true');
+      a.appendChild(arrow);
+      els.contactLinks.appendChild(a);
+    });
+
+    /* Footer */
+    els.footer.textContent = t.footer || '';
+
+    observeReveals();
+    observeSpy();
+  }
+
+  els.langBtn.addEventListener('click', function () {
+    lang = lang === 'ar' ? 'en' : 'ar';
+    if (!SITE[lang]) lang = lang === 'ar' ? 'en' : 'ar';
+    storageSet('lang', lang);
+    render();
   });
 
+  /* ---------- Scroll: progress, header hide/show, back-to-top ---------- */
+  var lastY = window.scrollY || 0;
+  var ticking = false;
 
-  /* =================================
-     SCROLL PROGRESS
-  ================================= */
+  function onScroll() {
+    var y = window.scrollY || 0;
+    var max = document.documentElement.scrollHeight - window.innerHeight;
+    els.progress.style.width = (max > 0 ? Math.min(100, (y / max) * 100) : 0) + '%';
+    els.toTop.classList.toggle('show', y > 600);
 
-  if (!$("scrollProgress")) {
-    const progressBar = document.createElement("div");
-
-    progressBar.id = "scrollProgress";
-    document.body.appendChild(progressBar);
-
-    let ticking = false;
-
-    function updateProgress() {
-      const scrollable =
-        document.documentElement.scrollHeight - window.innerHeight;
-
-      const progress = scrollable > 0
-        ? (window.scrollY / scrollable) * 100
-        : 0;
-
-      progressBar.style.width =
-        `${Math.min(progress, 100)}%`;
-
-      ticking = false;
-    }
-
-    window.addEventListener(
-      "scroll",
-      () => {
-        if (!ticking) {
-          requestAnimationFrame(updateProgress);
-          ticking = true;
-        }
-      },
-      { passive: true }
-    );
-
-    window.addEventListener("resize", updateProgress);
-
-    updateProgress();
-  }
-
-
-  /* =================================
-     PROJECT 3D INTERACTION
-  ================================= */
-
-  const projectsGrid = $("projectsGrid");
-
-  if (
-    projectsGrid &&
-    finePointer &&
-    !reducedMotion
-  ) {
-    let activeCard = null;
-
-    function resetCard(card) {
-  card.style.setProperty("--rotate-x", "0deg");
-  card.style.setProperty("--rotate-y", "0deg");
-
-  card.style.setProperty("--magnetic-x", "0px");
-  card.style.setProperty("--magnetic-y", "0px");
-}
-
-    projectsGrid.addEventListener("pointermove", (event) => {
-      const card = event.target.closest(".project");
-
-      if (!card) return;
-
-      if (activeCard && activeCard !== card) {
-        resetCard(activeCard);
-      }
-
-      activeCard = card;
-
-      const rect = card.getBoundingClientRect();
-
-      if (!rect.width || !rect.height) return;
-
-      const x = (event.clientX - rect.left) / rect.width - 0.5;
-      const y = (event.clientY - rect.top) / rect.height - 0.5;
-
-      card.style.setProperty("--rotate-y", `${x * 24}deg`);
-      card.style.setProperty("--rotate-x", `${-y * 24}deg`);
-
-      card.style.setProperty("--magnetic-x", `${x * 5}px`);
-      card.style.setProperty("--magnetic-y", `${y * 5}px`);
-
-      card.style.setProperty("--light-x", `${(x + 0.5) * 100}%`);
-      card.style.setProperty("--light-y", `${(y + 0.5) * 100}%`);
-
-      card.style.setProperty(
-        "--cursor-x",
-        `${event.clientX - rect.left}px`
-      );
-
-      card.style.setProperty(
-        "--cursor-y",
-        `${event.clientY - rect.top}px`
-      );
-    });
-
-    projectsGrid.addEventListener("pointerleave", () => {
-      if (activeCard) {
-        resetCard(activeCard);
-        activeCard = null;
-      }
-    });
-  }
-
-
-  /* =================================
-     CYBER CUSTOM CURSOR
-  ================================= */
-
-  if (finePointer && !reducedMotion) {
-    const dot = document.createElement("div");
-    const ring = document.createElement("div");
-
-    dot.id = "cursor-dot";
-    ring.id = "cursor-ring";
-
-    document.body.append(dot, ring);
-
-    document.documentElement.classList.add("custom-cursor");
-
-    let mouseX = -100;
-    let mouseY = -100;
-
-    let ringX = -100;
-    let ringY = -100;
-
-    let animationId = null;
-
-    document.addEventListener("pointermove", (event) => {
-      if (event.pointerType !== "mouse") return;
-
-      mouseX = event.clientX;
-      mouseY = event.clientY;
-
-      dot.style.left = `${mouseX}px`;
-      dot.style.top = `${mouseY}px`;
-
-      if (!animationId) {
-        animateRing();
-      }
-    });
-
-    function animateRing() {
-      ringX += (mouseX - ringX) * 0.18;
-      ringY += (mouseY - ringY) * 0.18;
-
-      ring.style.left = `${ringX}px`;
-      ring.style.top = `${ringY}px`;
-
-      if (
-        Math.abs(mouseX - ringX) > 0.1 ||
-        Math.abs(mouseY - ringY) > 0.1
-      ) {
-        animationId = requestAnimationFrame(animateRing);
-      } else {
-        animationId = null;
+    if (!reducedMotion) {
+      var focusInside = els.topbar.contains(document.activeElement);
+      if (y < 80 || focusInside) {
+        els.topbar.classList.remove('is-hidden');
+      } else if (y > lastY + 4 && y > 180) {
+        els.topbar.classList.add('is-hidden');
+      } else if (y < lastY - 4) {
+        els.topbar.classList.remove('is-hidden');
       }
     }
-
-    document.addEventListener("pointerover", (event) => {
-      if (event.pointerType !== "mouse") return;
-
-      const target = event.target.closest(
-        "a, button, .project, .skill-group"
-      );
-
-      document.documentElement.classList.toggle(
-        "cursor-hover",
-        Boolean(target)
-      );
-    });
-
-    document.addEventListener("pointerdown", () => {
-      document.documentElement.classList.add("cursor-click");
-    });
-
-    document.addEventListener("pointerup", () => {
-      document.documentElement.classList.remove("cursor-click");
-    });
-
-    document.addEventListener("pointerleave", () => {
-      document.documentElement.classList.remove("cursor-hover");
-      document.documentElement.classList.remove("cursor-click");
-    });
+    lastY = y;
+    ticking = false;
   }
 
+  window.addEventListener('scroll', function () {
+    if (!ticking) {
+      ticking = true;
+      window.requestAnimationFrame(onScroll);
+    }
+  }, { passive: true });
+
+  els.topbar.addEventListener('focusin', function () {
+    els.topbar.classList.remove('is-hidden');
+  });
+
+  els.toTop.addEventListener('click', function () {
+    window.scrollTo({ top: 0, behavior: reducedMotion ? 'auto' : 'smooth' });
+  });
+
+  /* ---------- Init ---------- */
+  applyTheme();
+  render();
+  onScroll();
 })();
