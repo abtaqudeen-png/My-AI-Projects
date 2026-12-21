@@ -1803,3 +1803,84 @@ a.assistant-card:hover {
     flex: 1;
   }
 }
+
+/* Narrow screens: tables become stacked record cards so every column and
+   action stays visible without hidden horizontal scrolling. Each cell
+   carries its column name in data-label. */
+@media (max-width: 720px) {
+  .table-wrap {
+    overflow-x: visible;
+    margin: 0;
+    padding: 0;
+  }
+
+  .table {
+    min-width: 0;
+    display: block;
+  }
+
+  .table thead {
+    display: none;
+  }
+
+  .table tbody {
+    display: block;
+  }
+
+  .table tbody tr {
+    display: block;
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    background: var(--teal-50);
+    padding: 6px 14px;
+    margin-bottom: 12px;
+  }
+
+  .table tbody tr:last-child {
+    margin-bottom: 0;
+  }
+
+  .table td {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    padding: 9px 0;
+    border-bottom: 1px dashed var(--line);
+    text-align: end;
+    overflow-wrap: anywhere;
+  }
+
+  .table td::before {
+    content: attr(data-label);
+    color: var(--muted);
+    font-size: 0.86rem;
+    font-weight: 700;
+    text-align: start;
+    white-space: nowrap;
+  }
+
+  .table td:first-child {
+    display: block;
+    text-align: start;
+    padding-top: 12px;
+  }
+
+  .table td:first-child::before {
+    display: none;
+  }
+
+  .table td:last-child {
+    border-bottom: 0;
+    padding-bottom: 12px;
+  }
+
+  .table .row-actions {
+    flex: 1;
+    justify-content: flex-end;
+  }
+
+  .table .row-actions .btn {
+    flex: 1 1 auto;
+  }
+}

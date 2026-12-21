@@ -124,21 +124,21 @@ export function AdminAssignmentsPage() {
               <tbody>
                 {visible.map((item) => (
                   <tr key={item.id}>
-                    <td>
+                    <td data-label="البلاغ">
                       <Link to={`/admin/tickets/${item.ticket_id}`} className="text-link">
                         #{item.ticket_id}
                         {item.ticket_title ? ` — ${item.ticket_title}` : ''}
                       </Link>
                     </td>
-                    <td>{item.technician_name ?? `فني #${item.technician_id}`}</td>
-                    <td>
+                    <td data-label="الفني">{item.technician_name ?? `فني #${item.technician_id}`}</td>
+                    <td data-label="الحالة">
                       <AssignmentStatusBadge status={item.status} />
                     </td>
-                    <td>{formatDateTime(item.assigned_at)}</td>
-                    <td>
+                    <td data-label="وقت الإسناد">{formatDateTime(item.assigned_at)}</td>
+                    <td data-label="الرد / الإغلاق">
                       {formatDateTime(item.closed_at ?? item.responded_at)}
                     </td>
-                    <td>{item.response_reason ?? '—'}</td>
+                    <td data-label="السبب">{item.response_reason ?? '—'}</td>
                   </tr>
                 ))}
               </tbody>

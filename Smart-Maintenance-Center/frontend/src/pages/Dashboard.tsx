@@ -255,17 +255,17 @@ export function DashboardPage() {
                         <tbody>
                           {stats.technician_workloads.map((row) => (
                             <tr key={row.technician_id}>
-                              <td>
+                              <td data-label="الفني">
                                 <strong>{row.full_name}</strong>
                                 <small className="cell-sub">
                                   اسم المستخدم: {row.username} · #{row.technician_id}
                                 </small>
                               </td>
-                              <td>{row.open_tickets}</td>
-                              <td>{row.completed_tickets}</td>
-                              <td>{row.rejected_assignments}</td>
-                              <td>{row.withdrawn_assignments}</td>
-                              <td>
+                              <td data-label="مفتوحة">{row.open_tickets}</td>
+                              <td data-label="مكتملة">{row.completed_tickets}</td>
+                              <td data-label="رفض">{row.rejected_assignments}</td>
+                              <td data-label="اعتذار">{row.withdrawn_assignments}</td>
+                              <td data-label="الحالة">
                                 <span className={`badge ${row.is_active ? 'badge-active' : 'badge-inactive'}`}>
                                   {row.is_active ? 'نشط' : 'معطّل'}
                                 </span>

@@ -312,27 +312,27 @@ export function AdminUsersPage() {
               <tbody>
                 {visible.map((item) => (
                   <tr key={item.id}>
-                    <td>
+                    <td data-label="المستخدم">
                       <strong>{item.full_name}</strong>
                       <small className="cell-sub">
                         اسم المستخدم: {item.username} · #{item.id}
                         {currentUser?.id === item.id ? ' · حسابك' : ''}
                       </small>
                     </td>
-                    <td>
+                    <td data-label="الدور">
                       <span className="role-chip">
                         {roleIcons[item.role]} {roleLabels[item.role]}
                       </span>
                     </td>
-                    <td>
+                    <td data-label="الحالة">
                       <span
                         className={`badge ${item.is_active ? 'badge-active' : 'badge-inactive'}`}
                       >
                         {item.is_active ? 'نشط' : 'معطّل'}
                       </span>
                     </td>
-                    <td>{formatDate(item.created_at)}</td>
-                    <td>
+                    <td data-label="تاريخ الإنشاء">{formatDate(item.created_at)}</td>
+                    <td data-label="إجراءات">
                       <div className="row-actions">
                         <button
                           type="button"
