@@ -458,8 +458,8 @@ html[lang="en"] .hero h1 {
 
 /* ---------- Profile / JSON card ---------- */
 .profile-card {
-  margin: clamp(40px, 6vw, 60px) auto 0;
-  max-width: min(300px, 100%);
+  margin: clamp(32px, 5vw, 48px) auto 0;
+  max-width: min(200px, 100%);
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: 0;
@@ -470,15 +470,15 @@ html[lang="en"] .hero h1 {
     var(--dark);
   color: var(--cream);
   border: 1px solid rgba(246, 243, 236, 0.10);
-  border-radius: 28px;
-  padding: clamp(12px, 3vw, 14px);
+  border-radius: 22px;
+  padding: clamp(10px, 3vw, 12px);
   box-shadow: var(--shadow);
 }
 
 .profile-media {
   position: relative;
   width: 100%;
-  border-radius: 18px;
+  border-radius: 14px;
   overflow: hidden;
   aspect-ratio: 4 / 6;
   background: linear-gradient(160deg, #23272F, #0B0D10);
@@ -495,14 +495,14 @@ html[lang="en"] .hero h1 {
 
 .initials {
   position: absolute;
-  bottom: 10px;
-  inset-inline-start: 10px;
-  padding: 3px 11px;
+  bottom: 8px;
+  inset-inline-start: 8px;
+  padding: 2px 9px;
   background: var(--gold-2);
   color: #101216;
   font-family: var(--font-mono);
   font-weight: 700;
-  font-size: 0.8rem;
+  font-size: 0.72rem;
   border-radius: 999px;
 }
 
@@ -1157,14 +1157,14 @@ footer {
 @media (max-width: 760px) {
   .profile-card {
     grid-template-columns: minmax(0, 1fr);
-    max-width: min(300px, 100%);
-    padding: 12px;
-    border-radius: 24px;
+    max-width: min(200px, 100%);
+    padding: 10px;
+    border-radius: 20px;
   }
 
   .profile-media {
     aspect-ratio: 4 / 6;
-    border-radius: 16px;
+    border-radius: 14px;
   }
 
   #jsonCard { font-size: 0.82rem; }
@@ -1291,14 +1291,14 @@ footer {
   }
 
   .profile-card {
-    max-width: min(300px, 100%);
-    padding: 12px;
-    border-radius: 24px;
+    max-width: min(200px, 100%);
+    padding: 10px;
+    border-radius: 20px;
   }
 
   .profile-media {
     aspect-ratio: 4 / 6;
-    border-radius: 16px;
+    border-radius: 14px;
   }
 
   #jsonCard { font-size: 0.76rem; }
