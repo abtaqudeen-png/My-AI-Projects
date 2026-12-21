@@ -2,7 +2,9 @@ import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import {
   Bell,
+  Bot,
   CheckCircle2,
+  ChevronLeft,
   ClipboardList,
   Clock3,
   PlusCircle,
@@ -148,6 +150,25 @@ export function DashboardPage() {
             </div>
           ) : null}
 
+          {user.role === 'customer' ? (
+            <Link to={`${home}/assistant`} className="assistant-card card">
+              <span className="stat-icon tone-violet">
+                <Bot size={22} />
+              </span>
+              <span className="assistant-card-text">
+                <strong>
+                  المساعد الذكي
+                  <span className="badge badge-plain">قيد الإعداد</span>
+                </strong>
+                <small>
+                  مساعد قادم للإجابة عن أسئلتك ومساعدتك في بلاغات الصيانة. لم
+                  يُفعّل بعد، ويمكنك فتح صفحته لمعرفة حالته.
+                </small>
+              </span>
+              <ChevronLeft size={20} className="assistant-card-arrow" />
+            </Link>
+          ) : null}
+
           {user.role === 'technician' ? (
             <div className="stats-grid">
               <StatCard icon={<Clock3 size={22} />} label="بانتظار قبولك" value={countByStatus(tickets, 'assigned')} tone="tone-amber" to={`${home}/tickets`} />
@@ -236,7 +257,9 @@ export function DashboardPage() {
                             <tr key={row.technician_id}>
                               <td>
                                 <strong>{row.full_name}</strong>
-                                <small className="cell-sub">{row.username}</small>
+                                <small className="cell-sub">
+                                  اسم المستخدم: {row.username} · #{row.technician_id}
+                                </small>
                               </td>
                               <td>{row.open_tickets}</td>
                               <td>{row.completed_tickets}</td>

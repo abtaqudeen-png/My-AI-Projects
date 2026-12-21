@@ -1,4 +1,12 @@
-import { useCallback, useEffect, useMemo, useState, type FormEvent, type JSX } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type FormEvent,
+  type JSX,
+} from 'react';
 import {
   Eye,
   EyeOff,
@@ -64,17 +72,34 @@ export function AdminUsersPage() {
   const [resetError, setResetError] = useState('');
   const [busy, setBusy] = useState(false);
 
+  // Sequence guard: only the newest list request may update the table, so a
+  // slow response for a previous role tab can never overwrite the current one.
+  const loadSeqRef = useRef(0);
+
   const load = useCallback(async () => {
+    const seq = ++loadSeqRef.current;
     setLoading(true);
     setError('');
     try {
-      setUsers(await api.adminListUsers(roleFilter || undefined));
+      const data = await api.adminListUsers(roleFilter || undefined);
+      if (seq !== loadSeqRef.current) return;
+      setUsers(data);
     } catch (err) {
+      if (seq !== loadSeqRef.current) return;
       setError(errorMessage(err));
     } finally {
-      setLoading(false);
+      if (seq === loadSeqRef.current) setLoading(false);
     }
   }, [roleFilter]);
+
+  const changeRoleFilter = (value: Role | '') => {
+    if (value === roleFilter) return;
+    // Clear the previous role's rows immediately so they are never shown
+    // under the newly selected tab while the new list loads.
+    setUsers([]);
+    setError('');
+    setRoleFilter(value);
+  };
 
   useEffect(() => {
     void load();
@@ -87,6 +112,26 @@ export function AdminUsersPage() {
       `${item.id} ${item.username} ${item.full_name}`.toLowerCase().includes(term),
     );
   }, [users, search]);
+
+  const resetCreateForm = useCallback(() => {
+    setNewRole('customer');
+    setUsername('');
+    setFullName('');
+    setPassword('');
+    setConfirmPassword('');
+    setShowPassword(false);
+    setCreateError('');
+  }, []);
+
+  const openCreate = () => {
+    resetCreateForm();
+    setShowCreate(true);
+  };
+
+  const closeCreate = () => {
+    resetCreateForm();
+    setShowCreate(false);
+  };
 
   const submitCreate = async (event: FormEvent) => {
     event.preventDefault();
@@ -118,11 +163,7 @@ export function AdminUsersPage() {
         'success',
         `تم إنشاء حساب ${roleLabels[created.role]} «${created.full_name}» (${created.username}) بنجاح.`,
       );
-      setShowCreate(false);
-      setUsername('');
-      setFullName('');
-      setPassword('');
-      setConfirmPassword('');
+      closeCreate();
       await load();
     } catch (err) {
       setCreateError(errorMessage(err));
@@ -156,6 +197,22 @@ export function AdminUsersPage() {
     }
   };
 
+  const resetPasswordForm = useCallback(() => {
+    setResetPassword('');
+    setResetConfirm('');
+    setResetError('');
+  }, []);
+
+  const openPasswordReset = (item: User) => {
+    resetPasswordForm();
+    setPasswordTarget(item);
+  };
+
+  const closePasswordReset = () => {
+    resetPasswordForm();
+    setPasswordTarget(null);
+  };
+
   const submitReset = async (event: FormEvent) => {
     event.preventDefault();
     if (!passwordTarget) return;
@@ -175,9 +232,7 @@ export function AdminUsersPage() {
         'success',
         `تمت إعادة تعيين كلمة مرور «${passwordTarget.full_name}». سلّمها له بطريقة آمنة.`,
       );
-      setPasswordTarget(null);
-      setResetPassword('');
-      setResetConfirm('');
+      closePasswordReset();
     } catch (err) {
       setResetError(errorMessage(err));
     } finally {
@@ -198,7 +253,7 @@ export function AdminUsersPage() {
             <button
               type="button"
               className="btn btn-primary"
-              onClick={() => setShowCreate(true)}
+              onClick={openCreate}
             >
               <PlusCircle size={17} /> مستخدم جديد
             </button>
@@ -213,7 +268,7 @@ export function AdminUsersPage() {
               key={tab.label}
               type="button"
               className={roleFilter === tab.value ? 'active' : ''}
-              onClick={() => setRoleFilter(tab.value)}
+              onClick={() => changeRoleFilter(tab.value)}
             >
               {tab.label}
             </button>
@@ -260,7 +315,7 @@ export function AdminUsersPage() {
                     <td>
                       <strong>{item.full_name}</strong>
                       <small className="cell-sub">
-                        {item.username} · #{item.id}
+                        اسم المستخدم: {item.username} · #{item.id}
                         {currentUser?.id === item.id ? ' · حسابك' : ''}
                       </small>
                     </td>
@@ -295,10 +350,7 @@ export function AdminUsersPage() {
                         <button
                           type="button"
                           className="btn btn-ghost btn-sm"
-                          onClick={() => {
-                            setPasswordTarget(item);
-                            setResetError('');
-                          }}
+                          onClick={() => openPasswordReset(item)}
                         >
                           <KeyRound size={15} /> كلمة المرور
                         </button>
@@ -313,8 +365,8 @@ export function AdminUsersPage() {
       )}
 
       {showCreate ? (
-        <Modal title="إنشاء مستخدم جديد" onClose={() => setShowCreate(false)}>
-          <form onSubmit={submitCreate} noValidate>
+        <Modal title="إنشاء مستخدم جديد" onClose={closeCreate}>
+          <form onSubmit={submitCreate} noValidate autoComplete="off">
             <fieldset className="role-fieldset">
               <legend>نوع الحساب *</legend>
               <div className="segmented segmented-wide" role="group" aria-label="نوع الحساب">
@@ -335,6 +387,8 @@ export function AdminUsersPage() {
               <span>الاسم الكامل *</span>
               <input
                 type="text"
+                name="new-user-full-name"
+                autoComplete="off"
                 value={fullName}
                 maxLength={150}
                 placeholder="مثال: محمد أحمد"
@@ -347,6 +401,8 @@ export function AdminUsersPage() {
               <span>اسم المستخدم *</span>
               <input
                 type="text"
+                name="new-user-username"
+                autoComplete="off"
                 value={username}
                 maxLength={50}
                 placeholder="اسم دخول فريد (3 أحرف على الأقل)"
@@ -359,6 +415,7 @@ export function AdminUsersPage() {
               <span className="password-wrap">
                 <input
                   type={showPassword ? 'text' : 'password'}
+                  name="new-user-password"
                   value={password}
                   maxLength={128}
                   autoComplete="new-password"
@@ -379,6 +436,7 @@ export function AdminUsersPage() {
               <span>تأكيد كلمة المرور *</span>
               <input
                 type={showPassword ? 'text' : 'password'}
+                name="new-user-password-confirm"
                 value={confirmPassword}
                 maxLength={128}
                 autoComplete="new-password"
@@ -395,7 +453,7 @@ export function AdminUsersPage() {
               <button
                 type="button"
                 className="btn btn-ghost"
-                onClick={() => setShowCreate(false)}
+                onClick={closeCreate}
                 disabled={creating}
               >
                 تراجع
@@ -411,6 +469,7 @@ export function AdminUsersPage() {
 
       {statusTarget ? (
         <ConfirmModal
+          key={statusTarget.id}
           title={statusTarget.is_active ? 'تعطيل الحساب' : 'تفعيل الحساب'}
           description={
             statusTarget.is_active
@@ -435,10 +494,11 @@ export function AdminUsersPage() {
 
       {passwordTarget ? (
         <Modal
+          key={passwordTarget.id}
           title={`إعادة تعيين كلمة مرور ${passwordTarget.full_name}`}
-          onClose={() => setPasswordTarget(null)}
+          onClose={closePasswordReset}
         >
-          <form onSubmit={submitReset} noValidate>
+          <form onSubmit={submitReset} noValidate autoComplete="off">
             <p className="modal-desc">
               عيّن كلمة مرور جديدة (12 حرفًا على الأقل) وسلّمها للمستخدم بطريقة
               آمنة.
@@ -447,6 +507,7 @@ export function AdminUsersPage() {
               <span>كلمة المرور الجديدة *</span>
               <input
                 type="password"
+                name={`reset-password-${passwordTarget.id}`}
                 value={resetPassword}
                 maxLength={128}
                 autoComplete="new-password"
@@ -459,6 +520,7 @@ export function AdminUsersPage() {
               <span>تأكيد كلمة المرور الجديدة *</span>
               <input
                 type="password"
+                name={`reset-password-confirm-${passwordTarget.id}`}
                 value={resetConfirm}
                 maxLength={128}
                 autoComplete="new-password"
@@ -475,7 +537,7 @@ export function AdminUsersPage() {
               <button
                 type="button"
                 className="btn btn-ghost"
-                onClick={() => setPasswordTarget(null)}
+                onClick={closePasswordReset}
                 disabled={busy}
               >
                 تراجع

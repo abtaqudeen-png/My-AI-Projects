@@ -1,5 +1,7 @@
 import type {
   AdminStats,
+  AiChatResponse,
+  AiStatus,
   AppNotification,
   Assignment,
   LoginResponse,
@@ -245,6 +247,22 @@ export const api = {
   },
   adminAssignments(status?: AssignmentStatus, limit = 200): Promise<Assignment[]> {
     return request<Assignment[]>(`/admin/assignments${query({ status, limit })}`);
+  },
+
+  // AI assistant integration point. The backend currently reports
+  // enabled=false from /ai/status and answers /ai/chat with 501 until the
+  // assistant is configured; the UI must not call aiChat while disabled.
+  aiStatus(): Promise<AiStatus> {
+    return request<AiStatus>('/ai/status');
+  },
+  aiChat(message: string, ticketId?: number): Promise<AiChatResponse> {
+    return request<AiChatResponse>('/ai/chat', {
+      method: 'POST',
+      body: {
+        message,
+        ...(ticketId !== undefined ? { ticket_id: ticketId } : {}),
+      },
+    });
   },
 };
 

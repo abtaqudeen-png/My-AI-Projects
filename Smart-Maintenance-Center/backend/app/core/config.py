@@ -20,6 +20,12 @@ class Settings(BaseSettings):
     ACCESS_TOKEN_EXPIRE_MINUTES: int = 30
     ALGORITHM: str = "HS256"
 
+    # Reserved AI assistant switches. No provider is implemented yet and
+    # no AI API key is read anywhere; when the AI phase lands, its key
+    # must come from the environment only (never committed).
+    AI_ENABLED: bool = False
+    AI_PROVIDER: str = ""
+
     # Comma-separated frontend origins allowed by CORS (local dev defaults).
     CORS_ORIGINS: str = "http://localhost:5173,http://127.0.0.1:5173"
 

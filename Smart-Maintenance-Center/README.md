@@ -58,6 +58,7 @@ uvicorn app.main:app --reload      # http://127.0.0.1:8000  (التوثيق في
 | `ALGORITHM` | لا | `HS256` |
 | `ENVIRONMENT` | لا | `development` |
 | `APP_NAME` / `APP_VERSION` | لا | `Smart Maintenance Center` / `1.0.0` |
+| `AI_ENABLED` / `AI_PROVIDER` | لا | `false` / فارغ — مفاتيح محجوزة للمساعد الذكي (انظر أدناه) |
 
 متغير الفرونت إند الوحيد هو `VITE_API_BASE_URL` (انظر قسم الفرونت إند).
 
@@ -145,6 +146,53 @@ python -m pytest -q
   `GET /admin/users`, `GET /admin/users/{id}`,
   `PATCH /admin/users/{id}/status`, `PATCH /admin/users/{id}/password`,
   `GET /admin/stats`, `GET /admin/assignments`
+- AI (reserved, disabled): `GET /ai/status`, customer-only
+  `POST /ai/chat` (currently `501` until a provider is enabled)
 
 Ticket status `new` means waiting for assignment (no eligible technician
 yet); it is assigned automatically when a technician becomes available.
+
+## الفصل بين الأدوار والسجلات
+
+الحماية مفروضة في الباك إند لا في إخفاء الواجهة، ومغطاة باختبارات
+`backend/tests/test_isolation.py`:
+
+- المدير وحده يدير الحسابات ويرى كل البلاغات والإحصائيات وسجل
+  الإسنادات؛ العميل والفني يُرفضان (403) من كل مسارات `/admin`.
+- العميل يرى بلاغاته وإشعاراته فقط؛ بلاغ عميل آخر أو إشعاره غير
+  موجود بالنسبة له (404) في العرض والتاريخ والإسنادات والإلغاء
+  وتحديد المقروء.
+- الفني يرى البلاغات المسندة إليه حاليًا فقط، ولا يستطيع قبول أو
+  رفض أو الاعتذار عن أو بدء أو إنهاء بلاغ فني آخر (404).
+- تسجيل الدخول يتحقق في الباك إند من تطابق نوع الحساب المختار مع
+  دور الحساب الفعلي.
+
+## أماكن الذكاء الاصطناعي المحجوزة (غير مفعّلة بعد)
+
+لا يوجد مزوّد ذكاء اصطناعي ولا مفتاح API ولا وكيل صوتي حاليًا، لكن
+أماكن التوصيل محجوزة حتى لا يُعاد العمل من جديد عند إضافته:
+
+- **الباك إند:** حزمة `backend/app/ai/` فيها العقد
+  (`schemas.py`: `AiStatusResponse`/`AiChatRequest`/`AiChatResponse`)،
+  وبروتوكول الخدمة والتنفيذ المعطّل الصريح (`service.py`:
+  `AiAssistantService`/`DisabledAiAssistant`/`get_ai_service()`)،
+  والمسارات (`router.py`): `GET /api/ai/status` لأي مستخدم مسجل
+  يعيد `enabled: false` حاليًا، و`POST /api/ai/chat` للعملاء فقط
+  يعيد `501` برسالة عربية صادقة بدل أي رد مختلق.
+- **قاعدة البيانات:** جدولا `ai_conversations` و`ai_messages`
+  (نموذج `backend/app/models/ai_conversation.py` ومايغريشن
+  `a7c1e9f4b2d6`)؛ كل محادثة ملك عميل واحد (`customer_id`) ويمكن
+  ربطها اختياريًا ببلاغ من بلاغاته (`ticket_id`)، وكل قراءة/كتابة
+  مستقبلية يجب أن تُقيّد بمعرف العميل المسجل مثل البلاغات تمامًا.
+- **الواجهة:** صفحة «المساعد الذكي» للعميل فقط على
+  `/customer/assistant` (`frontend/src/pages/AiAssistant.tsx`) بهيكل
+  محادثة جاهز وحقل إرسال معطّل ما دام المساعد غير مفعّل، ونقطتا
+  التوصيل `api.aiStatus()`/`api.aiChat()` في `frontend/src/lib/api.ts`.
+- **الإعدادات:** `AI_ENABLED=false` و`AI_PROVIDER=` في `.env`
+  (انظر `.env.example`)؛ مفتاح المزوّد مستقبلًا من متغيرات البيئة
+  فقط ولا يُرفع إلى Git أبدًا.
+
+لتفعيله لاحقًا: نفّذ مزوّدًا يطابق `AiAssistantService` في
+`backend/app/ai/service.py` يحفظ الرسائل في الجدولين مقيدة بالعميل،
+وأعده من `get_ai_service()` عند ضبط `AI_ENABLED=true` واسم المزوّد —
+دون تغيير عقد المسارات أو الواجهة.

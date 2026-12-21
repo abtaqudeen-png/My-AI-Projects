@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { NavLink, Outlet } from 'react-router-dom';
 import {
   Bell,
+  Bot,
   Building2,
   ClipboardList,
   History,
@@ -53,11 +54,18 @@ export function Layout() {
     },
   ];
   if (user.role === 'customer') {
-    links.push({
-      to: `${home}/tickets/new`,
-      label: 'بلاغ جديد',
-      icon: <PlusCircle size={19} />,
-    });
+    links.push(
+      {
+        to: `${home}/tickets/new`,
+        label: 'بلاغ جديد',
+        icon: <PlusCircle size={19} />,
+      },
+      {
+        to: `${home}/assistant`,
+        label: 'المساعد الذكي',
+        icon: <Bot size={19} />,
+      },
+    );
   }
   if (user.role === 'admin') {
     links.push(

@@ -9,6 +9,7 @@ from app.core.config import settings
 from app.db.database import Base
 
 # Import every model so autogenerate sees the full metadata.
+from app.models.ai_conversation import AiConversation, AiMessage  # noqa: F401
 from app.models.notification import Notification  # noqa: F401
 from app.models.ticket import Ticket  # noqa: F401
 from app.models.ticket_assignment import TicketAssignment  # noqa: F401

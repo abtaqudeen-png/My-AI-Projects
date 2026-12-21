@@ -129,6 +129,17 @@ export interface TechnicianWorkload {
   withdrawn_assignments: number;
 }
 
+export interface AiStatus {
+  enabled: boolean;
+  feature: string;
+  message: string;
+}
+
+export interface AiChatResponse {
+  conversation_id: number;
+  reply: string;
+}
+
 export interface AdminStats {
   total_users: number;
   active_users: number;
