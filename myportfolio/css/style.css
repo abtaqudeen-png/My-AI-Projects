@@ -459,10 +459,10 @@ html[lang="en"] .hero h1 {
 /* ---------- Profile / JSON card ---------- */
 .profile-card {
   margin: clamp(48px, 7vw, 72px) auto 0;
-  max-width: 560px;
+  max-width: min(420px, 100%);
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: 26px;
+  gap: 0;
   align-items: stretch;
   text-align: start;
   background:
@@ -471,16 +471,16 @@ html[lang="en"] .hero h1 {
   color: var(--cream);
   border: 1px solid rgba(246, 243, 236, 0.10);
   border-radius: 32px;
-  padding: 26px;
+  padding: clamp(14px, 3vw, 18px);
   box-shadow: var(--shadow);
 }
 
 .profile-media {
   position: relative;
-  border-radius: 24px;
+  width: 100%;
+  border-radius: 20px;
   overflow: hidden;
-  min-height: 260px;
-  aspect-ratio: 4 / 3;
+  aspect-ratio: 4 / 6;
   background: linear-gradient(160deg, #23272F, #0B0D10);
 }
 
@@ -490,6 +490,7 @@ html[lang="en"] .hero h1 {
   width: 100%;
   height: 100%;
   object-fit: cover;
+  object-position: center 18%;
 }
 
 .initials {
@@ -1156,13 +1157,13 @@ footer {
 @media (max-width: 760px) {
   .profile-card {
     grid-template-columns: minmax(0, 1fr);
-    padding: 18px;
-    border-radius: 26px;
+    padding: 14px;
+    border-radius: 28px;
   }
 
   .profile-media {
-    min-height: 300px;
-    aspect-ratio: 4 / 3;
+    aspect-ratio: 4 / 6;
+    border-radius: 18px;
   }
 
   #jsonCard { font-size: 0.82rem; }
@@ -1288,7 +1289,7 @@ footer {
     inset-inline-end: -40px;
   }
 
-  .profile-media { min-height: 260px; }
+  .profile-media { aspect-ratio: 4 / 6; }
 
   #jsonCard { font-size: 0.76rem; }
 
