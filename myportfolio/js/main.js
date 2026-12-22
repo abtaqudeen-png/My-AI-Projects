@@ -2,7 +2,7 @@
   'use strict';
 
   var SITE = window.SITE || {};
-  var reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var systemReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   function $(id) { return document.getElementById(id); }
 
@@ -14,6 +14,8 @@
   }
 
   /* ---------- State ---------- */
+  var motionOff = storageGet('motion') === 'off';
+  var reducedMotion = systemReducedMotion || motionOff;
   var theme = storageGet('theme') === 'dark' ? 'dark' : 'light';
   var lang = storageGet('lang') === 'en' ? 'en' : 'ar';
   if (!SITE[lang]) lang = SITE.ar ? 'ar' : 'en';
@@ -24,6 +26,7 @@
     topbar: $('topbar'),
     brandName: $('brandName'),
     nav: $('nav'),
+    motionBtn: $('motionBtn'),
     themeBtn: $('themeBtn'),
     langBtn: $('langBtn'),
     heroHello: $('heroHello'),
@@ -121,6 +124,34 @@
     storageSet('theme', theme);
     applyTheme();
   });
+
+  /* ---------- Motion preference ---------- */
+  function applyMotion() {
+    document.documentElement.classList.toggle('motion-off', reducedMotion);
+    if (els.motionBtn) {
+      els.motionBtn.textContent = reducedMotion ? '▶' : '❚❚';
+      els.motionBtn.setAttribute('aria-pressed', reducedMotion ? 'true' : 'false');
+      els.motionBtn.setAttribute('aria-label', lang === 'ar'
+        ? (reducedMotion ? 'تشغيل الحركة' : 'إيقاف الحركة')
+        : (reducedMotion ? 'Play motion' : 'Pause motion'));
+    }
+    if (reducedMotion) {
+      document.querySelectorAll('.reveal:not(.in)').forEach(function (node) {
+        node.classList.add('in');
+      });
+      els.topbar.classList.remove('is-hidden');
+    }
+  }
+
+  if (els.motionBtn) {
+    els.motionBtn.addEventListener('click', function () {
+      motionOff = !reducedMotion;
+      reducedMotion = systemReducedMotion || motionOff;
+      storageSet('motion', motionOff ? 'off' : 'on');
+      applyMotion();
+      observeReveals();
+    });
+  }
 
   /* ---------- JSON card ---------- */
   function jsonSpan(className, text) {
@@ -221,13 +252,26 @@
       revealObserver = new IntersectionObserver(function (entries) {
         entries.forEach(function (entry) {
           if (entry.isIntersecting) {
-            entry.target.classList.add('in');
-            revealObserver.unobserve(entry.target);
+            var node = entry.target;
+            node.classList.add('in');
+            revealObserver.unobserve(node);
+            window.setTimeout(function () {
+              node.style.transitionDelay = '';
+            }, 1100);
           }
         });
       }, { threshold: 0.01, rootMargin: '0px 0px 80px 0px' });
     }
-    nodes.forEach(function (node) { revealObserver.observe(node); });
+    nodes.forEach(function (node) {
+      var siblings = node.parentElement
+        ? Array.prototype.filter.call(node.parentElement.children, function (child) {
+            return child.classList && child.classList.contains('reveal');
+          })
+        : [];
+      var index = siblings.indexOf(node);
+      node.style.transitionDelay = Math.min(Math.max(index, 0) * 70, 280) + 'ms';
+      revealObserver.observe(node);
+    });
   }
 
   /* ---------- Scrollspy ---------- */
@@ -308,8 +352,24 @@
     /* Projects */
     setHighlighted(els.projectsTitle, (t.projects && t.projects.title) || '');
     clear(els.projectsGrid);
-    ((t.projects && t.projects.items) || []).forEach(function (item) {
-      var card = el('article', 'project reveal');
+    ((t.projects && t.projects.items) || []).forEach(function (item, itemIndex) {
+      var card = el('article', 'project reveal' + (itemIndex === 0 ? ' is-open' : ''));
+
+      var head = el('button', 'acc-head');
+      head.type = 'button';
+      head.setAttribute('aria-expanded', itemIndex === 0 ? 'true' : 'false');
+      head.setAttribute('aria-controls', 'projectPanel' + itemIndex);
+      head.setAttribute('aria-label', item.title || '');
+      var headNum = el('span', 'acc-num', '0' + (itemIndex + 1));
+      headNum.setAttribute('aria-hidden', 'true');
+      var headTitle = el('span', 'acc-title', item.title);
+      headTitle.setAttribute('aria-hidden', 'true');
+      head.appendChild(headNum);
+      head.appendChild(headTitle);
+      card.appendChild(head);
+
+      var panel = el('div', 'acc-panel');
+      panel.id = 'projectPanel' + itemIndex;
 
       var shot = el('div', 'shot');
       if (item.image) {
@@ -320,7 +380,10 @@
         img.decoding = 'async';
         shot.appendChild(img);
       }
-      card.appendChild(shot);
+      var cornerArrow = el('span', 'project-arrow', '↗');
+      cornerArrow.setAttribute('aria-hidden', 'true');
+      shot.appendChild(cornerArrow);
+      panel.appendChild(shot);
 
       var body = el('div', 'project-body');
       body.appendChild(el('h3', '', item.title));
@@ -351,14 +414,8 @@
         links.appendChild(dash);
       }
       if (links.childNodes.length) body.appendChild(links);
-      card.appendChild(body);
-
-      /* Custom cursor position (fine pointers only, via CSS) */
-      card.addEventListener('mousemove', function (event) {
-        var rect = card.getBoundingClientRect();
-        card.style.setProperty('--mx', (event.clientX - rect.left) + 'px');
-        card.style.setProperty('--my', (event.clientY - rect.top) + 'px');
-      });
+      panel.appendChild(body);
+      card.appendChild(panel);
 
       els.projectsGrid.appendChild(card);
     });
@@ -402,8 +459,53 @@
     /* Footer */
     els.footer.textContent = t.footer || '';
 
+    setupAccordion();
+    applyMotion();
     observeReveals();
     observeSpy();
+  }
+
+  /* ---------- Projects accordion ----------
+     Desktop: one expanded panel, the rest narrow strips.
+     Hover (fine pointers), click/tap, focus and arrow keys expand.
+     Panels stay in the DOM and reachable; on small screens CSS
+     stacks every project fully open. */
+  function setupAccordion() {
+    var cards = Array.prototype.slice.call(
+      els.projectsGrid.querySelectorAll('.project'));
+    function open(card) {
+      cards.forEach(function (other) {
+        var isTarget = other === card;
+        other.classList.toggle('is-open', isTarget);
+        var head = other.querySelector('.acc-head');
+        if (head) head.setAttribute('aria-expanded', isTarget ? 'true' : 'false');
+      });
+    }
+    cards.forEach(function (card, index) {
+      var head = card.querySelector('.acc-head');
+      if (!head) return;
+      head.addEventListener('click', function () { open(card); });
+      card.addEventListener('mouseenter', function () {
+        if (window.matchMedia('(hover: hover) and (pointer: fine)').matches &&
+            window.innerWidth > 900) {
+          open(card);
+        }
+      });
+      card.addEventListener('focusin', function () { open(card); });
+      head.addEventListener('keydown', function (event) {
+        var next = null;
+        if (event.key === 'ArrowDown' || event.key === 'ArrowRight') {
+          next = cards[(index + 1) % cards.length];
+        } else if (event.key === 'ArrowUp' || event.key === 'ArrowLeft') {
+          next = cards[(index - 1 + cards.length) % cards.length];
+        }
+        if (next) {
+          event.preventDefault();
+          var nextHead = next.querySelector('.acc-head');
+          if (nextHead) nextHead.focus();
+        }
+      });
+    });
   }
 
   els.langBtn.addEventListener('click', function () {
@@ -421,6 +523,7 @@
     var y = window.scrollY || 0;
     var max = document.documentElement.scrollHeight - window.innerHeight;
     els.progress.style.width = (max > 0 ? Math.min(100, (y / max) * 100) : 0) + '%';
+    els.topbar.classList.toggle('is-compact', y > 40);
     els.toTop.classList.toggle('show', y > 600);
 
     if (!reducedMotion) {
@@ -454,6 +557,7 @@
 
   /* ---------- Init ---------- */
   applyTheme();
+  applyMotion();
   render();
   onScroll();
 })();
