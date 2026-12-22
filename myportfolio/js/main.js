@@ -23,6 +23,8 @@
   var highContrast = storageGet('contrast') === 'high';
   var skillsExpanded = false;
   var SKILLS_VISIBLE = 3;
+  var projectsExpanded = false;
+  var PROJECTS_VISIBLE = 2;
   if (!SITE[lang]) lang = SITE.ar ? 'ar' : 'en';
 
   /* ---------- Elements ---------- */
@@ -66,6 +68,7 @@
     projectsEyebrow: $('projectsEyebrow'),
     projectsTitle: $('projectsTitle'),
     projectsGrid: $('projectsGrid'),
+    projectsMore: $('projectsMore'),
     expEyebrow: $('expEyebrow'),
     expTitle: $('expTitle'),
     timeline: $('timeline'),
@@ -462,8 +465,10 @@
     /* Projects */
     setHighlighted(els.projectsTitle, (t.projects && t.projects.title) || '');
     clear(els.projectsGrid);
-    ((t.projects && t.projects.items) || []).forEach(function (item, itemIndex) {
+    var projectItems = (t.projects && t.projects.items) || [];
+    projectItems.forEach(function (item, itemIndex) {
       var card = el('article', 'project reveal' + (itemIndex === 0 ? ' is-open' : ''));
+      if (itemIndex >= PROJECTS_VISIBLE && !projectsExpanded) card.classList.add('expand-hidden');
 
       var head = el('button', 'acc-head');
       head.type = 'button';
@@ -542,8 +547,34 @@
       panel.appendChild(body);
       card.appendChild(panel);
 
+      if (card.classList.contains('expand-hidden')) {
+        /* Keep the card readable by screen readers, but out of the
+           keyboard tab order while it is visually hidden. */
+        Array.prototype.forEach.call(
+          card.querySelectorAll('a, button'),
+          function (focusable) { focusable.setAttribute('tabindex', '-1'); });
+      }
       els.projectsGrid.appendChild(card);
     });
+    clear(els.projectsMore);
+    var hiddenProjects = projectItems.length - PROJECTS_VISIBLE;
+    if (hiddenProjects > 0) {
+      var projectsBtn = el('button', 'expand-btn');
+      projectsBtn.type = 'button';
+      projectsBtn.setAttribute('aria-expanded', projectsExpanded ? 'true' : 'false');
+      projectsBtn.setAttribute('aria-controls', 'projectsGrid');
+      projectsBtn.textContent = projectsExpanded
+        ? a11yText().less
+        : a11yText().more + ' (' + hiddenProjects + ')';
+      projectsBtn.addEventListener('click', function () {
+        projectsExpanded = !projectsExpanded;
+        render();
+        observeReveals();
+        var nextBtn = els.projectsMore.querySelector('.expand-btn');
+        if (nextBtn) nextBtn.focus();
+      });
+      els.projectsMore.appendChild(projectsBtn);
+    }
 
     /* Experience */
     setHighlighted(els.expTitle, (t.experience && t.experience.title) || '');
@@ -597,7 +628,7 @@
      stacks every project fully open. */
   function setupAccordion() {
     var cards = Array.prototype.slice.call(
-      els.projectsGrid.querySelectorAll('.project'));
+      els.projectsGrid.querySelectorAll('.project:not(.expand-hidden)'));
     function open(card) {
       cards.forEach(function (other) {
         var isTarget = other === card;

@@ -1647,7 +1647,14 @@ main:focus { outline: none; }
   white-space: nowrap !important;
   border: 0 !important;
 }
-.skills-grid { position: relative; }
+.skills-grid, .projects-grid { position: relative; }
+/* Expand button inside the dark projects panel */
+.projects-more .expand-btn {
+  background: rgba(246, 243, 236, 0.08);
+  color: var(--cream);
+  border-color: rgba(242, 183, 5, 0.45);
+}
+.projects-more .expand-btn:hover { background: var(--gold-2); color: #101216; }
 
 @media (max-width: 640px) {
   .a11y-btn { padding-inline: 8px; }
