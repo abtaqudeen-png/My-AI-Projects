@@ -380,9 +380,24 @@
         img.decoding = 'async';
         shot.appendChild(img);
       }
-      var cornerArrow = el('span', 'project-arrow', '↗');
-      cornerArrow.setAttribute('aria-hidden', 'true');
-      shot.appendChild(cornerArrow);
+      if (item.link) {
+        /* Corner arrow is a real link to the same destination as the
+           "View Project" button below, with the same open behaviour. */
+        var cornerArrow = el('a', 'project-arrow');
+        cornerArrow.href = item.link;
+        cornerArrow.target = '_blank';
+        cornerArrow.rel = 'noopener';
+        cornerArrow.setAttribute('aria-label',
+          ((t.projects && t.projects.more) || '') + ': ' + (item.title || ''));
+        var cornerGlyph = el('span', '', '↗');
+        cornerGlyph.setAttribute('aria-hidden', 'true');
+        cornerArrow.appendChild(cornerGlyph);
+        shot.appendChild(cornerArrow);
+      } else {
+        var cornerArrow = el('span', 'project-arrow', '↗');
+        cornerArrow.setAttribute('aria-hidden', 'true');
+        shot.appendChild(cornerArrow);
+      }
       panel.appendChild(shot);
 
       var body = el('div', 'project-body');

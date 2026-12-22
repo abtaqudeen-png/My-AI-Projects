@@ -894,21 +894,32 @@ html[lang="en"] .section h2 { line-height: 1.12; }
   font-size: 1.15rem;
   font-weight: 700;
   line-height: 1;
-  pointer-events: none;
+  text-decoration: none;
   transition: transform 0.35s ease-out, background-color 0.3s ease-out, color 0.3s ease-out;
+}
+
+a.project-arrow { cursor: pointer; }
+
+a.project-arrow:focus-visible {
+  outline: 3px solid var(--gold-2);
+  outline-offset: 3px;
 }
 
 [dir="rtl"] .project-arrow { transform: scaleX(-1); }
 
 .project:hover .project-arrow,
-.project:focus-within .project-arrow {
+.project:focus-within .project-arrow,
+a.project-arrow:hover,
+a.project-arrow:focus-visible {
   background: var(--gold-2);
   color: #101216;
   transform: rotate(45deg);
 }
 
 [dir="rtl"] .project:hover .project-arrow,
-[dir="rtl"] .project:focus-within .project-arrow {
+[dir="rtl"] .project:focus-within .project-arrow,
+[dir="rtl"] a.project-arrow:hover,
+[dir="rtl"] a.project-arrow:focus-visible {
   transform: scaleX(-1) rotate(45deg);
 }
 
