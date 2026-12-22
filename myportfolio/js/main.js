@@ -18,6 +18,11 @@
   var reducedMotion = systemReducedMotion || motionOff;
   var theme = storageGet('theme') === 'dark' ? 'dark' : 'light';
   var lang = storageGet('lang') === 'en' ? 'en' : 'ar';
+  var fontScale = parseFloat(storageGet('fontScale'));
+  if (!(fontScale >= 87.5 && fontScale <= 150)) fontScale = 100;
+  var highContrast = storageGet('contrast') === 'high';
+  var skillsExpanded = false;
+  var SKILLS_VISIBLE = 3;
   if (!SITE[lang]) lang = SITE.ar ? 'ar' : 'en';
 
   /* ---------- Elements ---------- */
@@ -26,6 +31,18 @@
     topbar: $('topbar'),
     brandName: $('brandName'),
     nav: $('nav'),
+    skipLink: $('skipLink'),
+    a11yBtn: $('a11yBtn'),
+    a11yDot: $('a11yDot'),
+    a11yPanel: $('a11yPanel'),
+    a11yTitle: $('a11yTitle'),
+    a11yFontLabel: $('a11yFontLabel'),
+    a11yContrastLabel: $('a11yContrastLabel'),
+    fontDown: $('fontDown'),
+    fontUp: $('fontUp'),
+    fontScaleValue: $('fontScaleValue'),
+    contrastBtn: $('contrastBtn'),
+    a11yReset: $('a11yReset'),
     motionBtn: $('motionBtn'),
     themeBtn: $('themeBtn'),
     langBtn: $('langBtn'),
@@ -45,6 +62,7 @@
     skillsEyebrow: $('skillsEyebrow'),
     skillsTitle: $('skillsTitle'),
     skillsGrid: $('skillsGrid'),
+    skillsMore: $('skillsMore'),
     projectsEyebrow: $('projectsEyebrow'),
     projectsTitle: $('projectsTitle'),
     projectsGrid: $('projectsGrid'),
@@ -151,6 +169,77 @@
       observeReveals();
     });
   }
+
+  /* ---------- Accessibility tools ---------- */
+  var A11Y_TEXT = {
+    ar: { skip: 'تخطَّ إلى المحتوى', title: 'أدوات الوصول', font: 'حجم الخط', contrast: 'تباين عالٍ', on: 'مفعّل', off: 'غير مفعّل', reset: 'إعادة ضبط', smaller: 'تصغير الخط', larger: 'تكبير الخط', more: 'عرض المزيد', less: 'عرض أقل' },
+    en: { skip: 'Skip to content', title: 'Accessibility tools', font: 'Font size', contrast: 'High contrast', on: 'On', off: 'Off', reset: 'Reset', smaller: 'Decrease font size', larger: 'Increase font size', more: 'Show more', less: 'Show less' }
+  };
+  function a11yText() { return A11Y_TEXT[lang] || A11Y_TEXT.ar; }
+
+  function applyA11y() {
+    var tx = a11yText();
+    document.documentElement.style.fontSize = fontScale + '%';
+    document.documentElement.classList.toggle('hc', highContrast);
+    var changed = fontScale !== 100 || highContrast;
+    if (els.skipLink) els.skipLink.textContent = tx.skip;
+    if (els.a11yBtn) els.a11yBtn.setAttribute('aria-label', tx.title);
+    if (els.a11yDot) els.a11yDot.hidden = !changed;
+    if (els.a11yTitle) els.a11yTitle.textContent = tx.title;
+    if (els.a11yFontLabel) els.a11yFontLabel.textContent = tx.font;
+    if (els.a11yContrastLabel) els.a11yContrastLabel.textContent = tx.contrast;
+    if (els.fontScaleValue) els.fontScaleValue.textContent = fontScale + '%';
+    if (els.fontDown) { els.fontDown.setAttribute('aria-label', tx.smaller); els.fontDown.disabled = fontScale <= 87.5; }
+    if (els.fontUp) { els.fontUp.setAttribute('aria-label', tx.larger); els.fontUp.disabled = fontScale >= 150; }
+    if (els.contrastBtn) {
+      els.contrastBtn.textContent = highContrast ? tx.on : tx.off;
+      els.contrastBtn.setAttribute('aria-pressed', highContrast ? 'true' : 'false');
+    }
+    if (els.a11yReset) { els.a11yReset.textContent = tx.reset; els.a11yReset.disabled = !changed; }
+  }
+
+  function setFontScale(next) {
+    fontScale = Math.min(150, Math.max(87.5, next));
+    storageSet('fontScale', String(fontScale));
+    applyA11y();
+  }
+  if (els.fontDown) els.fontDown.addEventListener('click', function () { setFontScale(fontScale - 12.5); });
+  if (els.fontUp) els.fontUp.addEventListener('click', function () { setFontScale(fontScale + 12.5); });
+  if (els.contrastBtn) els.contrastBtn.addEventListener('click', function () {
+    highContrast = !highContrast;
+    storageSet('contrast', highContrast ? 'high' : 'normal');
+    applyA11y();
+  });
+  if (els.a11yReset) els.a11yReset.addEventListener('click', function () {
+    fontScale = 100;
+    highContrast = false;
+    storageSet('fontScale', '100');
+    storageSet('contrast', 'normal');
+    applyA11y();
+  });
+
+  function setA11yPanel(open) {
+    if (!els.a11yPanel || !els.a11yBtn) return;
+    els.a11yPanel.hidden = !open;
+    els.a11yBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+  }
+  if (els.a11yBtn) els.a11yBtn.addEventListener('click', function () {
+    setA11yPanel(els.a11yPanel.hidden);
+  });
+  document.addEventListener('click', function (event) {
+    if (!els.a11yPanel || els.a11yPanel.hidden) return;
+    if (!event.target.closest('.a11y-wrap')) setA11yPanel(false);
+  });
+  document.addEventListener('keydown', function (event) {
+    if (event.key === 'Escape' && els.a11yPanel && !els.a11yPanel.hidden) {
+      setA11yPanel(false);
+      if (els.a11yBtn) els.a11yBtn.focus();
+    }
+  });
+  if (els.skipLink) els.skipLink.addEventListener('click', function () {
+    var main = $('top');
+    if (main) window.setTimeout(function () { main.focus({ preventScroll: true }); }, 0);
+  });
 
   /* ---------- JSON card ---------- */
   function jsonSpan(className, text) {
@@ -301,6 +390,7 @@
     document.documentElement.lang = lang;
     document.documentElement.dir = t.dir || (lang === 'ar' ? 'rtl' : 'ltr');
     els.langBtn.textContent = t.switchTo || '';
+    applyA11y();
 
     /* Nav */
     clear(els.nav);
@@ -341,12 +431,33 @@
     /* Skills */
     setHighlighted(els.skillsTitle, (t.skills && t.skills.title) || '');
     clear(els.skillsGrid);
-    ((t.skills && t.skills.groups) || []).forEach(function (group) {
+    var skillGroups = (t.skills && t.skills.groups) || [];
+    skillGroups.forEach(function (group, groupIndex) {
       var card = el('article', 'skill-group reveal');
+      if (groupIndex >= SKILLS_VISIBLE && !skillsExpanded) card.classList.add('expand-hidden');
       card.appendChild(el('h3', '', group.name));
       card.appendChild(chips(group.items));
       els.skillsGrid.appendChild(card);
     });
+    clear(els.skillsMore);
+    var hiddenSkills = skillGroups.length - SKILLS_VISIBLE;
+    if (hiddenSkills > 0) {
+      var expandBtn = el('button', 'expand-btn');
+      expandBtn.type = 'button';
+      expandBtn.setAttribute('aria-expanded', skillsExpanded ? 'true' : 'false');
+      expandBtn.setAttribute('aria-controls', 'skillsGrid');
+      expandBtn.textContent = skillsExpanded
+        ? a11yText().less
+        : a11yText().more + ' (' + hiddenSkills + ')';
+      expandBtn.addEventListener('click', function () {
+        skillsExpanded = !skillsExpanded;
+        render();
+        observeReveals();
+        var nextBtn = els.skillsMore.querySelector('.expand-btn');
+        if (nextBtn) nextBtn.focus();
+      });
+      els.skillsMore.appendChild(expandBtn);
+    }
 
     /* Projects */
     setHighlighted(els.projectsTitle, (t.projects && t.projects.title) || '');

@@ -10,6 +10,13 @@
       try {
         var theme = localStorage.getItem('theme');
         var lang = localStorage.getItem('lang');
+        var fontScale = parseFloat(localStorage.getItem('fontScale'));
+        if (fontScale >= 87.5 && fontScale <= 150) {
+          document.documentElement.style.fontSize = fontScale + '%';
+        }
+        if (localStorage.getItem('contrast') === 'high') {
+          document.documentElement.classList.add('hc');
+        }
         document.documentElement.dataset.theme = theme === 'dark' ? 'dark' : 'light';
         if (lang === 'en') {
           document.documentElement.lang = 'en';
@@ -26,6 +33,7 @@
   <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
+  <a class="skip-link" id="skipLink" href="#top"></a>
   <div id="scrollProgress" aria-hidden="true"></div>
 
   <header class="topbar" id="topbar">
@@ -36,6 +44,28 @@
       </a>
       <nav id="nav" aria-label="Primary"></nav>
       <div class="topbar-actions">
+        <div class="a11y-wrap">
+          <button class="pill-btn a11y-btn" id="a11yBtn" type="button" aria-label="أدوات الوصول" aria-haspopup="true" aria-expanded="false" aria-controls="a11yPanel">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="4.5" r="1.8" fill="currentColor" stroke="none"/><path d="M4 9.5c2.7.8 5.3 1.2 8 1.2s5.3-.4 8-1.2"/><path d="M12 10.7v4.1"/><path d="m12 14.8-3.2 6.2"/><path d="m12 14.8 3.2 6.2"/></svg>
+            <span class="a11y-dot" id="a11yDot" hidden></span>
+          </button>
+          <div class="a11y-panel" id="a11yPanel" role="group" aria-labelledby="a11yTitle" hidden>
+            <p class="a11y-title" id="a11yTitle"></p>
+            <div class="a11y-row">
+              <span id="a11yFontLabel"></span>
+              <div class="a11y-stepper">
+                <button type="button" id="fontDown" aria-label="تصغير الخط">−</button>
+                <span id="fontScaleValue" aria-live="polite">100%</span>
+                <button type="button" id="fontUp" aria-label="تكبير الخط">+</button>
+              </div>
+            </div>
+            <div class="a11y-row">
+              <span id="a11yContrastLabel"></span>
+              <button type="button" class="a11y-toggle" id="contrastBtn" aria-pressed="false"></button>
+            </div>
+            <button type="button" class="a11y-reset" id="a11yReset"></button>
+          </div>
+        </div>
         <button class="pill-btn" id="motionBtn" type="button" aria-label="إيقاف الحركة" aria-pressed="false">❚❚</button>
         <button class="pill-btn" id="themeBtn" type="button" aria-label="Toggle theme">☾</button>
         <button class="pill-btn lang-btn" id="langBtn" type="button" aria-label="Switch language"></button>
@@ -43,7 +73,7 @@
     </div>
   </header>
 
-  <main id="top">
+  <main id="top" tabindex="-1">
     <!-- Hero -->
     <section class="hero container">
       <p class="hero-badge reveal">
@@ -86,6 +116,7 @@
       <p class="eyebrow reveal"><span class="section-num">02</span><span id="skillsEyebrow"></span></p>
       <h2 id="skillsTitle" class="reveal"></h2>
       <div class="skills-grid" id="skillsGrid"></div>
+      <div class="expand-row" id="skillsMore"></div>
     </section>
 
     <!-- Projects -->
