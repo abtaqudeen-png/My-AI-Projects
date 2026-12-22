@@ -55,7 +55,7 @@ window.SITE = {
       groups: [
         {
           name: "البرمجة وتطوير التطبيقات",
-          items: ["Python", "JavaScript", "React", "HTML", "CSS", "FastAPI"]
+          items: ["Python", "JavaScript", "TypeScript", "React", "Vite", "Ant Design", "Storybook", "Tauri", "HTML", "CSS", "FastAPI"]
         },
         {
           name: "الأتمتة والذكاء الاصطناعي",
@@ -67,7 +67,7 @@ window.SITE = {
         },
         {
           name: "قواعد البيانات والأنظمة",
-          items: ["PostgreSQL", "Supabase", "SQLite", "Computer Networks", "Distributed Systems", "Windows"]
+          items: ["PostgreSQL", "Supabase", "SQLite", "Computer Networks", "Distributed Systems", "Windows", "POS Systems", "Technical Support", "CCTV & Security"]
         },
         {
           name: "أدوات التطوير",
@@ -193,7 +193,7 @@ window.SITE = {
       groups: [
         {
           name: "Programming & Application Development",
-          items: ["Python", "JavaScript", "React", "HTML", "CSS", "FastAPI"]
+          items: ["Python", "JavaScript", "TypeScript", "React", "Vite", "Ant Design", "Storybook", "Tauri", "HTML", "CSS", "FastAPI"]
         },
         {
           name: "Automation & Artificial Intelligence",
@@ -205,7 +205,7 @@ window.SITE = {
         },
         {
           name: "Databases & Systems",
-          items: ["PostgreSQL", "Supabase", "SQLite", "Computer Networks", "Distributed Systems", "Windows"]
+          items: ["PostgreSQL", "Supabase", "SQLite", "Computer Networks", "Distributed Systems", "Windows", "POS Systems", "Technical Support", "CCTV & Security"]
         },
         {
           name: "Development Tools",
