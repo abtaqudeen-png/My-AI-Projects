@@ -139,7 +139,6 @@
       document.querySelectorAll('.reveal:not(.in)').forEach(function (node) {
         node.classList.add('in');
       });
-      els.topbar.classList.remove('is-hidden');
     }
   }
 
@@ -530,8 +529,7 @@
     render();
   });
 
-  /* ---------- Scroll: progress, header hide/show, back-to-top ---------- */
-  var lastY = window.scrollY || 0;
+  /* ---------- Scroll: progress, compact header, back-to-top ---------- */
   var ticking = false;
 
   function onScroll() {
@@ -541,17 +539,6 @@
     els.topbar.classList.toggle('is-compact', y > 40);
     els.toTop.classList.toggle('show', y > 600);
 
-    if (!reducedMotion) {
-      var focusInside = els.topbar.contains(document.activeElement);
-      if (y < 80 || focusInside) {
-        els.topbar.classList.remove('is-hidden');
-      } else if (y > lastY + 4 && y > 180) {
-        els.topbar.classList.add('is-hidden');
-      } else if (y < lastY - 4) {
-        els.topbar.classList.remove('is-hidden');
-      }
-    }
-    lastY = y;
     ticking = false;
   }
 
@@ -561,10 +548,6 @@
       window.requestAnimationFrame(onScroll);
     }
   }, { passive: true });
-
-  els.topbar.addEventListener('focusin', function () {
-    els.topbar.classList.remove('is-hidden');
-  });
 
   els.toTop.addEventListener('click', function () {
     window.scrollTo({ top: 0, behavior: reducedMotion ? 'auto' : 'smooth' });
