@@ -154,5 +154,32 @@
 
   <script src="js/content.js"></script>
   <script src="js/main.js"></script>
+
+  <!-- Vercel Web Analytics: private visitor dashboard, no on-page counter.
+       Owner devices: open /?exclude-me=1 once per browser to stop counting
+       them; open /?exclude-me=0 to undo. -->
+  <script>
+    window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
+    (function () {
+      try {
+        var params = new URLSearchParams(window.location.search);
+        var exclude = params.get('exclude-me');
+        if (exclude === '1' || exclude === '0') {
+          if (exclude === '1') localStorage.setItem('va-disable', '1');
+          else localStorage.removeItem('va-disable');
+          params.delete('exclude-me');
+          var query = params.toString();
+          history.replaceState(null, '', window.location.pathname + (query ? '?' + query : '') + window.location.hash);
+        }
+      } catch (e) { /* the opt-out must never break the page */ }
+    })();
+    window.va('beforeSend', function (event) {
+      try {
+        if (localStorage.getItem('va-disable')) return null;
+      } catch (e) { /* fall through and send the event */ }
+      return event;
+    });
+  </script>
+  <script defer src="/_vercel/insights/script.js"></script>
 </body>
 </html>
