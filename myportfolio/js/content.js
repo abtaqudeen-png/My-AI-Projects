@@ -91,6 +91,13 @@ window.SITE = {
           dashboard: "https://retail-demand-ai.streamlit.app/"
         },
         {
+          title: "نظام إدارة الفواتير | Invoice Management",
+          desc: "نظام إدارة فواتير سطح مكتب بواجهة عربية RTL، فيه تسجيل دخول ولوحة مؤشرات وعملاء ومنتجات وفاتورة بيع وقائمة فواتير وإعدادات، ببيانات تجريبية حاليًا.",
+          tags: ["React", "TypeScript", "Ant Design", "Tauri"],
+          image: "assets/projects/invoice-management.svg",
+          link: "https://github.com/abtaqudeen-png/Mini-ERP-Training"
+        },
+        {
           title: "Smart Quotations",
           desc: "منصة SaaS ذكية لإدارة عروض الأسعار واستخراج بيانات الطلبات باستخدام الذكاء الاصطناعي، مع إنشاء ملفات PDF عربية تدعم RTL وإدارة متعددة الشركات.",
           tags: ["React", "n8n", "Supabase", "Groq", "FastAPI"],
@@ -227,6 +234,13 @@ window.SITE = {
           image: "assets/projects/retail-intelligence.svg",
           link: "https://github.com/abtaqudeen-png/My-AI-Projects/tree/main/Retail-Intelligence",
           dashboard: "https://retail-demand-ai.streamlit.app/"
+        },
+        {
+          title: "Invoice Management System",
+          desc: "A desktop invoice management system with an Arabic RTL interface: login, KPI dashboard, customers, products, sales invoice, invoices list and settings, currently using demo data.",
+          tags: ["React", "TypeScript", "Ant Design", "Tauri"],
+          image: "assets/projects/invoice-management.svg",
+          link: "https://github.com/abtaqudeen-png/Mini-ERP-Training"
         },
         {
           title: "Smart Quotations",

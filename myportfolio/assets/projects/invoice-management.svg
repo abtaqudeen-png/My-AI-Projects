@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 675">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#16283d"/>
+      <stop offset="1" stop-color="#080f1a"/>
+    </linearGradient>
+    <linearGradient id="accent" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#7cc4ff"/>
+      <stop offset="1" stop-color="#2f7fd0"/>
+    </linearGradient>
+  </defs>
+
+  <rect width="1200" height="675" fill="url(#bg)"/>
+  <circle cx="970" cy="110" r="210" fill="#3d8fd1" opacity=".09"/>
+
+  <g opacity=".1" stroke="#9fd0f5">
+    <path d="M0 110H1200M0 220H1200M0 330H1200M0 440H1200M0 550H1200"/>
+    <path d="M100 0V675M250 0V675M400 0V675M550 0V675M700 0V675M850 0V675M1000 0V675M1150 0V675"/>
+  </g>
+
+  <rect x="105" y="150" width="420" height="360" rx="22" fill="#102034" stroke="#2c4a68"/>
+  <text x="145" y="215" fill="#7cc4ff" font-size="17" font-family="Arial" letter-spacing="4">DESKTOP ERP</text>
+  <text x="145" y="282" fill="#eef6fd" font-size="43" font-family="Arial" font-weight="bold">INVOICE</text>
+  <text x="145" y="332" fill="#eef6fd" font-size="43" font-family="Arial" font-weight="bold">MANAGEMENT</text>
+  <rect x="145" y="360" width="85" height="4" rx="2" fill="#4da3e8"/>
+  <text x="145" y="412" fill="#a9c2d8" font-size="19" font-family="Arial">Customers, products and sales invoices</text>
+  <text x="145" y="444" fill="#a9c2d8" font-size="19" font-family="Arial">React • TypeScript • Tauri</text>
+
+  <rect x="700" y="90" width="330" height="470" rx="20" fill="#162a40" stroke="#3d5f80" stroke-width="2"/>
+  <rect x="740" y="128" width="250" height="48" rx="9" fill="#203c58"/>
+  <text x="865" y="159" fill="#7cc4ff" font-size="21" font-family="Arial" text-anchor="middle" font-weight="bold">INVOICE</text>
+
+  <text x="745" y="220" fill="#e8f2fa" font-size="19" font-family="Arial">Sales invoice</text>
+  <text x="745" y="252" fill="#93aec4" font-size="15" font-family="Arial">Customer and items</text>
+
+  <rect x="745" y="278" width="240" height="2" fill="#38536e"/>
+  <rect x="745" y="304" width="150" height="9" rx="4" fill="#6d8aa3"/>
+  <rect x="745" y="330" width="210" height="9" rx="4" fill="#425f78"/>
+  <rect x="745" y="356" width="180" height="9" rx="4" fill="#425f78"/>
+  <rect x="745" y="382" width="200" height="9" rx="4" fill="#425f78"/>
+
+  <rect x="745" y="420" width="240" height="2" fill="#38536e"/>
+  <text x="745" y="458" fill="#93aec4" font-size="16" font-family="Arial">VAT 15%</text>
+  <text x="985" y="458" fill="#7cc4ff" font-size="20" font-family="Arial" text-anchor="end" font-weight="bold">TOTAL</text>
+
+  <rect x="745" y="482" width="240" height="40" rx="8" fill="url(#accent)"/>
+  <text x="865" y="508" fill="#08182a" font-size="15" font-family="Arial" text-anchor="middle" font-weight="bold">ISSUE INVOICE</text>
+
+  <circle cx="585" cy="300" r="42" fill="#173650" stroke="#4da3e8" stroke-width="2"/>
+  <path d="M566 300l13 13 25-28" fill="none" stroke="#7cc4ff" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+
+  <text x="600" y="620" fill="#6f8fa9" font-size="16" font-family="Arial" text-anchor="middle" letter-spacing="5">INVOICES  •  CUSTOMERS  •  PRODUCTS</text>
+</svg>
