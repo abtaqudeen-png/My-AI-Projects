@@ -91,6 +91,14 @@ window.SITE = {
           dashboard: "https://retail-demand-ai.streamlit.app/"
         },
         {
+          title: "مركز بلاغات الصيانة الذكي | Smart Maintenance Center",
+          desc: "نظام بلاغات صيانة للمباني السكنية بواجهات عربية للعميل والفني والمدير، فيه إسناد تلقائي للفني المؤهل الأقل بلاغات مفتوحة، ومتابعة حالة البلاغ والإشعارات، مع أماكن محجوزة للذكاء الاصطناعي لاحقًا.",
+          tags: ["React", "TypeScript", "FastAPI", "SQLite"],
+          image: "assets/projects/smart-maintenance-center.svg",
+          link: "https://github.com/abtaqudeen-png/My-AI-Projects/tree/main/Smart-Maintenance-Center",
+          dashboard: "https://smart-maintenance-center.vercel.app/login"
+        },
+        {
           title: "نظام إدارة الفواتير | Invoice Management",
           desc: "نظام إدارة فواتير سطح مكتب بواجهة عربية RTL، فيه تسجيل دخول ولوحة مؤشرات وعملاء ومنتجات وفاتورة بيع وقائمة فواتير وإعدادات، ببيانات تجريبية حاليًا.",
           tags: ["React", "TypeScript", "Ant Design", "Tauri"],
@@ -234,6 +242,14 @@ window.SITE = {
           image: "assets/projects/retail-intelligence.svg",
           link: "https://github.com/abtaqudeen-png/My-AI-Projects/tree/main/Retail-Intelligence",
           dashboard: "https://retail-demand-ai.streamlit.app/"
+        },
+        {
+          title: "Smart Maintenance Center",
+          desc: "A residential-building maintenance-ticket system with Arabic dashboards for customers, technicians and admin, automatic assignment to the least-loaded qualified technician, ticket tracking and notifications, with reserved places for AI later.",
+          tags: ["React", "TypeScript", "FastAPI", "SQLite"],
+          image: "assets/projects/smart-maintenance-center.svg",
+          link: "https://github.com/abtaqudeen-png/My-AI-Projects/tree/main/Smart-Maintenance-Center",
+          dashboard: "https://smart-maintenance-center.vercel.app/login"
         },
         {
           title: "Invoice Management System",
