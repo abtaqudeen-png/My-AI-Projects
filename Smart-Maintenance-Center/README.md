@@ -196,3 +196,32 @@ yet); it is assigned automatically when a technician becomes available.
 `backend/app/ai/service.py` يحفظ الرسائل في الجدولين مقيدة بالعميل،
 وأعده من `get_ai_service()` عند ضبط `AI_ENABLED=true` واسم المزوّد —
 دون تغيير عقد المسارات أو الواجهة.
+
+## النشر على Vercel (عرض تجريبي)
+
+المشروع مهيأ للنشر من مجلد `Smart-Maintenance-Center/` كجذر (Root
+Directory) في Vercel: الواجهة تُبنى إلى `frontend/dist` وتُقدَّم
+ثابتة، وطلبات `/api/*` تذهب إلى دالة Python في `api/index.py`
+تشغّل تطبيق FastAPI نفسه (انظر `vercel.json`).
+
+متغيرات البيئة المطلوبة في Vercel:
+
+| المتغير | القيمة |
+| --- | --- |
+| `SECRET_KEY` | مفتاح مولّد (32 حرفًا على الأقل)، لا يُرفع إلى Git |
+| `DEMO_MODE` | `true` للعرض التجريبي |
+
+قاعدة البيانات على Vercel هي SQLite في `/tmp`، وهي **مؤقتة**:
+تُفقد البيانات عند إعادة تشغيل الدالة (cold start). لذلك عند
+`DEMO_MODE=true` تُبذر تلقائيًا حسابات تجريبية وبلاغ تجريبي عند كل
+بدء بارد:
+
+| الدور | اسم المستخدم | كلمة المرور |
+| --- | --- | --- |
+| مدير | `admin` | `Admin@123456` |
+| فني | `technician` | `Tech@123456` |
+| عميل | `customer` | `Customer@123456` |
+
+هذه بيانات عرض فقط، لا تصلح لبيانات حقيقية. للتشغيل الدائم يلزم
+قاعدة بيانات خارجية دائمة (مثل Postgres) عبر `DATABASE_URL`
+وإيقاف `DEMO_MODE` وإنشاء المدير بـ `create_admin.py`.

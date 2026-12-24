@@ -26,6 +26,10 @@ class Settings(BaseSettings):
     AI_ENABLED: bool = False
     AI_PROVIDER: str = ""
 
+    # Demo deployment (e.g. Vercel with ephemeral /tmp SQLite): seed the
+    # documented demo accounts on startup. Never enable with real data.
+    DEMO_MODE: bool = False
+
     # Comma-separated frontend origins allowed by CORS (local dev defaults).
     CORS_ORIGINS: str = "http://localhost:5173,http://127.0.0.1:5173"
 

@@ -19,6 +19,10 @@ from app.db.init_db import init_db
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     init_db()
+    if settings.DEMO_MODE:
+        from app.db.demo_seed import seed_demo_data
+
+        seed_demo_data()
     yield
 
 

@@ -4,14 +4,7 @@ sqlalchemy
 pydantic-settings
 python-multipart
 python-dotenv
-scikit-learn
-pandas
-joblib
-groq
-pytest
-httpx
 email-validator
-
 pwdlib[argon2]
 PyJWT
 alembic
