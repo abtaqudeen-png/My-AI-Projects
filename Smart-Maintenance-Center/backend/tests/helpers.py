@@ -7,13 +7,16 @@ PASSWORD = "TestPassword123!"
 _PASSWORD_HASH = hash_password(PASSWORD)
 
 
-def make_user(db, username, role, is_active=True, full_name=None):
+def make_user(db, username, role, is_active=True, full_name=None,
+              building_number=None, apartment_number=None):
     user = User(
         username=username,
         full_name=full_name or username,
         hashed_password=_PASSWORD_HASH,
         role=role,
         is_active=is_active,
+        building_number=building_number,
+        apartment_number=apartment_number,
     )
     db.add(user)
     db.commit()
@@ -32,8 +35,12 @@ def make_technician(db, username="tech1", is_active=True):
     )
 
 
-def make_customer(db, username="cust1"):
-    return make_user(db, username, UserRole.CUSTOMER, full_name=f"العميل {username}")
+def make_customer(db, username="cust1", building_number="10",
+                  apartment_number="5"):
+    return make_user(
+        db, username, UserRole.CUSTOMER, full_name=f"العميل {username}",
+        building_number=building_number, apartment_number=apartment_number,
+    )
 
 
 def login(client, username, role=None, password=PASSWORD):
@@ -46,15 +53,16 @@ def login(client, username, role=None, password=PASSWORD):
 
 
 def ticket_payload(**overrides):
-    payload = {
-        "title": "تسرب مياه في الحمام",
-        "description": "يوجد تسرب مياه واضح أسفل المغسلة منذ الصباح",
-        "maintenance_type": "plumbing",
-        "building_number": "10",
-        "apartment_number": "5",
-        "severity": "high",
-        "priority": "normal",
-    }
+    """New contract: description + confirmation only. Classification and
+    residence are derived server-side; a legacy ``title`` override is
+    folded into the description so tests can tell tickets apart."""
+    title = overrides.pop("title", None)
+    description = overrides.pop(
+        "description", "يوجد تسرب مياه واضح أسفل المغسلة في الحمام منذ الصباح"
+    )
+    if title:
+        description = f"{title}: {description}"
+    payload = {"description": description, "confirmed": True}
     payload.update(overrides)
     return payload
 

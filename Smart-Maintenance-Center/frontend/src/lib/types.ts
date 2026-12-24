@@ -7,6 +7,8 @@ export interface User {
   full_name: string;
   role: Role;
   is_active: boolean;
+  building_number: string | null;
+  apartment_number: string | null;
   created_at: string;
 }
 
@@ -36,6 +38,8 @@ export interface Ticket {
   apartment_number: string;
   severity: Severity;
   priority: Priority;
+  fault_location: string | null;
+  started_since: string | null;
   status: TicketStatus;
   customer_id: number;
   customer_name: string | null;
@@ -51,13 +55,30 @@ export interface Ticket {
 }
 
 export interface TicketCreateInput {
-  title: string;
+  description: string;
+  confirmed: boolean;
+}
+
+export interface TicketAnalysis {
   description: string;
   maintenance_type: string;
-  building_number: string;
-  apartment_number: string;
   severity: Severity;
   priority: Priority;
+  fault_location: string | null;
+  started_since: string | null;
+  building_number: string | null;
+  apartment_number: string | null;
+  is_emergency: boolean;
+  safety_instructions: string[];
+  emergency_id: number | null;
+  clarifying_question: string | null;
+  engine: string;
+}
+
+export interface ConversationResponse {
+  reply: string;
+  ready_to_confirm: boolean;
+  summary: TicketAnalysis;
 }
 
 export type AssignmentStatus =

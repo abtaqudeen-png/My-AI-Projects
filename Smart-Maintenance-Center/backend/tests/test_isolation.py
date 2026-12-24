@@ -34,6 +34,8 @@ def test_ahmed_customer_and_ali_technician_records_do_not_mix(
             "username": "ahmed",
             "full_name": "أحمد",
             "password": "AhmedPassword123!",
+            "building_number": "7",
+            "apartment_number": "70",
         },
         headers=admin_h,
     )
@@ -44,6 +46,8 @@ def test_ahmed_customer_and_ali_technician_records_do_not_mix(
             "username": "ali",
             "full_name": "علي",
             "password": "AliPassword123!",
+            "building_number": "7",
+            "apartment_number": "70",
         },
         headers=admin_h,
     )
@@ -103,6 +107,8 @@ def test_ahmed_customer_and_ali_technician_records_do_not_mix(
         json={
             "username": "ahmed",
             "password": "AhmedPassword123!",
+            "building_number": "7",
+            "apartment_number": "70",
             "role": "technician",
         },
     ).status_code == 403
@@ -111,6 +117,8 @@ def test_ahmed_customer_and_ali_technician_records_do_not_mix(
         json={
             "username": "ahmed",
             "password": "AhmedPassword123!",
+            "building_number": "7",
+            "apartment_number": "70",
             "role": "customer",
         },
     ).status_code == 200
@@ -234,6 +242,8 @@ def test_only_admin_manages_accounts_and_admin_routes(client, db_session):
                 "username": "sneaky",
                 "full_name": "متسلل",
                 "password": "SneakyPassword123!",
+            "building_number": "7",
+            "apartment_number": "70",
             },
             headers=headers,
         ).status_code == 403
@@ -265,6 +275,8 @@ def test_only_admin_manages_accounts_and_admin_routes(client, db_session):
         json={
             "username": "tech1",
             "password": "HijackedPassword123!",
+            "building_number": "7",
+            "apartment_number": "70",
             "role": "technician",
         },
     ).status_code == 401

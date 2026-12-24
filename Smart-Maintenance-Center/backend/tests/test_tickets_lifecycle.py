@@ -61,11 +61,8 @@ def test_only_customer_can_create_ticket(client, db_session):
         response = client.post(
             "/api/tickets",
             json={
-                "title": "بلاغ تجريبي",
-                "description": "وصف كافٍ للبلاغ التجريبي",
-                "maintenance_type": "electrical",
-                "building_number": "1",
-                "apartment_number": "2",
+                "description": "وصف كافٍ للبلاغ التجريبي في الكهرباء",
+                "confirmed": True,
             },
             headers=headers,
         )

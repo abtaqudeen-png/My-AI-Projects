@@ -14,6 +14,8 @@ def create_managed_user(
     full_name: str,
     password: str,
     role: UserRole,
+    building_number: str | None = None,
+    apartment_number: str | None = None,
 ) -> User:
     if role not in (UserRole.CUSTOMER, UserRole.TECHNICIAN, UserRole.ADMIN):
         raise ValueError("دور المستخدم غير صالح")
@@ -28,6 +30,8 @@ def create_managed_user(
         hashed_password=hash_password(password),
         role=role,
         is_active=True,
+        building_number=building_number if role == UserRole.CUSTOMER else None,
+        apartment_number=apartment_number if role == UserRole.CUSTOMER else None,
     )
     db.add(user)
     db.commit()

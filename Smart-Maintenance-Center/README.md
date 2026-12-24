@@ -132,17 +132,53 @@ python -m pytest -q
   دون تغيير قيم API، ورسائل النجاح والخطأ عربية وتعكس نتيجة الخادم
   الفعلية، وانتهاء الجلسة (401) يعيد إلى صفحة الدخول برسالة عربية.
 
+## دورة إنشاء طلب الصيانة (قواعد نظام، ليست ذكاءً اصطناعيًا)
+
+- العميل يكتب وصف المشكلة فقط، يدويًا أو عبر المحادثة الموجهة. لا يختار
+  نوع العطل ولا الخطورة ولا الأولوية، ولا يدخل رقم المبنى أو الشقة:
+  المبنى والشقة يدخلهما المدير عند إنشاء حساب العميل ويُحفظان في حسابه،
+  ويستخرجهما النظام من جلسة المصادقة عند إنشاء الطلب. إرسال العميل
+  لأيٍّ من هذه الحقول مرفوض من الـAPI ‏(422).
+- محرك تحليل بقواعد نظام صريحة (`backend/app/services/analysis_service.py`،
+  وليس AI ولا ML) يصنّف النوع من الأنواع المعتمدة (السباكة، الكهرباء،
+  التكييف، النجارة، الدهانات، المصاعد، الأعمال المدنية والإنشائية، أخرى)،
+  ويستخرج موقع العطل ووقت البداية إن ذُكرا صراحة دون تخمين، ويحدد
+  الخطورة (Low/Medium/High/Critical) بقواعد سلامة محافظة لا تخفض
+  الخطورة أبدًا؛ الأولوية مربوطة بها (Low→Low، Medium→Normal،
+  High→High، Critical→Urgent). العقد (`TicketAnalyzer`) قابل لاستبداله
+  لاحقًا بمحرك ذكاء اصطناعي دون كسر الـAPI.
+- قبل الإرسال يرى العميل ملخصًا موحدًا (الوصف، النوع، الموقع، المبنى
+  والشقة للعرض فقط، الخطورة، الأولوية) ويضغط «إرسال طلب الصيانة»؛
+  لا يُنشأ طلب عادي قبل التأكيد، ويمكنه تعديل الوصف وإعادة التحليل.
+- المحادثة الموجهة (`POST /tickets/conversation`) تعمل بقواعد النظام
+  أيضًا: تستخرج ما ذُكر، وتسأل سؤالًا واحدًا فقط عند غموض نوع العطل،
+  ولا تكرر سؤال معلومة مذكورة. المساعد الذكي بالذكاء الاصطناعي نفسه
+  ما يزال معطلًا (`/ai/status` يعيد `enabled: false`).
+- الحالات الحرجة (غاز، حريق، شرر/صعق، فيضان، مصعد عالق بأشخاص، خطر
+  إنشائي) تُصعّد فورًا عند التحليل دون انتظار تأكيد: تُعرض تعليمات
+  سلامة ثابتة معتمدة مسبقًا من الكود، ويُسجل حدث في `emergency_events`
+  ويُشعر المديرون، دون إنشاء طلب عادي نيابة عن العميل. عند تأكيده
+  يُنشأ الطلب لكنه يتجاوز الإسناد العادي للفنيين ويبقى بيد الإدارة.
+- حدود صريحة: القواعد كلمات مفتاحية عربية، فقد تخطئ في صياغات غير
+  مألوفة أو لهجات؛ النوع غير المعروف يبقى «أخرى» مع سؤال توضيحي واحد.
+  حساب العميل التجريبي مبنى 1 شقة 101.
+
+
 ## Main API (all under `/api`)
 
 - Auth: `POST /auth/login` (optional `role` selected in the UI; verified
   against the account), `GET /auth/me`
-- Tickets: `POST/GET /tickets`, `GET /tickets/{id}`,
+- Tickets: `POST /tickets/analyze` (review summary, no ticket created;
+  critical cases escalate immediately), `POST /tickets/conversation`
+  (guided rule-based conversation), `POST /tickets` (description +
+  `confirmed: true` only), `GET /tickets`, `GET /tickets/{id}`,
   `GET /tickets/{id}/history`, `GET /tickets/{id}/assignments`,
   `POST /tickets/{id}/accept|reject|withdraw|arrival|start|complete|cancel`,
   admin-only `POST /tickets/{id}/assign|reassign`
 - Notifications: `GET /notifications`, `GET /notifications/unread-count`,
   `PATCH /notifications/{id}/read`, `POST /notifications/read-all`
-- Admin: `POST /admin/users/customers|technicians|admins`,
+- Admin: `POST /admin/users/customers` (requires building/apartment),
+  `POST /admin/users/technicians|admins`, `GET /admin/emergencies`,
   `GET /admin/users`, `GET /admin/users/{id}`,
   `PATCH /admin/users/{id}/status`, `PATCH /admin/users/{id}/password`,
   `GET /admin/stats`, `GET /admin/assignments`

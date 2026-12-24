@@ -7,6 +7,8 @@ import type {
   LoginResponse,
   Role,
   Ticket,
+  ConversationResponse,
+  TicketAnalysis,
   TicketCreateInput,
   TicketHistoryEntry,
   TicketStatus,
@@ -141,6 +143,18 @@ export const api = {
   getTicket(id: number): Promise<Ticket> {
     return request<Ticket>(`/tickets/${id}`);
   },
+  analyzeTicket(description: string): Promise<TicketAnalysis> {
+    return request<TicketAnalysis>('/tickets/analyze', {
+      method: 'POST',
+      body: { description },
+    });
+  },
+  converseTicket(messages: string[]): Promise<ConversationResponse> {
+    return request<ConversationResponse>('/tickets/conversation', {
+      method: 'POST',
+      body: { messages },
+    });
+  },
   createTicket(input: TicketCreateInput): Promise<Ticket> {
     return request<Ticket>('/tickets', { method: 'POST', body: input });
   },
@@ -220,7 +234,13 @@ export const api = {
   },
   adminCreateUser(
     role: Role,
-    input: { username: string; full_name: string; password: string },
+    input: {
+      username: string;
+      full_name: string;
+      password: string;
+      building_number?: string;
+      apartment_number?: string;
+    },
   ): Promise<User> {
     const segment =
       role === 'customer'

@@ -199,6 +199,15 @@ export function TicketDetailPage() {
               مبنى {ticket.building_number} · شقة {ticket.apartment_number}
             </dd>
           </div>
+          {ticket.fault_location ? (
+            <div>
+              <dt>موقع العطل</dt>
+              <dd>
+                {ticket.fault_location}
+                {ticket.started_since ? ` · ${ticket.started_since}` : ''}
+              </dd>
+            </div>
+          ) : null}
           <div>
             <dt>العميل</dt>
             <dd>{ticket.customer_name ?? `#${ticket.customer_id}`}</dd>

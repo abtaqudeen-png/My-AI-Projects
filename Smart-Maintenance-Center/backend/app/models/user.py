@@ -38,6 +38,12 @@ class User(Base):
 
     is_active = Column(Boolean, default=True, nullable=False)
 
+    # Residence data entered by the admin when creating a customer
+    # account; ticket creation reads it from here, never from the
+    # customer's request. Null for admins/technicians and legacy rows.
+    building_number = Column(String(50), nullable=True)
+    apartment_number = Column(String(50), nullable=True)
+
     created_at = Column(
         DateTime(timezone=True),
         server_default=func.now(),

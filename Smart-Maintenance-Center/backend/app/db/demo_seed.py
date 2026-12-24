@@ -40,9 +40,14 @@ def seed_demo_data() -> None:
                     ),
                     role=role,
                     is_active=True,
+                    building_number="1" if role == UserRole.CUSTOMER else None,
+                    apartment_number="101" if role == UserRole.CUSTOMER else None,
                 )
                 db.add(user)
                 db.flush()
+            elif role == UserRole.CUSTOMER and not user.building_number:
+                user.building_number = "1"
+                user.apartment_number = "101"
             users[role] = user
 
         if db.query(Ticket).count() == 0:
@@ -51,9 +56,11 @@ def seed_demo_data() -> None:
                     title="تسرب مياه في الحمام",
                     description="يوجد تسرب مياه أسفل المغسلة منذ الصباح، "
                     "ويزداد عند فتح الصنبور. (بلاغ تجريبي)",
-                    maintenance_type="سباكة",
+                    maintenance_type="السباكة",
                     building_number="1",
                     apartment_number="101",
+                    fault_location="الحمام",
+                    started_since="منذ الصباح",
                     severity=TicketSeverity.MEDIUM,
                     priority=TicketPriority.NORMAL,
                     status=TicketStatus.NEW,

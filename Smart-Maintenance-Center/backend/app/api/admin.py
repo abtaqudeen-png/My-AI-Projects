@@ -7,6 +7,7 @@ from app.db.database import get_db
 from app.models.ticket_assignment import AssignmentStatus
 from app.models.user import User, UserRole
 from app.schemas.admin import (
+    AdminCustomerCreate,
     AdminStatsResponse,
     AdminUserCreate,
     PasswordReset,
@@ -14,7 +15,7 @@ from app.schemas.admin import (
 )
 from app.schemas.ticket import AssignmentResponse
 from app.schemas.user import UserResponse
-from app.services import ticket_service
+from app.services import emergency_service, ticket_service
 from app.services.admin_service import (
     create_managed_user,
     get_admin_stats,
@@ -28,7 +29,7 @@ from app.services.admin_service import (
 router = APIRouter(prefix="/admin", tags=["Admin Management"])
 
 
-def _create_user(db: Session, data: AdminUserCreate, role: UserRole, admin: User):
+def _create_user(db: Session, data, role: UserRole, admin: User):
     try:
         user = create_managed_user(
             db=db,
@@ -36,6 +37,8 @@ def _create_user(db: Session, data: AdminUserCreate, role: UserRole, admin: User
             full_name=data.full_name,
             password=data.password,
             role=role,
+            building_number=getattr(data, "building_number", None),
+            apartment_number=getattr(data, "apartment_number", None),
         )
     except ValueError as error:
         raise HTTPException(status_code=409, detail=str(error))
@@ -53,7 +56,7 @@ def _create_user(db: Session, data: AdminUserCreate, role: UserRole, admin: User
     status_code=status.HTTP_201_CREATED,
 )
 def create_customer(
-    data: AdminUserCreate,
+    data: AdminCustomerCreate,
     db: Session = Depends(get_db),
     admin: User = Depends(get_current_admin),
 ):
@@ -183,3 +186,28 @@ def admin_assignments(
         offset=offset,
     )
     return [assignment_response(item) for item in assignments]
+
+
+@router.get("/emergencies")
+def list_emergencies(
+    db: Session = Depends(get_db),
+    admin: User = Depends(get_current_admin),
+):
+    """Critical safety cases escalated immediately on detection."""
+    return [
+        {
+            "id": event.id,
+            "customer_id": event.customer_id,
+            "customer_name": event.customer.full_name if event.customer else None,
+            "ticket_id": event.ticket_id,
+            "description": event.description,
+            "maintenance_type": event.maintenance_type,
+            "safety_category": event.safety_category,
+            "building_number": event.building_number,
+            "apartment_number": event.apartment_number,
+            "fault_location": event.fault_location,
+            "status": event.status.value,
+            "created_at": event.created_at,
+        }
+        for event in emergency_service.list_emergencies(db)
+    ]

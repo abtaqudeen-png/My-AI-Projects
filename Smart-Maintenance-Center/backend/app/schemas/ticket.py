@@ -18,19 +18,62 @@ def _as_utc(value):
     return value
 
 
-class TicketCreate(BaseModel):
-    title: str = Field(min_length=3, max_length=150)
-    description: str = Field(min_length=5, max_length=5000)
-    maintenance_type: str = Field(min_length=2, max_length=50)
-    building_number: str = Field(min_length=1, max_length=50)
-    apartment_number: str = Field(min_length=1, max_length=50)
-    severity: TicketSeverity = TicketSeverity.MEDIUM
-    priority: TicketPriority = TicketPriority.NORMAL
+class TicketAnalyzeRequest(BaseModel):
+    """Manual flow step 1: description only. Classification fields sent
+    by a client are rejected (extra="forbid"), never trusted."""
 
-    _strip_strings = field_validator(
-        "title", "description", "maintenance_type",
-        "building_number", "apartment_number", mode="before",
-    )(_strip)
+    description: str = Field(min_length=5, max_length=5000)
+
+    model_config = ConfigDict(extra="forbid")
+
+    _strip_description = field_validator("description", mode="before")(_strip)
+
+
+class TicketCreate(BaseModel):
+    """Manual/conversation flow step 2: the customer confirms the
+    reviewed summary. Type/severity/priority/building/apartment are
+    derived server-side; sending them is rejected."""
+
+    description: str = Field(min_length=5, max_length=5000)
+    confirmed: bool = False
+
+    model_config = ConfigDict(extra="forbid")
+
+    _strip_description = field_validator("description", mode="before")(_strip)
+
+
+class TicketAnalysisResponse(BaseModel):
+    """Unified pre-send summary shown to the customer for review."""
+
+    description: str
+    maintenance_type: str
+    severity: TicketSeverity
+    priority: TicketPriority
+    fault_location: str | None = None
+    started_since: str | None = None
+    building_number: str | None = None
+    apartment_number: str | None = None
+    is_emergency: bool = False
+    safety_instructions: list[str] = []
+    emergency_id: int | None = None
+    clarifying_question: str | None = None
+    engine: str = "system_rules"
+
+
+class ConversationRequest(BaseModel):
+    """Guided rule-based conversation: the client resends the
+    customer's own messages so context is kept without repeating
+    questions. This is system rules, not AI."""
+
+    messages: list[str] = Field(min_length=1, max_length=20)
+
+    model_config = ConfigDict(extra="forbid")
+
+
+class ConversationResponse(BaseModel):
+    reply: str
+    ready_to_confirm: bool
+    summary: TicketAnalysisResponse
 
 
 class TicketResponse(BaseModel):
@@ -42,6 +85,8 @@ class TicketResponse(BaseModel):
     apartment_number: str
     severity: TicketSeverity
     priority: TicketPriority
+    fault_location: str | None = None
+    started_since: str | None = None
     status: TicketStatus
     customer_id: int
     customer_name: str | None = None

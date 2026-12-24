@@ -19,6 +19,7 @@ class NotificationType(str, enum.Enum):
     TICKET_COMPLETED = "ticket_completed"
     TICKET_CANCELLED = "ticket_cancelled"
     TICKET_REASSIGNED = "ticket_reassigned"
+    EMERGENCY_ESCALATED = "emergency_escalated"
 
 
 class Notification(Base):

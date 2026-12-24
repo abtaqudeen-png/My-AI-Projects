@@ -24,6 +24,8 @@ def get_admin_token(client):
         json={
             "username": "adminuser",
             "password": "AdminPassword123!",
+            "building_number": "7",
+            "apartment_number": "70",
         },
     )
 
@@ -45,6 +47,8 @@ def test_admin_create_customer(client, db_session):
             "username": "customer1",
             "full_name": "Customer One",
             "password": "CustomerPassword123!",
+            "building_number": "7",
+            "apartment_number": "70",
         },
     )
 
@@ -62,6 +66,8 @@ def test_admin_create_technician(client, db_session):
             "username": "technician1",
             "full_name": "Technician One",
             "password": "TechnicianPassword123!",
+            "building_number": "7",
+            "apartment_number": "70",
         },
     )
 
@@ -79,6 +85,8 @@ def test_admin_create_another_admin(client, db_session):
             "username": "admin2",
             "full_name": "Admin Two",
             "password": "AnotherAdminPassword123!",
+            "building_number": "7",
+            "apartment_number": "70",
         },
     )
 
@@ -95,6 +103,8 @@ def test_admin_cannot_create_duplicate_username(client, db_session):
         "username": "customer1",
         "full_name": "Customer One",
         "password": "CustomerPassword123!",
+            "building_number": "7",
+            "apartment_number": "70",
     }
 
     first_response = client.post(
@@ -150,6 +160,8 @@ def test_admin_deactivate_user(client, db_session):
             "username": "customer2",
             "full_name": "Customer Two",
             "password": "CustomerPassword123!",
+            "building_number": "7",
+            "apartment_number": "70",
         },
     )
 
@@ -189,6 +201,8 @@ def test_admin_reset_user_password(client, db_session):
             "username": "customer3",
             "full_name": "Customer Three",
             "password": "OldPassword123!",
+            "building_number": "7",
+            "apartment_number": "70",
         },
     )
 

@@ -24,7 +24,12 @@ from app.models.ticket_assignment import AssignmentStatus, TicketAssignment
 from app.models.ticket_history import TicketEventType, TicketHistory
 from app.models.user import User, UserRole
 from app.schemas.ticket import TicketCreate
-from app.services import notification_service
+from app.services import emergency_service, notification_service
+from app.services.analysis_service import (
+    AnalysisResult,
+    analyze_description,
+    merge_analyses,
+)
 from app.services.assignment_service import (
     ACTIVE_ASSIGNMENT_STATUSES,
     OPEN_TICKET_STATUSES,
@@ -219,20 +224,119 @@ def _reassign_after_refusal(
 # Lifecycle mutations
 # ---------------------------------------------------------------------------
 
+def _summary(customer: User, analysis: AnalysisResult, emergency_id=None):
+    return {
+        "description": analysis.description,
+        "maintenance_type": analysis.maintenance_type,
+        "severity": analysis.severity,
+        "priority": analysis.priority,
+        "fault_location": analysis.fault_location,
+        "started_since": analysis.started_since,
+        "building_number": customer.building_number,
+        "apartment_number": customer.apartment_number,
+        "is_emergency": analysis.is_emergency,
+        "safety_instructions": analysis.safety_instructions,
+        "emergency_id": emergency_id,
+        "clarifying_question": analysis.clarifying_question,
+        "engine": analysis.engine,
+    }
+
+
+def _require_customer(db: Session, customer_id: int) -> User:
+    customer = db.get(User, customer_id)
+    if customer is None or customer.role != UserRole.CUSTOMER:
+        raise ServiceError(403, "إنشاء البلاغات متاح للعملاء فقط")
+    return customer
+
+
+def analyze_ticket(db: Session, customer_id: int, description: str) -> dict:
+    """Review step: analyze and return the summary. Creates no ordinary
+    ticket; a critical case is escalated immediately regardless."""
+    customer = _require_customer(db, customer_id)
+    analysis = analyze_description(description)
+    event = emergency_service.escalate_if_critical(db, customer, analysis)
+    return _summary(customer, analysis, event.id if event else None)
+
+
+def converse_ticket(db: Session, customer_id: int, messages: list[str]) -> dict:
+    """Guided rule-based conversation (honestly not AI).
+
+    Extracts everything mentioned across the customer's messages,
+    asks at most one clarifying question only when the type is still
+    unknown, never repeats a question about known information, and
+    returns the unified summary for confirmation. No ordinary ticket
+    is created here; critical cases escalate immediately.
+    """
+    customer = _require_customer(db, customer_id)
+    cleaned = [m.strip() for m in messages if m and m.strip()]
+    if not cleaned:
+        raise ServiceError(422, "اكتب وصف المشكلة أولًا")
+    analysis = analyze_description(cleaned[0])
+    for message in cleaned[1:]:
+        analysis = merge_analyses(analysis, analyze_description(message))
+    # The stored description is everything the customer said, in order.
+    analysis.description = " ".join(cleaned)
+    event = emergency_service.escalate_if_critical(db, customer, analysis)
+    summary = _summary(customer, analysis, event.id if event else None)
+    if analysis.is_emergency:
+        reply = (
+            "رصدنا حالة سلامة حرجة وصعّدناها فورًا إلى الإدارة. "
+            "اتبع تعليمات السلامة المعروضة، ثم راجع الملخص واضغط "
+            "«إرسال طلب الصيانة» لتأكيد الطلب."
+        )
+        ready = True
+    elif analysis.needs_clarification:
+        reply = analysis.clarifying_question
+        ready = False
+    else:
+        reply = (
+            "شكرًا، جمعنا المعلومات اللازمة. راجع ملخص الطلب بالأسفل، "
+            "وإذا كان صحيحًا اضغط «إرسال طلب الصيانة»."
+        )
+        ready = True
+    return {"reply": reply, "ready_to_confirm": ready, "summary": summary}
+
+
+def _auto_title(analysis: AnalysisResult) -> str:
+    title = f"طلب صيانة: {analysis.maintenance_type}"
+    if analysis.fault_location:
+        title += f" في {analysis.fault_location}"
+    return title[:150]
+
+
 def create_ticket(db: Session, customer_id: int, data: TicketCreate) -> Ticket:
+    """Create only after the customer reviewed the summary and confirmed.
+
+    Type/severity/priority come from the analysis engine and the
+    building/apartment from the authenticated customer's account --
+    never from values sent by the client (the schema rejects them).
+    Critical cases bypass normal technician assignment and stay with
+    the escalated emergency path under admin attention.
+    """
+    if not data.confirmed:
+        raise ServiceError(
+            422, "راجع ملخص الطلب ثم أكّد الإرسال لإنشاء الطلب"
+        )
+    analysis = analyze_description(data.description)
+    # Escalate before creating anything, even on the confirm path.
+    customer = _require_customer(db, customer_id)
+    emergency_service.escalate_if_critical(db, customer, analysis)
+
     with write_transaction(db):
         customer = db.get(User, customer_id)
         if customer is None or customer.role != UserRole.CUSTOMER:
             raise ServiceError(403, "إنشاء البلاغات متاح للعملاء فقط")
 
         ticket = Ticket(
-            title=data.title,
-            description=data.description,
-            maintenance_type=data.maintenance_type,
-            building_number=data.building_number,
-            apartment_number=data.apartment_number,
-            severity=data.severity,
-            priority=data.priority,
+            title=_auto_title(analysis),
+            description=analysis.description,
+            maintenance_type=analysis.maintenance_type,
+            building_number=customer.building_number or "",
+            apartment_number=customer.apartment_number or "",
+            severity=analysis.severity,
+            priority=analysis.priority,
+            fault_location=analysis.fault_location,
+            started_since=analysis.started_since,
             status=TicketStatus.NEW,
             customer_id=customer_id,
         )
@@ -246,8 +350,44 @@ def create_ticket(db: Session, customer_id: int, data: TicketCreate) -> Ticket:
             actor_id=customer_id,
             from_status=None,
             to_status=TicketStatus.NEW,
-            details="تم إنشاء البلاغ",
+            details="تم إنشاء البلاغ بعد مراجعة العميل وتأكيده",
         )
+
+        if analysis.is_emergency:
+            emergency_service.link_event_to_ticket(
+                db, customer_id, analysis.description, ticket.id
+            )
+            record_history(
+                db,
+                ticket,
+                TicketEventType.WAITING_ASSIGNMENT,
+                actor_id=customer_id,
+                from_status=TicketStatus.NEW,
+                to_status=TicketStatus.NEW,
+                details="حالة حرجة مصعّدة فورًا إلى الإدارة؛ "
+                "تجاوزت مسار الإسناد العادي",
+            )
+            notification_service.notify(
+                db,
+                customer_id,
+                NotificationType.EMERGENCY_ESCALATED,
+                "تم تصعيد حالتك الطارئة فورًا",
+                f"بلاغك رقم {ticket.id} حالة سلامة حرجة وصُعّد إلى "
+                "الإدارة مباشرة دون انتظار الإسناد العادي. "
+                "اتبع تعليمات السلامة المعروضة.",
+                ticket_id=ticket.id,
+            )
+            notification_service.notify_admins(
+                db,
+                NotificationType.EMERGENCY_ESCALATED,
+                "بلاغ حرج مصعّد فورًا",
+                f"أكّد العميل {customer.full_name} البلاغ الحرج رقم "
+                f"{ticket.id} «{ticket.title}» وهو بانتظار تدخل الإدارة "
+                "المباشر، دون إسناد عادي.",
+                ticket_id=ticket.id,
+            )
+            ticket_id = ticket.id
+            return _get_ticket_or_404(db, ticket_id)
 
         assignment = assign_ticket_in_transaction(
             db, ticket, actor_id=customer_id, notify_customer=False
@@ -303,6 +443,7 @@ def create_ticket(db: Session, customer_id: int, data: TicketCreate) -> Ticket:
         ticket_id = ticket.id
 
     return _get_ticket_or_404(db, ticket_id)
+
 
 
 def accept_ticket(db: Session, ticket_id: int, technician_id: int) -> Ticket:

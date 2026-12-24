@@ -62,6 +62,8 @@ export function AdminUsersPage() {
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
+  const [buildingNumber, setBuildingNumber] = useState('');
+  const [apartmentNumber, setApartmentNumber] = useState('');
   const [createError, setCreateError] = useState('');
   const [creating, setCreating] = useState(false);
 
@@ -120,6 +122,8 @@ export function AdminUsersPage() {
     setPassword('');
     setConfirmPassword('');
     setShowPassword(false);
+    setBuildingNumber('');
+    setApartmentNumber('');
     setCreateError('');
   }, []);
 
@@ -152,12 +156,25 @@ export function AdminUsersPage() {
       setCreateError('كلمتا المرور غير متطابقتين.');
       return;
     }
+    if (
+      newRole === 'customer' &&
+      (!buildingNumber.trim() || !apartmentNumber.trim())
+    ) {
+      setCreateError('أدخل رقم المبنى ورقم الشقة للعميل؛ تُحفظ في حسابه وتُستخدم في طلباته.');
+      return;
+    }
     setCreating(true);
     try {
       const created = await api.adminCreateUser(newRole, {
         username: username.trim(),
         full_name: fullName.trim(),
         password,
+        ...(newRole === 'customer'
+          ? {
+              building_number: buildingNumber.trim(),
+              apartment_number: apartmentNumber.trim(),
+            }
+          : {}),
       });
       toast(
         'success',
@@ -317,6 +334,9 @@ export function AdminUsersPage() {
                       <small className="cell-sub">
                         اسم المستخدم: {item.username} · #{item.id}
                         {currentUser?.id === item.id ? ' · حسابك' : ''}
+                        {item.role === 'customer'
+                          ? ` · مبنى ${item.building_number ?? '—'} · شقة ${item.apartment_number ?? '—'}`
+                          : ''}
                       </small>
                     </td>
                     <td data-label="الدور">
@@ -444,6 +464,36 @@ export function AdminUsersPage() {
                 disabled={creating}
               />
             </label>
+            {newRole === 'customer' ? (
+              <div className="form-grid">
+                <label className="field">
+                  <span>رقم المبنى *</span>
+                  <input
+                    type="text"
+                    name="new-customer-building"
+                    autoComplete="off"
+                    value={buildingNumber}
+                    maxLength={50}
+                    placeholder="مثال: 12"
+                    onChange={(event) => setBuildingNumber(event.target.value)}
+                    disabled={creating}
+                  />
+                </label>
+                <label className="field">
+                  <span>رقم الشقة *</span>
+                  <input
+                    type="text"
+                    name="new-customer-apartment"
+                    autoComplete="off"
+                    value={apartmentNumber}
+                    maxLength={50}
+                    placeholder="مثال: 304"
+                    onChange={(event) => setApartmentNumber(event.target.value)}
+                    disabled={creating}
+                  />
+                </label>
+              </div>
+            ) : null}
             {createError ? (
               <div className="error-banner" role="alert">
                 {createError}

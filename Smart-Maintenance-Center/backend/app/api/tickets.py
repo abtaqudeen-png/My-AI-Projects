@@ -18,6 +18,10 @@ from app.models.user import User
 from app.schemas.ticket import (
     ArrivalUpdate,
     AssignmentResponse,
+    ConversationRequest,
+    ConversationResponse,
+    TicketAnalysisResponse,
+    TicketAnalyzeRequest,
     TicketCancel,
     TicketCreate,
     TicketHistoryResponse,
@@ -49,6 +53,31 @@ def create_ticket(
 ):
     ticket = _call(ticket_service.create_ticket, db, customer.id, data)
     return ticket_response(ticket)
+
+
+@router.post("/analyze", response_model=TicketAnalysisResponse)
+def analyze_ticket(
+    data: TicketAnalyzeRequest,
+    db: Session = Depends(get_db),
+    customer: User = Depends(get_current_customer),
+):
+    """Review step: summary only, no ordinary ticket is created.
+    Critical cases escalate immediately inside the service."""
+    return _call(
+        ticket_service.analyze_ticket, db, customer.id, data.description
+    )
+
+
+@router.post("/conversation", response_model=ConversationResponse)
+def converse_ticket(
+    data: ConversationRequest,
+    db: Session = Depends(get_db),
+    customer: User = Depends(get_current_customer),
+):
+    """Guided rule-based conversation (system rules, not AI)."""
+    return _call(
+        ticket_service.converse_ticket, db, customer.id, data.messages
+    )
 
 
 @router.get("", response_model=list[TicketResponse])

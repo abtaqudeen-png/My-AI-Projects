@@ -40,6 +40,8 @@ class UserResponse(UserBase):
     id: int
     role: UserRole
     is_active: bool
+    building_number: str | None = None
+    apartment_number: str | None = None
     created_at: datetime
 
     model_config = ConfigDict(from_attributes=True)

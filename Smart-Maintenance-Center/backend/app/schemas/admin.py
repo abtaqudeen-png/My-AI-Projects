@@ -13,6 +13,17 @@ class AdminUserCreate(BaseModel):
     _strip_strings = field_validator("username", "full_name", mode="before")(_strip)
 
 
+class AdminCustomerCreate(AdminUserCreate):
+    """Customers carry residence data entered by the admin."""
+
+    building_number: str = Field(min_length=1, max_length=50)
+    apartment_number: str = Field(min_length=1, max_length=50)
+
+    _strip_residence = field_validator(
+        "building_number", "apartment_number", mode="before"
+    )(_strip)
+
+
 class PasswordReset(BaseModel):
     new_password: str = Field(min_length=12, max_length=128)
 

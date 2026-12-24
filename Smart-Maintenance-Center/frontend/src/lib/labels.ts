@@ -72,6 +72,7 @@ export const notificationTypeLabels: Record<string, string> = {
   ticket_completed: 'إنهاء بلاغ',
   ticket_cancelled: 'إلغاء بلاغ',
   ticket_reassigned: 'إعادة إسناد',
+  emergency_escalated: 'تصعيد طارئ',
 };
 
 export const ticketStatuses: TicketStatus[] = [

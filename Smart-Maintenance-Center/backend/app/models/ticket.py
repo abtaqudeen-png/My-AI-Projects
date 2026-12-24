@@ -72,6 +72,11 @@ class Ticket(Base):
         default=TicketStatus.NEW,
     )
 
+    # Extracted explicitly from the customer's description by the
+    # analysis engine (system rules today); null when not mentioned.
+    fault_location = Column(String(100), nullable=True)
+    started_since = Column(String(100), nullable=True)
+
     cancellation_reason = Column(Text, nullable=True)
 
     cancelled_at = Column(
