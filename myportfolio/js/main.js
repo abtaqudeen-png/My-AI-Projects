@@ -455,14 +455,23 @@
     var copyBtn = el('button', 'tool-btn tool-btn-ghost', pw.copy); copyBtn.type = 'button'; copyBtn.id = 'pwCopy';
     copyBtn.addEventListener('click', function () {
       if (!toolState.pwValue) { generatePassword(); pwOut.textContent = toolState.pwValue; }
-      function done() { copyBtn.textContent = pw.copied || pw.copy; window.setTimeout(function () { copyBtn.textContent = pw.copy; }, 1600); }
+      function done() {
+        /* بعد نجاح النسخ تُمسح كلمة المرور فورًا فلا تبقى ظاهرة في الصفحة */
+        toolState.pwValue = '';
+        pwOut.textContent = '';
+        copyBtn.textContent = pw.copied || pw.copy;
+        window.setTimeout(function () { copyBtn.textContent = pw.copy; }, 1600);
+      }
       if (navigator.clipboard && navigator.clipboard.writeText) {
-        navigator.clipboard.writeText(toolState.pwValue).then(done, done);
+        navigator.clipboard.writeText(toolState.pwValue).then(done, function () { /* النسخ لم ينجح فتبقى الكلمة ظاهرة */ });
       } else {
         var tmp = document.createElement('textarea');
         tmp.value = toolState.pwValue; document.body.appendChild(tmp);
-        tmp.select(); try { document.execCommand('copy'); } catch (e) { /* clipboard unavailable */ }
-        document.body.removeChild(tmp); done();
+        tmp.select();
+        var copied = false;
+        try { copied = document.execCommand('copy'); } catch (e) { /* clipboard unavailable */ }
+        document.body.removeChild(tmp);
+        if (copied) done();
       }
     });
     var pwActions = el('div', 'tool-actions');
