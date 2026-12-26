@@ -28,9 +28,9 @@
   --shadow: 0 24px 60px rgba(16, 18, 22, 0.10);
   --shadow-sm: 0 10px 30px rgba(16, 18, 22, 0.08);
   --radius: 28px;
-  --font-head: "Cairo", "IBM Plex Sans Arabic", "Inter", sans-serif;
-  --font-body: "IBM Plex Sans Arabic", "Inter", sans-serif;
-  --font-mono: "JetBrains Mono", monospace;
+  --font-head: "Cairo", "IBM Plex Sans Arabic", sans-serif;
+  --font-body: "IBM Plex Sans Arabic", "Cairo", sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 }
 
 :root[data-theme="dark"] {
@@ -2086,4 +2086,49 @@ footer { padding-bottom: 52px; }
 @media (max-width: 380px) {
   #nav a { padding-inline: 8px; }
   .pill-btn { min-width: 38px; }
+}
+
+/* ============================================================
+   Measurable-rules + accessibility layer (2026-12-26)
+   From the locally adapted frontend_design_rtl skill; see DESIGN.md.
+   Two loaded font families, no text below 13px, 44px touch targets,
+   visible focus on both grounds. Content and structure unchanged.
+   ============================================================ */
+
+/* Focus: plain gold on cream is 1.64:1; gold-text is 6.24:1.
+   On dark panels gold itself is 10.7:1, so keep it there. */
+:focus-visible { outline-color: var(--gold-text); }
+.projects-panel :focus-visible,
+.contact-panel :focus-visible,
+.profile-card :focus-visible,
+.skip-link:focus-visible { outline-color: var(--gold-2); }
+
+/* Smallest text is 13px, including above the fold */
+.eyebrow { font-size: 0.8125rem; }
+.initials { font-size: 0.8125rem; }
+
+/* Arabic text is never letter-spaced */
+html[lang="ar"] .eyebrow { letter-spacing: 0; }
+
+/* Brand link is a full 44px target even when the mark shrinks */
+.brand { min-height: 44px; }
+
+@media (max-width: 640px) {
+  #nav a { min-height: 44px; }
+  .pill-btn {
+    min-width: 44px;
+    height: 44px;
+    padding-inline: 8px;
+  }
+}
+
+@media (max-width: 380px) {
+  #nav a {
+    padding-inline: 7px;
+    font-size: 0.8125rem;
+  }
+  .pill-btn {
+    min-width: 44px;
+    padding-inline: 6px;
+  }
 }
