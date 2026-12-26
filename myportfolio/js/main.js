@@ -712,7 +712,8 @@
         var wa = whatsappHref();
         if (wa) {
           var cta = el('a', 'package-cta', (t.packages && t.packages.cta) || '');
-          cta.href = wa + '?text=' + encodeURIComponent(item.name);
+          var requestText = ((t.packages && t.packages.requestText) || '{name}').replace('{name}', item.name);
+          cta.href = wa + '?text=' + encodeURIComponent(requestText);
           cta.target = '_blank';
           cta.rel = 'noopener';
           card.appendChild(cta);

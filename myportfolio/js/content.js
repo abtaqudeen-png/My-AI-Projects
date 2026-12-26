@@ -82,11 +82,11 @@ window.SITE = {
     services: {
       title: "خدماتي",
       items: [
-        { name: "أنظمة الفواتير ونقاط البيع", desc: "بناء واجهات فواتير ونقاط بيع عربية ودعم الأنظمة المحاسبية وتشغيلها." },
-        { name: "أتمتة الذكاء الاصطناعي", desc: "أتمتة عمليات المتاجر والشركات الصغيرة ووكلاء ذكاء اصطناعي ومساعدات تجيب من مستندات محددة." },
-        { name: "واجهات إدارة React وTypeScript", desc: "واجهات إدارة عربية RTL سريعة وواضحة لأنظمة الأعمال الداخلية." },
-        { name: "الشبكات وأنظمة الأمن والكاميرات", desc: "إعداد الشبكات وأنظمة المراقبة والكاميرات ودعمها فنيًا." },
-        { name: "تدريب البرمجة والروبوتات التعليمية", desc: "تدريب عملي على البرمجة والروبوتات التعليمية خطوة بخطوة." }
+        { name: "أنظمة محاسبية ونقاط البيع", desc: "تطوير ودعم أنظمة محاسبية ومبيعات تناسب المتاجر والمنشآت الصغيرة، من إصدار الفاتورة إلى متابعة المخزون." },
+        { name: "أتمتة بالذكاء الاصطناعي", desc: "مساعدات ذكية ترد من مستنداتك وتختصر الأعمال المتكررة، بحدود واضحة ودون اختراع معلومات." },
+        { name: "واجهات إدارة حديثة", desc: "لوحات تحكم وشاشات أنظمة بـ React وTypeScript، سريعة وواضحة وسهلة على الموظف." },
+        { name: "الشبكات وأنظمة الأمن", desc: "تأسيس الشبكات وإعدادها، وأنظمة المراقبة والكاميرات، مع دعم فني عند الحاجة." },
+        { name: "التدريب التقني والدعم الفني", desc: "تدريب البرمجة والروبوتات التعليمية بأسلوب عملي يناسب المبتدئين والطلاب." }
       ]
     },
 
@@ -94,6 +94,7 @@ window.SITE = {
       title: "باقات الخدمة",
       lead: "حدود واضحة لكل باقة، والسعر يُحدد بعد فهم نطاق العمل. اطلب الباقة المناسبة عبر واتساب.",
       cta: "اطلب هذه الباقة",
+      requestText: "السلام عليكم، اطّلعت على باقة {name} في موقعك، وأرغب بمعرفة التفاصيل وكيف يمكن أن تناسب عملي. بانتظار ردك، شكرًا لك.",
       items: [
         { name: "الأساسية", scope: "مهمة واحدة محددة", points: ["واجهة واحدة أو سير أتمتة واحد", "تسليم مع شرح الاستخدام", "جولة تعديل واحدة ضمن النطاق"] },
         { name: "الاحترافية", scope: "نظام أو مجموعة واجهات مترابطة", points: ["عدة شاشات أو عمليات مترابطة", "ربط بخدمة خارجية عند الحاجة", "اختبار وتسليم موثق"] },
@@ -273,11 +274,11 @@ window.SITE = {
     services: {
       title: "My Services",
       items: [
-        { name: "Invoicing & POS Systems", desc: "Arabic invoicing and point-of-sale interfaces, plus accounting-system support." },
-        { name: "AI Automation", desc: "Automation for stores and small companies, AI agents, and assistants that answer from specified documents." },
-        { name: "React & TypeScript Admin Interfaces", desc: "Fast, clear Arabic RTL admin interfaces for internal business systems." },
-        { name: "Networks, Security & Cameras", desc: "Setup and technical support for networks, surveillance systems and cameras." },
-        { name: "Programming & Educational Robotics Training", desc: "Hands-on, step-by-step training in programming and educational robotics." }
+        { name: "Accounting & POS Systems", desc: "Development and support of accounting and sales systems for stores and small businesses, from issuing invoices to tracking inventory." },
+        { name: "AI Automation", desc: "Smart assistants that answer from your documents and cut repetitive work, with clear limits and no invented information." },
+        { name: "Modern Admin Interfaces", desc: "Dashboards and system screens in React and TypeScript: fast, clear and easy for staff to use." },
+        { name: "Networks & Security Systems", desc: "Network setup and configuration, surveillance and camera systems, with technical support when needed." },
+        { name: "Technical Training & Support", desc: "Practical programming and educational-robotics training suited to beginners and students." }
       ]
     },
 
@@ -285,6 +286,7 @@ window.SITE = {
       title: "Service Packages",
       lead: "Clear boundaries for each package; pricing is set after the scope is understood. Request a package on WhatsApp.",
       cta: "Request this package",
+      requestText: "Hello, I saw the {name} package on your website and would like to know the details and how it could suit my work. Looking forward to your reply, thank you.",
       items: [
         { name: "Basic", scope: "One defined task", points: ["One interface or one automation workflow", "Delivery with usage notes", "One revision round within scope"] },
         { name: "Professional", scope: "A system or connected set of interfaces", points: ["Several connected screens or processes", "External service integration when needed", "Testing and documented delivery"] },
