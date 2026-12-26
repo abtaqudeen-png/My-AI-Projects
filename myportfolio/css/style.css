@@ -2357,3 +2357,67 @@ html[lang="ar"] .eyebrow { letter-spacing: 0; }
 @media (max-width: 640px) { #nav a { padding-inline: 9px; font-size: 0.85rem; } }
 /* In English the small English eyebrow already says it */
 html[lang="en"] .eyebrow > span:last-child { display: none; }
+
+/* ---------- Availability, stats, daily tools ---------- */
+.availability {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 14px;
+  padding: 8px 18px;
+  background: var(--gold-soft);
+  border: 1px solid var(--gold);
+  border-radius: 999px;
+  color: var(--ink);
+  font-weight: 700;
+  font-size: 0.98rem;
+}
+.about-availability { margin-top: 24px; }
+.stats-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr));
+  gap: 20px;
+  margin-top: 24px;
+}
+.stat-card {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: clamp(24px, 3.5vw, 36px);
+  box-shadow: var(--shadow-sm);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.stat-value {
+  font-family: var(--font-head);
+  font-weight: 800;
+  font-size: clamp(2.2rem, 5vw, 3.4rem);
+  line-height: 1.15;
+  color: var(--gold-text);
+}
+.stat-label { color: var(--muted); font-weight: 600; }
+.daily-tools { margin-top: 32px; }
+.daily-tools h3 {
+  font-size: 1.25rem;
+  font-weight: 800;
+  margin-bottom: 16px;
+}
+.daily-tools-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+/* Timeline connecting line through the existing dots */
+.timeline li::after {
+  content: "";
+  position: absolute;
+  top: calc(clamp(32px, 4vw, 44px) + 18px);
+  bottom: -24px;
+  inset-inline-start: calc(clamp(16px, 2.5vw, 26px) + 5px);
+  width: 2px;
+  background: var(--gold-soft);
+}
+.timeline li:last-child::after { display: none; }
+/* Real project screenshots fill their frame from the top */
+.project .shot img { object-fit: cover; object-position: top; width: 100%; height: 100%; }

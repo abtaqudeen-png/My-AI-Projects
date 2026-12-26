@@ -53,6 +53,17 @@ window.SITE = {
       ]
     },
 
+    availability: "متاح لمشاريع جديدة، أعمل عن بُعد",
+    stats: [
+      { value: "+3", label: "سنوات خبرة مهنية" },
+      { value: "6", label: "مشاريع معروضة" },
+      { value: "AR / EN", label: "منصات ثنائية اللغة" }
+    ],
+    dailyTools: {
+      title: "أدواتي اليومية",
+      items: ["React", "TypeScript", "Python", "PostgreSQL", "GitHub", "Vercel", "Streamlit", "Supabase", "Ant Design"]
+    },
+
     skills: {
       title: "المهارات والتقنيات",
       groups: [
@@ -129,7 +140,7 @@ window.SITE = {
           desc: "نظام بلاغات صيانة للمباني السكنية بواجهات عربية للعميل والفني والمدير، فيه إسناد تلقائي للفني المؤهل الأقل بلاغات مفتوحة، ومتابعة حالة البلاغ والإشعارات، مع أماكن محجوزة للذكاء الاصطناعي لاحقًا.",
           meta: { sector: "إدارة المباني السكنية", type: "نظام بلاغات صيانة", value: "إسناد البلاغ للفني المؤهل الأقل حملًا ومتابعة حالته" },
           tags: ["React", "TypeScript", "FastAPI", "SQLite"],
-          image: "assets/projects/smart-maintenance-center.svg",
+          image: "assets/projects/smart-maintenance-center.png",
           link: "https://github.com/abtaqudeen-png/My-AI-Projects/tree/main/Smart-Maintenance-Center",
           dashboard: "https://smart-maintenance-center.vercel.app/login"
         },
@@ -138,7 +149,7 @@ window.SITE = {
           desc: "نظام إدارة فواتير سطح مكتب بواجهة عربية RTL، فيه تسجيل دخول ولوحة مؤشرات وعملاء ومنتجات وفاتورة بيع وقائمة فواتير وإعدادات، ببيانات تجريبية حاليًا.",
           meta: { sector: "المحاسبة ونقاط البيع", type: "نظام فواتير سطح مكتب", value: "إدارة العملاء والمنتجات وفواتير البيع من واجهة عربية واحدة" },
           tags: ["React", "TypeScript", "Ant Design", "Tauri"],
-          image: "assets/projects/invoice-management.svg",
+          image: "assets/projects/invoice-management.png",
           link: "https://github.com/abtaqudeen-png/Mini-ERP-Training"
         },
         {
@@ -146,7 +157,7 @@ window.SITE = {
           desc: "منصة SaaS ذكية لإدارة عروض الأسعار واستخراج بيانات الطلبات باستخدام الذكاء الاصطناعي، مع إنشاء ملفات PDF عربية تدعم RTL وإدارة متعددة الشركات.",
           meta: { sector: "المبيعات وعروض الأسعار", type: "منصة SaaS متعددة الشركات", value: "استخراج بيانات الطلبات وإصدار عروض أسعار PDF عربية" },
           tags: ["React", "n8n", "Supabase", "Groq", "FastAPI"],
-          image: "assets/projects/smart-quotations.svg",
+          image: "assets/projects/smart-quotations.png",
           link: "https://github.com/abtaqudeen-png/My-AI-Projects/tree/main/SmartQuotations"
         },
         {
@@ -154,7 +165,7 @@ window.SITE = {
           desc: "نظام تسويق ذكي يعتمد على وكلاء الذكاء الاصطناعي لتحليل الاتجاهات والمنافسين وتوليد المحتوى، مع لوحة تحكم وموافقة إدارية قبل النشر على Instagram.",
           meta: { sector: "التسويق الرقمي", type: "نظام وكلاء ذكاء اصطناعي", value: "تحليل الاتجاهات وتوليد المحتوى مع موافقة إدارية قبل النشر" },
           tags: ["Python", "FastAPI", "SQLite", "AI Agents", "Automation"],
-          image: "assets/projects/marketmind-ai.svg",
+          image: "assets/projects/marketmind-ai.png",
           link: "https://github.com/abtaqudeen-png/My-AI-Projects/tree/main/MarketMind-AI"
         },
         {
@@ -188,6 +199,12 @@ window.SITE = {
           org: "المؤهل الأكاديمي",
           period: "",
           text: "تخصص في هندسة شبكات الحاسوب والأنظمة الموزعة."
+        },
+        {
+          title: "اللغات",
+          org: "العربية والإنجليزية",
+          period: "",
+          text: "العربية لغة أم، والإنجليزية بمستوى مهني محدود."
         }
       ]
     },
@@ -243,6 +260,17 @@ window.SITE = {
         "Computer Networks and Distributed Systems Engineer specializing in automation, web applications and AI agents. I build intelligent digital solutions using Python, n8n, React and Supabase, transforming traditional processes into efficient automated workflows.",
         "I have developed practical projects in business management, marketing automation, customer service, demand forecasting and inventory management. My work focuses on system integration, APIs and database-driven applications. I currently teach programming and educational robotics while continuously exploring new technologies."
       ]
+    },
+
+    availability: "Available for new projects, working remotely",
+    stats: [
+      { value: "+3", label: "Years of professional experience" },
+      { value: "6", label: "Featured projects" },
+      { value: "AR / EN", label: "Bilingual platforms" }
+    ],
+    dailyTools: {
+      title: "My daily tools",
+      items: ["React", "TypeScript", "Python", "PostgreSQL", "GitHub", "Vercel", "Streamlit", "Supabase", "Ant Design"]
     },
 
     skills: {
@@ -321,7 +349,7 @@ window.SITE = {
           desc: "A residential-building maintenance-ticket system with Arabic dashboards for customers, technicians and admin, automatic assignment to the least-loaded qualified technician, ticket tracking and notifications, with reserved places for AI later.",
           meta: { sector: "Residential building management", type: "Maintenance-ticket system", value: "Assigns tickets to the least-loaded qualified technician and tracks them" },
           tags: ["React", "TypeScript", "FastAPI", "SQLite"],
-          image: "assets/projects/smart-maintenance-center.svg",
+          image: "assets/projects/smart-maintenance-center.png",
           link: "https://github.com/abtaqudeen-png/My-AI-Projects/tree/main/Smart-Maintenance-Center",
           dashboard: "https://smart-maintenance-center.vercel.app/login"
         },
@@ -330,7 +358,7 @@ window.SITE = {
           desc: "A desktop invoice management system with an Arabic RTL interface: login, KPI dashboard, customers, products, sales invoice, invoices list and settings, currently using demo data.",
           meta: { sector: "Accounting & POS", type: "Desktop invoicing system", value: "Customers, products and sales invoices from one Arabic interface" },
           tags: ["React", "TypeScript", "Ant Design", "Tauri"],
-          image: "assets/projects/invoice-management.svg",
+          image: "assets/projects/invoice-management.png",
           link: "https://github.com/abtaqudeen-png/Mini-ERP-Training"
         },
         {
@@ -338,7 +366,7 @@ window.SITE = {
           desc: "An intelligent multi-tenant SaaS platform for quotation management and AI-powered order data extraction, generating Arabic RTL PDF documents.",
           meta: { sector: "Sales & quotations", type: "Multi-tenant SaaS platform", value: "Order-data extraction and Arabic RTL quotation PDFs" },
           tags: ["React", "n8n", "Supabase", "Groq", "FastAPI"],
-          image: "assets/projects/smart-quotations.svg",
+          image: "assets/projects/smart-quotations.png",
           link: "https://github.com/abtaqudeen-png/My-AI-Projects/tree/main/SmartQuotations"
         },
         {
@@ -346,7 +374,7 @@ window.SITE = {
           desc: "An AI-powered marketing system that analyzes trends and competitors, generates marketing content and includes an admin approval workflow for Instagram publishing.",
           meta: { sector: "Digital marketing", type: "AI-agent system", value: "Trend analysis and content generation with admin approval before publishing" },
           tags: ["Python", "FastAPI", "SQLite", "AI Agents", "Automation"],
-          image: "assets/projects/marketmind-ai.svg",
+          image: "assets/projects/marketmind-ai.png",
           link: "https://github.com/abtaqudeen-png/My-AI-Projects/tree/main/MarketMind-AI"
         },
         {
@@ -380,6 +408,12 @@ window.SITE = {
           org: "Academic Qualification",
           period: "",
           text: "Bachelor's degree in Computer Networks and Distributed Systems Engineering."
+        },
+        {
+          title: "Languages",
+          org: "Arabic & English",
+          period: "",
+          text: "Arabic is my native language; English at a limited working level."
         }
       ]
     },

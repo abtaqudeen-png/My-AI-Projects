@@ -50,6 +50,11 @@
     themeBtn: $('themeBtn'),
     langBtn: $('langBtn'),
     heroHello: $('heroHello'),
+    heroAvailability: $('heroAvailability'),
+    aboutAvailability: $('aboutAvailability'),
+    statsGrid: $('statsGrid'),
+    dailyToolsTitle: $('dailyToolsTitle'),
+    dailyToolsList: $('dailyToolsList'),
     heroName: $('heroName'),
     heroRole: $('heroRole'),
     heroLead: $('heroLead'),
@@ -313,41 +318,33 @@
     els.jsonCard.appendChild(jsonSpan('json-punct', '}'));
   }
 
-  /* ---------- Marquee (existing content only) ---------- */
+  /* ---------- Marquee: approved service areas ---------- */
   function renderMarquee(t) {
     clear(els.marqueeTrack);
-    var items = [];
-    var seen = {};
-    function push(value) {
-      var text = String(value == null ? '' : value).trim();
-      if (text && !seen[text]) {
-        seen[text] = true;
-        items.push(text);
-      }
-    }
-    ((t.json && t.json.focus) || []).forEach(push);
-    ((t.skills && t.skills.groups) || []).forEach(function (group) {
-      (group.items || []).forEach(push);
-    });
-
+    var items = ((t.services && t.services.items) || []).map(function (item) { return item.name; }).filter(Boolean);
     var wrap = els.marqueeTrack.closest('.marquee-wrap');
     if (!items.length) {
       if (wrap) wrap.style.display = 'none';
       return;
     }
     if (wrap) wrap.style.display = '';
-
+    /* Two identical groups for a seamless -50% loop; each group repeats
+       the five services so it always spans wider than the viewport.
+       Motion stop / reduced-motion CSS already freezes the track. */
     for (var copy = 0; copy < 2; copy++) {
       var group = el('div', 'marquee-group');
       if (copy === 1) group.setAttribute('aria-hidden', 'true');
-      items.forEach(function (item) {
-        var cell = el('span', 'marquee-item');
-        cell.appendChild(document.createTextNode(item));
-        var sep = el('span', 'marquee-sep', '✦');
-        sep.setAttribute('aria-hidden', 'true');
-        cell.appendChild(sep);
-        group.appendChild(cell);
-      });
+      for (var repeat = 0; repeat < 3; repeat++) {
+        items.forEach(function (item) {
+          var cell = el('span', 'marquee-item');
+          if (repeat > 0) cell.setAttribute('aria-hidden', 'true');
+          cell.appendChild(document.createTextNode(item));
+          var sep = el('span', 'marquee-sep', '✦');
+          sep.setAttribute('aria-hidden', 'true');
+          cell.appendChild(sep);
+          group.appendChild(cell);
+        });
+      }
       els.marqueeTrack.appendChild(group);
     }
   }
@@ -523,6 +520,24 @@
     ((t.about && t.about.paragraphs) || []).forEach(function (paragraph) {
       els.aboutBody.appendChild(el('p', 'reveal', paragraph));
     });
+    if (els.heroAvailability) els.heroAvailability.textContent = t.availability || '';
+    if (els.aboutAvailability) els.aboutAvailability.textContent = t.availability || '';
+    if (els.statsGrid) {
+      clear(els.statsGrid);
+      (t.stats || []).forEach(function (stat) {
+        var card = el('div', 'stat-card reveal');
+        card.appendChild(el('span', 'stat-value', stat.value));
+        card.appendChild(el('span', 'stat-label', stat.label));
+        els.statsGrid.appendChild(card);
+      });
+    }
+    if (els.dailyToolsList) {
+      els.dailyToolsTitle.textContent = (t.dailyTools && t.dailyTools.title) || '';
+      clear(els.dailyToolsList);
+      ((t.dailyTools && t.dailyTools.items) || []).forEach(function (tool) {
+        els.dailyToolsList.appendChild(el('span', 'chip', tool));
+      });
+    }
 
     /* Skills */
     setHighlighted(els.skillsTitle, (t.skills && t.skills.title) || '');
