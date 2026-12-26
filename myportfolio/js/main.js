@@ -24,7 +24,7 @@
   var skillsExpanded = false;
   var SKILLS_VISIBLE = 3;
   var projectsExpanded = false;
-  var toolState = { vatAmount: '1000', vatRate: '15', vatMode: 'add', pwLength: '16', pwValue: '', jsonText: '', jsonStatus: '' };
+  var toolState = { pwLength: '16', pwValue: '' };
   var PROJECTS_VISIBLE = 2;
   if (!SITE[lang]) lang = SITE.ar ? 'ar' : 'en';
 
@@ -417,19 +417,6 @@
 
 
   /* ---------- Free tools (local only, no network) ---------- */
-  function fmtMoney(n) {
-    return n.toLocaleString(lang === 'ar' ? 'ar-SA-u-nu-latn' : 'en-US',
-      { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-  }
-  function vatResult() {
-    var amount = parseFloat(toolState.vatAmount) || 0;
-    var rate = (parseFloat(toolState.vatRate) || 0) / 100;
-    if (toolState.vatMode === 'extract') {
-      var before = rate > -1 ? amount / (1 + rate) : amount;
-      return { before: before, tax: amount - before, after: amount };
-    }
-    return { before: amount, tax: amount * rate, after: amount * (1 + rate) };
-  }
   function generatePassword() {
     var len = Math.min(64, Math.max(8, parseInt(toolState.pwLength, 10) || 16));
     var sets = ['ABCDEFGHJKLMNPQRSTUVWXYZ', 'abcdefghijkmnpqrstuvwxyz', '23456789', '!@#$%^&*()-_=+'];
@@ -453,53 +440,10 @@
   }
   function renderTools(t) {
     var tx = t.tools || {};
-    /* 01 VAT */
-    var vat = tx.vat || {};
-    var vatCard = el('article', 'offer-card tool-card reveal');
-    vatCard.appendChild(cardNum(0));
-    vatCard.appendChild(el('h3', '', vat.name));
-    vatCard.appendChild(el('p', '', vat.desc));
-    var amount = document.createElement('input');
-    amount.type = 'number'; amount.min = '0'; amount.step = 'any'; amount.inputMode = 'decimal';
-    amount.value = toolState.vatAmount; amount.id = 'vatAmount';
-    var rate = document.createElement('input');
-    rate.type = 'number'; rate.min = '0'; rate.step = 'any'; rate.inputMode = 'decimal';
-    rate.value = toolState.vatRate; rate.id = 'vatRate';
-    var mode = document.createElement('select');
-    mode.id = 'vatMode';
-    [['add', vat.add], ['extract', vat.extract]].forEach(function (pair) {
-      var opt = document.createElement('option');
-      opt.value = pair[0]; opt.textContent = pair[1] || pair[0];
-      if (toolState.vatMode === pair[0]) opt.selected = true;
-      mode.appendChild(opt);
-    });
-    var vatOut = el('dl', 'tool-output');
-    vatOut.id = 'vatOutput';
-    vatOut.setAttribute('aria-live', 'polite');
-    function paintVat() {
-      var r = vatResult();
-      clear(vatOut);
-      [[vat.before, r.before], [vat.tax, r.tax], [vat.after, r.after]].forEach(function (pair) {
-        var row = el('div', 'tool-output-row');
-        row.appendChild(el('dt', '', pair[0] || ''));
-        row.appendChild(el('dd', '', fmtMoney(pair[1])));
-        vatOut.appendChild(row);
-      });
-    }
-    amount.addEventListener('input', function () { toolState.vatAmount = amount.value; paintVat(); });
-    rate.addEventListener('input', function () { toolState.vatRate = rate.value; paintVat(); });
-    mode.addEventListener('change', function () { toolState.vatMode = mode.value; paintVat(); });
-    vatCard.appendChild(toolField(vat.amount, amount));
-    vatCard.appendChild(toolField(vat.rate, rate));
-    vatCard.appendChild(toolField(vat.mode, mode));
-    vatCard.appendChild(vatOut);
-    paintVat();
-    els.toolsGrid.appendChild(vatCard);
-
-    /* 02 Password */
+    /* 01 Password */
     var pw = tx.password || {};
     var pwCard = el('article', 'offer-card tool-card reveal');
-    pwCard.appendChild(cardNum(1));
+    pwCard.appendChild(cardNum(0));
     pwCard.appendChild(el('h3', '', pw.name));
     pwCard.appendChild(el('p', '', pw.desc));
     var pwLen = document.createElement('input');
@@ -531,37 +475,6 @@
     pwCard.appendChild(pwActions);
     els.toolsGrid.appendChild(pwCard);
 
-    /* 03 JSON formatter */
-    var js = tx.json || {};
-    var jsonCard = el('article', 'offer-card tool-card reveal');
-    jsonCard.appendChild(cardNum(2));
-    jsonCard.appendChild(el('h3', '', js.name));
-    jsonCard.appendChild(el('p', '', js.desc));
-    var jsonIn = document.createElement('textarea');
-    jsonIn.id = 'jsonInput'; jsonIn.dir = 'ltr'; jsonIn.rows = 6;
-    jsonIn.placeholder = js.placeholder || ''; jsonIn.value = toolState.jsonText;
-    jsonIn.setAttribute('aria-label', js.name || 'JSON');
-    var jsonStatus = el('p', 'tool-status', toolState.jsonStatus);
-    jsonStatus.id = 'jsonStatus'; jsonStatus.setAttribute('aria-live', 'polite');
-    jsonIn.addEventListener('input', function () { toolState.jsonText = jsonIn.value; });
-    var jsonBtn = el('button', 'tool-btn', js.format); jsonBtn.type = 'button'; jsonBtn.id = 'jsonFormat';
-    jsonBtn.addEventListener('click', function () {
-      try {
-        var parsed = JSON.parse(jsonIn.value);
-        jsonIn.value = JSON.stringify(parsed, null, 2);
-        toolState.jsonText = jsonIn.value;
-        toolState.jsonStatus = js.valid || '';
-        jsonStatus.className = 'tool-status is-valid';
-      } catch (e) {
-        toolState.jsonStatus = (js.invalid || '') + ': ' + e.message;
-        jsonStatus.className = 'tool-status is-invalid';
-      }
-      jsonStatus.textContent = toolState.jsonStatus;
-    });
-    jsonCard.appendChild(jsonIn);
-    jsonCard.appendChild(jsonBtn);
-    jsonCard.appendChild(jsonStatus);
-    els.toolsGrid.appendChild(jsonCard);
   }
 
   /* ---------- Render ---------- */

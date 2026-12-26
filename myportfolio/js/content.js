@@ -104,9 +104,7 @@ window.SITE = {
     tools: {
       title: "أدوات مجانية",
       lead: "أدوات صغيرة تعمل مباشرة في متصفحك دون تسجيل، ولا تُرسل بياناتك إلى أي خادم.",
-      vat: { name: "حاسبة ضريبة القيمة المضافة", desc: "احسب الضريبة والمبلغ قبلها وبعدها.", amount: "المبلغ", rate: "النسبة ٪", mode: "طريقة الحساب", add: "إضافة الضريبة إلى المبلغ", extract: "استخراج الضريبة من مبلغ شامل", before: "قبل الضريبة", tax: "الضريبة", after: "بعد الضريبة" },
-      password: { name: "مولّد كلمة مرور قوية", desc: "كلمة مرور عشوائية تُولّد محليًا في جهازك.", length: "الطول", generate: "توليد", copy: "نسخ", copied: "نُسخت" },
-      json: { name: "منسّق JSON", desc: "تحقق من صحة JSON ونسّقه بمسافات واضحة.", placeholder: "الصق JSON هنا", format: "تنسيق", valid: "JSON صحيح", invalid: "JSON غير صحيح" }
+      password: { name: "مولّد كلمة مرور قوية", desc: "كلمة مرور عشوائية تُولّد محليًا في جهازك.", length: "الطول", generate: "توليد", copy: "نسخ", copied: "نُسخت" }
     },
 
     projects: {
@@ -297,9 +295,7 @@ window.SITE = {
     tools: {
       title: "Free Tools",
       lead: "Small tools that run directly in your browser with no sign-up; your data is never sent to a server.",
-      vat: { name: "VAT Calculator", desc: "Calculate tax and the amounts before and after it.", amount: "Amount", rate: "Rate %", mode: "Calculation", add: "Add tax to the amount", extract: "Extract tax from a tax-inclusive amount", before: "Before tax", tax: "Tax", after: "After tax" },
-      password: { name: "Strong Password Generator", desc: "A random password generated locally on your device.", length: "Length", generate: "Generate", copy: "Copy", copied: "Copied" },
-      json: { name: "JSON Formatter", desc: "Validate JSON and format it with clear indentation.", placeholder: "Paste JSON here", format: "Format", valid: "Valid JSON", invalid: "Invalid JSON" }
+      password: { name: "Strong Password Generator", desc: "A random password generated locally on your device.", length: "Length", generate: "Generate", copy: "Copy", copied: "Copied" }
     },
 
     projects: {
