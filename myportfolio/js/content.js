@@ -21,7 +21,10 @@ window.SITE = {
     nav: {
       about: "نبذة عني",
       skills: "المهارات",
+      services: "الخدمات",
+      packages: "الباقات",
       projects: "مشاريعي",
+      tools: "أدوات مجانية",
       experience: "الخبرات",
       contact: "تواصل معي"
     },
@@ -76,8 +79,39 @@ window.SITE = {
       ]
     },
 
+    services: {
+      title: "خدماتي",
+      items: [
+        { name: "أنظمة الفواتير ونقاط البيع", desc: "بناء واجهات فواتير ونقاط بيع عربية ودعم الأنظمة المحاسبية وتشغيلها." },
+        { name: "أتمتة الذكاء الاصطناعي", desc: "أتمتة عمليات المتاجر والشركات الصغيرة ووكلاء ذكاء اصطناعي ومساعدات تجيب من مستندات محددة." },
+        { name: "واجهات إدارة React وTypeScript", desc: "واجهات إدارة عربية RTL سريعة وواضحة لأنظمة الأعمال الداخلية." },
+        { name: "الشبكات وأنظمة الأمن والكاميرات", desc: "إعداد الشبكات وأنظمة المراقبة والكاميرات ودعمها فنيًا." },
+        { name: "تدريب البرمجة والروبوتات التعليمية", desc: "تدريب عملي على البرمجة والروبوتات التعليمية خطوة بخطوة." }
+      ]
+    },
+
+    packages: {
+      title: "باقات الخدمة",
+      lead: "حدود واضحة لكل باقة، والسعر يُحدد بعد فهم نطاق العمل. اطلب الباقة المناسبة عبر واتساب.",
+      cta: "اطلب هذه الباقة",
+      items: [
+        { name: "الأساسية", scope: "مهمة واحدة محددة", points: ["واجهة واحدة أو سير أتمتة واحد", "تسليم مع شرح الاستخدام", "جولة تعديل واحدة ضمن النطاق"] },
+        { name: "الاحترافية", scope: "نظام أو مجموعة واجهات مترابطة", points: ["عدة شاشات أو عمليات مترابطة", "ربط بخدمة خارجية عند الحاجة", "اختبار وتسليم موثق"] },
+        { name: "المتقدمة", scope: "حل متكامل من الفكرة إلى التشغيل", points: ["تحليل وتصميم وتنفيذ على مراحل", "تدريب المستخدمين على النظام", "خطة دعم تُتفق عليها قبل البدء"] }
+      ]
+    },
+
+    tools: {
+      title: "أدوات مجانية",
+      lead: "أدوات صغيرة تعمل مباشرة في متصفحك دون تسجيل، ولا تُرسل بياناتك إلى أي خادم.",
+      vat: { name: "حاسبة ضريبة القيمة المضافة", desc: "احسب الضريبة والمبلغ قبلها وبعدها.", amount: "المبلغ", rate: "النسبة ٪", mode: "طريقة الحساب", add: "إضافة الضريبة إلى المبلغ", extract: "استخراج الضريبة من مبلغ شامل", before: "قبل الضريبة", tax: "الضريبة", after: "بعد الضريبة" },
+      password: { name: "مولّد كلمة مرور قوية", desc: "كلمة مرور عشوائية تُولّد محليًا في جهازك.", length: "الطول", generate: "توليد", copy: "نسخ", copied: "نُسخت" },
+      json: { name: "منسّق JSON", desc: "تحقق من صحة JSON ونسّقه بمسافات واضحة.", placeholder: "الصق JSON هنا", format: "تنسيق", valid: "JSON صحيح", invalid: "JSON غير صحيح" }
+    },
+
     projects: {
       title: "مشاريع مختارة",
+      metaLabels: { sector: "القطاع", type: "نوع العمل", value: "القيمة المقدمة" },
       more: "عرض المشروع",
       dashboard: "لوحة التحكم المباشرة",
 
@@ -85,6 +119,7 @@ window.SITE = {
         {
           title: "Retail Intelligence | ذكاء التجزئة",
           desc: "نظام ذكي يستخدم تعلم الآلة للتنبؤ بالطلب وإدارة المخزون واقتراح كميات إعادة الطلب والعروض الترويجية، مع مساعد RAG لتحليل النتائج والإجابة عن الاستفسارات.",
+          meta: { sector: "التجزئة", type: "نظام تنبؤ ومخزون بتعلم الآلة", value: "تقدير الطلب واقتراح إعادة الطلب قبل نفاد المخزون" },
           tags: ["Python", "Machine Learning", "Pandas", "Scikit-learn", "RAG"],
           image: "assets/projects/retail-intelligence.svg",
           link: "https://github.com/abtaqudeen-png/My-AI-Projects/tree/main/Retail-Intelligence",
@@ -93,6 +128,7 @@ window.SITE = {
         {
           title: "مركز بلاغات الصيانة الذكي | Smart Maintenance Center",
           desc: "نظام بلاغات صيانة للمباني السكنية بواجهات عربية للعميل والفني والمدير، فيه إسناد تلقائي للفني المؤهل الأقل بلاغات مفتوحة، ومتابعة حالة البلاغ والإشعارات، مع أماكن محجوزة للذكاء الاصطناعي لاحقًا.",
+          meta: { sector: "إدارة المباني السكنية", type: "نظام بلاغات صيانة", value: "إسناد البلاغ للفني المؤهل الأقل حملًا ومتابعة حالته" },
           tags: ["React", "TypeScript", "FastAPI", "SQLite"],
           image: "assets/projects/smart-maintenance-center.svg",
           link: "https://github.com/abtaqudeen-png/My-AI-Projects/tree/main/Smart-Maintenance-Center",
@@ -101,6 +137,7 @@ window.SITE = {
         {
           title: "نظام إدارة الفواتير | Invoice Management",
           desc: "نظام إدارة فواتير سطح مكتب بواجهة عربية RTL، فيه تسجيل دخول ولوحة مؤشرات وعملاء ومنتجات وفاتورة بيع وقائمة فواتير وإعدادات، ببيانات تجريبية حاليًا.",
+          meta: { sector: "المحاسبة ونقاط البيع", type: "نظام فواتير سطح مكتب", value: "إدارة العملاء والمنتجات وفواتير البيع من واجهة عربية واحدة" },
           tags: ["React", "TypeScript", "Ant Design", "Tauri"],
           image: "assets/projects/invoice-management.svg",
           link: "https://github.com/abtaqudeen-png/Mini-ERP-Training"
@@ -108,6 +145,7 @@ window.SITE = {
         {
           title: "Smart Quotations",
           desc: "منصة SaaS ذكية لإدارة عروض الأسعار واستخراج بيانات الطلبات باستخدام الذكاء الاصطناعي، مع إنشاء ملفات PDF عربية تدعم RTL وإدارة متعددة الشركات.",
+          meta: { sector: "المبيعات وعروض الأسعار", type: "منصة SaaS متعددة الشركات", value: "استخراج بيانات الطلبات وإصدار عروض أسعار PDF عربية" },
           tags: ["React", "n8n", "Supabase", "Groq", "FastAPI"],
           image: "assets/projects/smart-quotations.svg",
           link: "https://github.com/abtaqudeen-png/My-AI-Projects/tree/main/SmartQuotations"
@@ -115,6 +153,7 @@ window.SITE = {
         {
           title: "MarketMind AI",
           desc: "نظام تسويق ذكي يعتمد على وكلاء الذكاء الاصطناعي لتحليل الاتجاهات والمنافسين وتوليد المحتوى، مع لوحة تحكم وموافقة إدارية قبل النشر على Instagram.",
+          meta: { sector: "التسويق الرقمي", type: "نظام وكلاء ذكاء اصطناعي", value: "تحليل الاتجاهات وتوليد المحتوى مع موافقة إدارية قبل النشر" },
           tags: ["Python", "FastAPI", "SQLite", "AI Agents", "Automation"],
           image: "assets/projects/marketmind-ai.svg",
           link: "https://github.com/abtaqudeen-png/My-AI-Projects/tree/main/MarketMind-AI"
@@ -122,6 +161,7 @@ window.SITE = {
         {
           title: "AI Customer Service Agent",
           desc: "مساعد خدمة عملاء ذكي عبر Telegram، قابل للتكامل مع الأنظمة الخارجية من خلال API، لمتابعة طلبات العملاء وتقديم الردود الذكية.",
+          meta: { sector: "خدمة العملاء", type: "مساعد ذكي عبر Telegram", value: "متابعة طلبات العملاء والرد عليها عبر تكامل API" },
           tags: ["Python", "Telegram", "AI", "API"],
           image: "assets/projects/ai-customer-service.svg",
           link: "https://github.com/abtaqudeen-png/My-AI-Projects/tree/main/AI-Customer-Service-Agent"
@@ -174,7 +214,10 @@ window.SITE = {
     nav: {
       about: "About",
       skills: "Skills",
+      services: "Services",
+      packages: "Packages",
       projects: "Projects",
+      tools: "Free Tools",
       experience: "Experience",
       contact: "Contact"
     },
@@ -229,8 +272,39 @@ window.SITE = {
       ]
     },
 
+    services: {
+      title: "My Services",
+      items: [
+        { name: "Invoicing & POS Systems", desc: "Arabic invoicing and point-of-sale interfaces, plus accounting-system support." },
+        { name: "AI Automation", desc: "Automation for stores and small companies, AI agents, and assistants that answer from specified documents." },
+        { name: "React & TypeScript Admin Interfaces", desc: "Fast, clear Arabic RTL admin interfaces for internal business systems." },
+        { name: "Networks, Security & Cameras", desc: "Setup and technical support for networks, surveillance systems and cameras." },
+        { name: "Programming & Educational Robotics Training", desc: "Hands-on, step-by-step training in programming and educational robotics." }
+      ]
+    },
+
+    packages: {
+      title: "Service Packages",
+      lead: "Clear boundaries for each package; pricing is set after the scope is understood. Request a package on WhatsApp.",
+      cta: "Request this package",
+      items: [
+        { name: "Basic", scope: "One defined task", points: ["One interface or one automation workflow", "Delivery with usage notes", "One revision round within scope"] },
+        { name: "Professional", scope: "A system or connected set of interfaces", points: ["Several connected screens or processes", "External service integration when needed", "Testing and documented delivery"] },
+        { name: "Advanced", scope: "An end-to-end solution, idea to operation", points: ["Analysis, design and phased delivery", "User training on the system", "A support plan agreed before starting"] }
+      ]
+    },
+
+    tools: {
+      title: "Free Tools",
+      lead: "Small tools that run directly in your browser with no sign-up; your data is never sent to a server.",
+      vat: { name: "VAT Calculator", desc: "Calculate tax and the amounts before and after it.", amount: "Amount", rate: "Rate %", mode: "Calculation", add: "Add tax to the amount", extract: "Extract tax from a tax-inclusive amount", before: "Before tax", tax: "Tax", after: "After tax" },
+      password: { name: "Strong Password Generator", desc: "A random password generated locally on your device.", length: "Length", generate: "Generate", copy: "Copy", copied: "Copied" },
+      json: { name: "JSON Formatter", desc: "Validate JSON and format it with clear indentation.", placeholder: "Paste JSON here", format: "Format", valid: "Valid JSON", invalid: "Invalid JSON" }
+    },
+
     projects: {
       title: "Featured Projects",
+      metaLabels: { sector: "Sector", type: "Type of work", value: "Value delivered" },
       more: "View Project",
       dashboard: "Live Dashboard",
 
@@ -238,6 +312,7 @@ window.SITE = {
         {
           title: "Retail Intelligence",
           desc: "An intelligent machine learning system for demand forecasting, inventory management, reorder recommendations and promotions, supported by a RAG-powered AI assistant.",
+          meta: { sector: "Retail", type: "ML forecasting & inventory system", value: "Demand estimates and reorder suggestions before stock runs out" },
           tags: ["Python", "Machine Learning", "Pandas", "Scikit-learn", "RAG"],
           image: "assets/projects/retail-intelligence.svg",
           link: "https://github.com/abtaqudeen-png/My-AI-Projects/tree/main/Retail-Intelligence",
@@ -246,6 +321,7 @@ window.SITE = {
         {
           title: "Smart Maintenance Center",
           desc: "A residential-building maintenance-ticket system with Arabic dashboards for customers, technicians and admin, automatic assignment to the least-loaded qualified technician, ticket tracking and notifications, with reserved places for AI later.",
+          meta: { sector: "Residential building management", type: "Maintenance-ticket system", value: "Assigns tickets to the least-loaded qualified technician and tracks them" },
           tags: ["React", "TypeScript", "FastAPI", "SQLite"],
           image: "assets/projects/smart-maintenance-center.svg",
           link: "https://github.com/abtaqudeen-png/My-AI-Projects/tree/main/Smart-Maintenance-Center",
@@ -254,6 +330,7 @@ window.SITE = {
         {
           title: "Invoice Management System",
           desc: "A desktop invoice management system with an Arabic RTL interface: login, KPI dashboard, customers, products, sales invoice, invoices list and settings, currently using demo data.",
+          meta: { sector: "Accounting & POS", type: "Desktop invoicing system", value: "Customers, products and sales invoices from one Arabic interface" },
           tags: ["React", "TypeScript", "Ant Design", "Tauri"],
           image: "assets/projects/invoice-management.svg",
           link: "https://github.com/abtaqudeen-png/Mini-ERP-Training"
@@ -261,6 +338,7 @@ window.SITE = {
         {
           title: "Smart Quotations",
           desc: "An intelligent multi-tenant SaaS platform for quotation management and AI-powered order data extraction, generating Arabic RTL PDF documents.",
+          meta: { sector: "Sales & quotations", type: "Multi-tenant SaaS platform", value: "Order-data extraction and Arabic RTL quotation PDFs" },
           tags: ["React", "n8n", "Supabase", "Groq", "FastAPI"],
           image: "assets/projects/smart-quotations.svg",
           link: "https://github.com/abtaqudeen-png/My-AI-Projects/tree/main/SmartQuotations"
@@ -268,6 +346,7 @@ window.SITE = {
         {
           title: "MarketMind AI",
           desc: "An AI-powered marketing system that analyzes trends and competitors, generates marketing content and includes an admin approval workflow for Instagram publishing.",
+          meta: { sector: "Digital marketing", type: "AI-agent system", value: "Trend analysis and content generation with admin approval before publishing" },
           tags: ["Python", "FastAPI", "SQLite", "AI Agents", "Automation"],
           image: "assets/projects/marketmind-ai.svg",
           link: "https://github.com/abtaqudeen-png/My-AI-Projects/tree/main/MarketMind-AI"
@@ -275,6 +354,7 @@ window.SITE = {
         {
           title: "AI Customer Service Agent",
           desc: "An intelligent Telegram customer service assistant that integrates with external systems through APIs to track customer requests and provide automated responses.",
+          meta: { sector: "Customer service", type: "Telegram AI assistant", value: "Customer-request tracking and replies through API integration" },
           tags: ["Python", "Telegram", "AI", "API"],
           image: "assets/projects/ai-customer-service.svg",
           link: "https://github.com/abtaqudeen-png/My-AI-Projects/tree/main/AI-Customer-Service-Agent"

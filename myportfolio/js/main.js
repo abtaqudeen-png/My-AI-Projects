@@ -24,6 +24,7 @@
   var skillsExpanded = false;
   var SKILLS_VISIBLE = 3;
   var projectsExpanded = false;
+  var toolState = { vatAmount: '1000', vatRate: '15', vatMode: 'add', pwLength: '16', pwValue: '', jsonText: '', jsonStatus: '' };
   var PROJECTS_VISIBLE = 2;
   if (!SITE[lang]) lang = SITE.ar ? 'ar' : 'en';
 
@@ -65,6 +66,18 @@
     skillsTitle: $('skillsTitle'),
     skillsGrid: $('skillsGrid'),
     skillsMore: $('skillsMore'),
+    servicesEyebrow: $('servicesEyebrow'),
+    servicesTitle: $('servicesTitle'),
+    servicesGrid: $('servicesGrid'),
+    packagesEyebrow: $('packagesEyebrow'),
+    packagesTitle: $('packagesTitle'),
+    packagesLead: $('packagesLead'),
+    packagesGrid: $('packagesGrid'),
+    toolsEyebrow: $('toolsEyebrow'),
+    toolsTitle: $('toolsTitle'),
+    toolsLead: $('toolsLead'),
+    toolsGrid: $('toolsGrid'),
+    whatsappFloat: $('whatsappFloat'),
     projectsEyebrow: $('projectsEyebrow'),
     projectsTitle: $('projectsTitle'),
     projectsGrid: $('projectsGrid'),
@@ -123,6 +136,21 @@
       wrap.appendChild(el('span', 'chip', item));
     });
     return wrap;
+  }
+
+
+  function pad2(n) { return (n < 10 ? '0' : '') + n; }
+  function cardNum(index) {
+    var n = el('span', 'card-num', pad2(index + 1));
+    n.setAttribute('aria-hidden', 'true');
+    return n;
+  }
+  function whatsappHref() {
+    var found = '';
+    (SITE.links || []).forEach(function (link) {
+      if (link && link.key === 'whatsapp' && link.href) found = link.href;
+    });
+    return found;
   }
 
   /* ---------- Icons (decorative SVG only) ---------- */
@@ -387,6 +415,155 @@
     });
   }
 
+
+  /* ---------- Free tools (local only, no network) ---------- */
+  function fmtMoney(n) {
+    return n.toLocaleString(lang === 'ar' ? 'ar-SA-u-nu-latn' : 'en-US',
+      { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  }
+  function vatResult() {
+    var amount = parseFloat(toolState.vatAmount) || 0;
+    var rate = (parseFloat(toolState.vatRate) || 0) / 100;
+    if (toolState.vatMode === 'extract') {
+      var before = rate > -1 ? amount / (1 + rate) : amount;
+      return { before: before, tax: amount - before, after: amount };
+    }
+    return { before: amount, tax: amount * rate, after: amount * (1 + rate) };
+  }
+  function generatePassword() {
+    var len = Math.min(64, Math.max(8, parseInt(toolState.pwLength, 10) || 16));
+    var sets = ['ABCDEFGHJKLMNPQRSTUVWXYZ', 'abcdefghijkmnpqrstuvwxyz', '23456789', '!@#$%^&*()-_=+'];
+    var all = sets.join('');
+    var bytes = new Uint32Array(len);
+    if (window.crypto && window.crypto.getRandomValues) window.crypto.getRandomValues(bytes);
+    else for (var i = 0; i < len; i++) bytes[i] = Math.floor(Math.random() * 4294967296);
+    var chars = sets.map(function (set, i) { return set[bytes[i] % set.length]; });
+    for (var j = sets.length; j < len; j++) chars.push(all[bytes[j] % all.length]);
+    for (var k = chars.length - 1; k > 0; k--) {
+      var swap = bytes[k] % (k + 1);
+      var tmp = chars[k]; chars[k] = chars[swap]; chars[swap] = tmp;
+    }
+    toolState.pwValue = chars.join('');
+  }
+  function toolField(labelText, control) {
+    var wrap = el('label', 'tool-field');
+    wrap.appendChild(el('span', '', labelText));
+    wrap.appendChild(control);
+    return wrap;
+  }
+  function renderTools(t) {
+    var tx = t.tools || {};
+    /* 01 VAT */
+    var vat = tx.vat || {};
+    var vatCard = el('article', 'offer-card tool-card reveal');
+    vatCard.appendChild(cardNum(0));
+    vatCard.appendChild(el('h3', '', vat.name));
+    vatCard.appendChild(el('p', '', vat.desc));
+    var amount = document.createElement('input');
+    amount.type = 'number'; amount.min = '0'; amount.step = 'any'; amount.inputMode = 'decimal';
+    amount.value = toolState.vatAmount; amount.id = 'vatAmount';
+    var rate = document.createElement('input');
+    rate.type = 'number'; rate.min = '0'; rate.step = 'any'; rate.inputMode = 'decimal';
+    rate.value = toolState.vatRate; rate.id = 'vatRate';
+    var mode = document.createElement('select');
+    mode.id = 'vatMode';
+    [['add', vat.add], ['extract', vat.extract]].forEach(function (pair) {
+      var opt = document.createElement('option');
+      opt.value = pair[0]; opt.textContent = pair[1] || pair[0];
+      if (toolState.vatMode === pair[0]) opt.selected = true;
+      mode.appendChild(opt);
+    });
+    var vatOut = el('dl', 'tool-output');
+    vatOut.id = 'vatOutput';
+    vatOut.setAttribute('aria-live', 'polite');
+    function paintVat() {
+      var r = vatResult();
+      clear(vatOut);
+      [[vat.before, r.before], [vat.tax, r.tax], [vat.after, r.after]].forEach(function (pair) {
+        var row = el('div', 'tool-output-row');
+        row.appendChild(el('dt', '', pair[0] || ''));
+        row.appendChild(el('dd', '', fmtMoney(pair[1])));
+        vatOut.appendChild(row);
+      });
+    }
+    amount.addEventListener('input', function () { toolState.vatAmount = amount.value; paintVat(); });
+    rate.addEventListener('input', function () { toolState.vatRate = rate.value; paintVat(); });
+    mode.addEventListener('change', function () { toolState.vatMode = mode.value; paintVat(); });
+    vatCard.appendChild(toolField(vat.amount, amount));
+    vatCard.appendChild(toolField(vat.rate, rate));
+    vatCard.appendChild(toolField(vat.mode, mode));
+    vatCard.appendChild(vatOut);
+    paintVat();
+    els.toolsGrid.appendChild(vatCard);
+
+    /* 02 Password */
+    var pw = tx.password || {};
+    var pwCard = el('article', 'offer-card tool-card reveal');
+    pwCard.appendChild(cardNum(1));
+    pwCard.appendChild(el('h3', '', pw.name));
+    pwCard.appendChild(el('p', '', pw.desc));
+    var pwLen = document.createElement('input');
+    pwLen.type = 'number'; pwLen.min = '8'; pwLen.max = '64'; pwLen.step = '1';
+    pwLen.value = toolState.pwLength; pwLen.id = 'pwLength';
+    pwLen.addEventListener('input', function () { toolState.pwLength = pwLen.value; });
+    var pwOut = document.createElement('output');
+    pwOut.className = 'tool-password'; pwOut.id = 'pwOutput'; pwOut.dir = 'ltr';
+    pwOut.textContent = toolState.pwValue;
+    var pwBtn = el('button', 'tool-btn', pw.generate); pwBtn.type = 'button'; pwBtn.id = 'pwGenerate';
+    pwBtn.addEventListener('click', function () { generatePassword(); pwOut.textContent = toolState.pwValue; });
+    var copyBtn = el('button', 'tool-btn tool-btn-ghost', pw.copy); copyBtn.type = 'button'; copyBtn.id = 'pwCopy';
+    copyBtn.addEventListener('click', function () {
+      if (!toolState.pwValue) { generatePassword(); pwOut.textContent = toolState.pwValue; }
+      function done() { copyBtn.textContent = pw.copied || pw.copy; window.setTimeout(function () { copyBtn.textContent = pw.copy; }, 1600); }
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(toolState.pwValue).then(done, done);
+      } else {
+        var tmp = document.createElement('textarea');
+        tmp.value = toolState.pwValue; document.body.appendChild(tmp);
+        tmp.select(); try { document.execCommand('copy'); } catch (e) { /* clipboard unavailable */ }
+        document.body.removeChild(tmp); done();
+      }
+    });
+    var pwActions = el('div', 'tool-actions');
+    pwActions.appendChild(pwBtn); pwActions.appendChild(copyBtn);
+    pwCard.appendChild(toolField(pw.length, pwLen));
+    pwCard.appendChild(pwOut);
+    pwCard.appendChild(pwActions);
+    els.toolsGrid.appendChild(pwCard);
+
+    /* 03 JSON formatter */
+    var js = tx.json || {};
+    var jsonCard = el('article', 'offer-card tool-card reveal');
+    jsonCard.appendChild(cardNum(2));
+    jsonCard.appendChild(el('h3', '', js.name));
+    jsonCard.appendChild(el('p', '', js.desc));
+    var jsonIn = document.createElement('textarea');
+    jsonIn.id = 'jsonInput'; jsonIn.dir = 'ltr'; jsonIn.rows = 6;
+    jsonIn.placeholder = js.placeholder || ''; jsonIn.value = toolState.jsonText;
+    jsonIn.setAttribute('aria-label', js.name || 'JSON');
+    var jsonStatus = el('p', 'tool-status', toolState.jsonStatus);
+    jsonStatus.id = 'jsonStatus'; jsonStatus.setAttribute('aria-live', 'polite');
+    jsonIn.addEventListener('input', function () { toolState.jsonText = jsonIn.value; });
+    var jsonBtn = el('button', 'tool-btn', js.format); jsonBtn.type = 'button'; jsonBtn.id = 'jsonFormat';
+    jsonBtn.addEventListener('click', function () {
+      try {
+        var parsed = JSON.parse(jsonIn.value);
+        jsonIn.value = JSON.stringify(parsed, null, 2);
+        toolState.jsonText = jsonIn.value;
+        toolState.jsonStatus = js.valid || '';
+        jsonStatus.className = 'tool-status is-valid';
+      } catch (e) {
+        toolState.jsonStatus = (js.invalid || '') + ': ' + e.message;
+        jsonStatus.className = 'tool-status is-invalid';
+      }
+      jsonStatus.textContent = toolState.jsonStatus;
+    });
+    jsonCard.appendChild(jsonIn);
+    jsonCard.appendChild(jsonBtn);
+    jsonCard.appendChild(jsonStatus);
+    els.toolsGrid.appendChild(jsonCard);
+  }
+
   /* ---------- Render ---------- */
   function render() {
     var t = SITE[lang] || {};
@@ -407,6 +584,9 @@
     /* Eyebrows reuse the current nav labels (no new text) */
     els.aboutEyebrow.textContent = nav.about || '';
     els.skillsEyebrow.textContent = nav.skills || '';
+    if (els.servicesEyebrow) els.servicesEyebrow.textContent = nav.services || '';
+    if (els.packagesEyebrow) els.packagesEyebrow.textContent = nav.packages || '';
+    if (els.toolsEyebrow) els.toolsEyebrow.textContent = nav.tools || '';
     els.projectsEyebrow.textContent = nav.projects || '';
     els.expEyebrow.textContent = nav.experience || '';
     els.contactEyebrow.textContent = nav.contact || '';
@@ -438,6 +618,7 @@
     skillGroups.forEach(function (group, groupIndex) {
       var card = el('article', 'skill-group reveal');
       if (groupIndex >= SKILLS_VISIBLE && !skillsExpanded) card.classList.add('expand-hidden');
+      card.appendChild(cardNum(groupIndex));
       card.appendChild(el('h3', '', group.name));
       card.appendChild(chips(group.items));
       els.skillsGrid.appendChild(card);
@@ -518,6 +699,18 @@
       var body = el('div', 'project-body');
       body.appendChild(el('h3', '', item.title));
       body.appendChild(el('p', '', item.desc));
+      if (item.meta) {
+        var metaLabels = (t.projects && t.projects.metaLabels) || {};
+        var metaList = el('dl', 'project-meta');
+        [['sector', metaLabels.sector], ['type', metaLabels.type], ['value', metaLabels.value]].forEach(function (pair) {
+          if (!item.meta[pair[0]]) return;
+          var row = el('div', 'project-meta-row');
+          row.appendChild(el('dt', '', pair[1] || pair[0]));
+          row.appendChild(el('dd', '', item.meta[pair[0]]));
+          metaList.appendChild(row);
+        });
+        body.appendChild(metaList);
+      }
       body.appendChild(chips(item.tags));
 
       var links = el('div', 'project-links');
@@ -576,11 +769,59 @@
       els.projectsMore.appendChild(projectsBtn);
     }
 
+
+    /* Services: numbered cards */
+    if (els.servicesGrid) {
+      setHighlighted(els.servicesTitle, (t.services && t.services.title) || '');
+      clear(els.servicesGrid);
+      ((t.services && t.services.items) || []).forEach(function (item, index) {
+        var card = el('article', 'offer-card reveal');
+        card.appendChild(cardNum(index));
+        card.appendChild(el('h3', '', item.name));
+        card.appendChild(el('p', '', item.desc));
+        els.servicesGrid.appendChild(card);
+      });
+    }
+
+    /* Packages: clear boundaries, no prices, request via WhatsApp */
+    if (els.packagesGrid) {
+      setHighlighted(els.packagesTitle, (t.packages && t.packages.title) || '');
+      els.packagesLead.textContent = (t.packages && t.packages.lead) || '';
+      clear(els.packagesGrid);
+      ((t.packages && t.packages.items) || []).forEach(function (item, index) {
+        var card = el('article', 'offer-card package-card reveal' + (index === 1 ? ' is-featured' : ''));
+        card.appendChild(cardNum(index));
+        card.appendChild(el('h3', '', item.name));
+        card.appendChild(el('p', 'package-scope', item.scope));
+        var list = el('ul', 'package-points');
+        (item.points || []).forEach(function (point) { list.appendChild(el('li', '', point)); });
+        card.appendChild(list);
+        var wa = whatsappHref();
+        if (wa) {
+          var cta = el('a', 'package-cta', (t.packages && t.packages.cta) || '');
+          cta.href = wa + '?text=' + encodeURIComponent(item.name);
+          cta.target = '_blank';
+          cta.rel = 'noopener';
+          card.appendChild(cta);
+        }
+        els.packagesGrid.appendChild(card);
+      });
+    }
+
+    /* Free tools: everything runs locally in the browser */
+    if (els.toolsGrid) {
+      setHighlighted(els.toolsTitle, (t.tools && t.tools.title) || '');
+      els.toolsLead.textContent = (t.tools && t.tools.lead) || '';
+      clear(els.toolsGrid);
+      renderTools(t);
+    }
+
     /* Experience */
     setHighlighted(els.expTitle, (t.experience && t.experience.title) || '');
     clear(els.timeline);
-    ((t.experience && t.experience.items) || []).forEach(function (item) {
+    ((t.experience && t.experience.items) || []).forEach(function (item, itemIndex) {
       var li = el('li', 'reveal');
+      li.appendChild(cardNum(itemIndex));
       li.appendChild(el('h3', '', item.title));
       li.appendChild(el('span', 'meta', (item.org || '') + ' | ' + (item.period || '')));
       li.appendChild(el('p', '', item.text));
@@ -614,6 +855,19 @@
 
     /* Footer */
     els.footer.textContent = t.footer || '';
+
+    /* Fixed WhatsApp corner button: same existing link as Contact */
+    if (els.whatsappFloat) {
+      var wa = whatsappHref();
+      if (wa) {
+        els.whatsappFloat.href = wa;
+        els.whatsappFloat.innerHTML = ICONS.whatsapp;
+        els.whatsappFloat.setAttribute('aria-label', labels.whatsapp || 'WhatsApp');
+        els.whatsappFloat.hidden = false;
+      } else {
+        els.whatsappFloat.hidden = true;
+      }
+    }
 
     setupAccordion();
     applyMotion();

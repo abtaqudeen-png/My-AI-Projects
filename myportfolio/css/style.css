@@ -2132,3 +2132,228 @@ html[lang="ar"] .eyebrow { letter-spacing: 0; }
     padding-inline: 6px;
   }
 }
+
+/* ============================================================
+   Services / packages / free tools + fixed WhatsApp (2026-12-27)
+   Additions only, in the site's existing identity (DESIGN.md):
+   cream/ink/gold, Cairo + IBM Plex Sans Arabic, 24px cards.
+   ============================================================ */
+
+.eyebrow-en {
+  font-family: var(--font-mono);
+  font-size: 0.8125rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  color: var(--gold-text);
+}
+.eyebrow-dark .eyebrow-en { color: var(--gold-2); }
+
+.section-lead {
+  max-width: 760px;
+  color: var(--muted);
+  font-size: 1.05rem;
+  line-height: 1.9;
+  margin-top: -28px;
+  margin-bottom: 40px;
+}
+
+.offer-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr));
+  gap: 24px;
+  align-items: stretch;
+}
+
+.offer-card {
+  position: relative;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 32px 28px;
+  box-shadow: var(--shadow-sm);
+  transition: transform 0.35s ease-out, box-shadow 0.35s ease-out;
+}
+.offer-card:hover { transform: translateY(-3px); box-shadow: var(--shadow); }
+.js-reveal .offer-card.reveal.in:hover { transform: translateY(-3px); }
+
+.card-num {
+  font-family: var(--font-mono);
+  font-size: 0.8125rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: var(--gold-text);
+  background: var(--gold-soft);
+  border-radius: 999px;
+  padding: 3px 12px;
+  align-self: flex-start;
+  line-height: 1.7;
+}
+.skill-group .card-num,
+.timeline li .card-num { margin-bottom: 16px; }
+.timeline li .card-num { display: inline-block; }
+
+.offer-card h3 { font-size: 1.3rem; line-height: 1.5; }
+.offer-card p { color: var(--muted); line-height: 1.9; }
+
+.package-card.is-featured {
+  border: 2px solid var(--gold-2);
+  background: linear-gradient(180deg, var(--gold-soft), var(--card) 55%);
+}
+.package-scope { font-family: var(--font-head); font-weight: 700; color: var(--ink-soft) !important; }
+.package-points {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 10px;
+  color: var(--muted);
+  line-height: 1.8;
+  flex: 1;
+}
+.package-points li { padding-inline-start: 26px; position: relative; }
+.package-points li::before {
+  content: "✓";
+  position: absolute;
+  inset-inline-start: 0;
+  color: var(--gold-text);
+  font-weight: 800;
+}
+.package-cta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 50px;
+  padding: 12px 24px;
+  border-radius: 999px;
+  background: var(--btn-bg);
+  color: var(--btn-fg);
+  font-family: var(--font-head);
+  font-weight: 700;
+  transition: transform 0.25s ease, box-shadow 0.25s ease;
+}
+.package-cta:hover { transform: translateY(-2px); box-shadow: var(--shadow-sm); }
+
+/* Project sector / type / value */
+.project-meta { display: grid; gap: 8px; margin: 0; }
+.project-meta-row {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 12px;
+  align-items: baseline;
+  border-top: 1px solid rgba(246, 243, 236, 0.12);
+  padding-top: 8px;
+  line-height: 1.8;
+}
+.project-meta dt {
+  font-family: var(--font-head);
+  font-weight: 700;
+  font-size: 0.9rem;
+  color: var(--gold-2);
+  white-space: nowrap;
+}
+.project-meta dd { margin: 0; color: var(--cream-muted); font-size: 0.95rem; }
+
+/* Free tools */
+.tool-field { display: grid; gap: 6px; font-weight: 600; color: var(--ink-soft); }
+.tool-field input,
+.tool-field select,
+.tool-card textarea {
+  width: 100%;
+  min-height: 48px;
+  padding: 10px 14px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+}
+.tool-card textarea {
+  font-family: var(--font-mono);
+  font-size: 0.9rem;
+  line-height: 1.6;
+  resize: vertical;
+  text-align: left;
+}
+.tool-output { display: grid; gap: 8px; margin: 0; }
+.tool-output-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  border-top: 1px solid var(--line);
+  padding-top: 8px;
+  line-height: 1.8;
+}
+.tool-output dt { color: var(--muted); }
+.tool-output dd {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-weight: 700;
+  color: var(--ink);
+}
+.tool-password {
+  display: block;
+  min-height: 52px;
+  padding: 12px 14px;
+  border: 1px dashed var(--gold);
+  border-radius: 12px;
+  background: var(--gold-soft);
+  font-family: var(--font-mono);
+  font-size: 0.95rem;
+  overflow-wrap: anywhere;
+  text-align: left;
+}
+.tool-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+.tool-btn {
+  min-height: 48px;
+  padding: 11px 24px;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  background: var(--btn-bg);
+  color: var(--btn-fg);
+  font-family: var(--font-head);
+  font-weight: 700;
+  transition: transform 0.25s ease, box-shadow 0.25s ease;
+}
+.tool-btn:hover { transform: translateY(-2px); box-shadow: var(--shadow-sm); }
+.tool-btn-ghost { background: var(--surface); color: var(--ink); border-color: var(--line); }
+.tool-status { min-height: 1.9em; font-size: 0.95rem; overflow-wrap: anywhere; }
+.tool-status.is-valid { color: var(--gold-text); font-weight: 700; }
+.tool-status.is-invalid { color: #B3261E; font-weight: 600; }
+:root[data-theme="dark"] .tool-status.is-invalid { color: #FF9D94; }
+
+/* Fixed WhatsApp corner button (does not move on scroll).
+   Opposite corner from back-to-top so they never overlap. */
+#whatsappFloat {
+  position: fixed;
+  bottom: 24px;
+  inset-inline-start: 24px;
+  z-index: 80;
+  width: 56px;
+  height: 56px;
+  display: grid;
+  place-items: center;
+  background: var(--green);
+  color: #FFFFFF;
+  border-radius: 50%;
+  box-shadow: var(--shadow);
+  transition: transform 0.25s ease, box-shadow 0.25s ease;
+}
+#whatsappFloat:hover { transform: translateY(-3px); }
+#whatsappFloat svg { width: 28px; height: 28px; }
+#whatsappFloat[hidden] { display: none; }
+
+@media (max-width: 640px) {
+  .offer-card { padding: 28px 24px; }
+  .section-lead { margin-top: -16px; margin-bottom: 32px; }
+  #whatsappFloat { bottom: 18px; inset-inline-start: 18px; width: 54px; height: 54px; }
+}
+
+/* Eight nav items must fit beside the brand and actions */
+#nav a { padding-inline: 8px; font-size: 0.9rem; white-space: nowrap; }
+@media (max-width: 640px) { #nav a { padding-inline: 9px; font-size: 0.85rem; } }
+/* In English the small English eyebrow already says it */
+html[lang="en"] .eyebrow > span:last-child { display: none; }
