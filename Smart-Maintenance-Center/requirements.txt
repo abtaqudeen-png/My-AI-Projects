@@ -8,5 +8,3 @@ email-validator
 pwdlib[argon2]
 PyJWT
 alembic
-scikit-learn
-joblib

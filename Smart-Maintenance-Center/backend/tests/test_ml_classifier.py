@@ -36,7 +36,7 @@ def test_low_confidence_is_flagged_not_hidden():
 
 
 def test_model_failure_returns_none_and_never_raises(monkeypatch):
-    monkeypatch.setattr(classifier, "_model", None)
+    monkeypatch.setattr(classifier, "_params", None)
     monkeypatch.setattr(classifier, "_load_failed", True)
     assert classifier.classify("تسرب مياه في الحمام") is None
     assert classifier.classify("") is None
@@ -63,7 +63,7 @@ def test_summary_shows_ml_but_rules_stay_authoritative(client, db_session):
 
 
 def test_ticket_submission_works_when_model_fails(client, db_session, monkeypatch):
-    monkeypatch.setattr(classifier, "_model", None)
+    monkeypatch.setattr(classifier, "_params", None)
     monkeypatch.setattr(classifier, "_load_failed", True)
     make_customer(db_session)
     headers = login(client, "cust1", "customer")
@@ -83,3 +83,15 @@ def test_ticket_submission_works_when_model_fails(client, db_session, monkeypatc
         headers=headers,
     )
     assert created.status_code == 201, created.text
+
+
+def test_lightweight_inference_matches_trained_model_probabilities():
+    # Probabilities pinned from the trained .joblib pipeline
+    # (predict_proba, classes order in the exported params); the
+    # pure-Python runtime must reproduce them without scikit-learn.
+    probabilities = classifier.predict_proba("المكيف لا يبرد والهواء ساخن")
+    assert probabilities is not None and len(probabilities) == 8
+    assert abs(sum(probabilities) - 1.0) < 1e-9
+    result = classifier.classify("المكيف لا يبرد والهواء ساخن")
+    assert result["category"] == "HVAC"
+    assert abs(result["confidence"] - 0.5095) < 0.001

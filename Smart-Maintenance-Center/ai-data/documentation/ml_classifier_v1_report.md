@@ -33,3 +33,6 @@ cd frontend && npm run dev
 
 ثم سجّل دخولًا كعميل تجريبي، أنشئ بلاغًا، وراجع الملخص:
 سيظهر «تصنيف النموذج التجريبي (ML)» مع درجة الثقة.
+
+## إصلاح حجم حزمة Vercel (2026-12-28)
+فشل نشر الدمج الأول لأن حزمة الدالة 290.64MB تجاوزت حد 225MB بسبب scikit-learn/scipy/numpy وقت التشغيل. الإصلاح: تصدير معاملات النموذج المدرب نفسه (مفردات TF-IDF وأوزان idf ومعاملات Logistic Regression) إلى `ai-data/models/maintenance_classifier_v1_params.json.gz` ‏(218KB) عبر `ai-data/scripts/export_lightweight.py`، واستدلال بايثون خالصة في `backend/app/ai/classifier.py` يطابق `predict_proba` الأصلي (أقصى فرق احتمال 2.6e-07 على 208 نصوص، تطابق الفئة 208/208). أُزيل scikit-learn وjoblib من `requirements.txt` (يبقيان للتدريب/التصدير فقط)، واستُبعدت بيانات ai-data الخام/المعالجة والتقارير والاختبارات وملف joblib من حزمة الدالة. ملف joblib والمقاييس باقيان كما هما، واستبدال الإصدار بتبديل ملف المعاملات أو `ML_PARAMS_PATH` بعد إعادة التصدير.

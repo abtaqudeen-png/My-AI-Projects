@@ -4,3 +4,9 @@ data
 backend/tests
 backend/.pytest_cache
 **/__pycache__
+ai-data/raw
+ai-data/processed
+ai-data/documentation
+ai-data/scripts
+ai-data/models/*.joblib
+ai-data/models/*_metrics.json
