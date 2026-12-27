@@ -1,0 +1,17 @@
+field_name,data_type,allowed_values,description_ar,field_role
+record_id,string,unique_id,معرف فريد للسجل,metadata
+description,string,free_text,وصف العميل الأصلي للمشكلة,input
+maintenance_type,category,"plumbing|electrical|air_conditioning|carpentry|painting|elevators|civil_structural|other",نوع العطل,target
+severity,category,"low|medium|high|critical",مستوى الخطورة المعتمد,target
+priority,category,"low|normal|high|urgent",الأولوية المشتقة من الخطورة,derived
+location,string,inside_apartment|specific_location,موقع العطل داخل الوحدة السكنية,input
+location_source,category,"explicit|default",هل الموقع ذكره العميل أم أضيف افتراضيا,metadata
+hazard_indicators,json_array,free_list,مؤشرات الخطر الموجودة في البلاغ,input
+missing_information,json_array,free_list,المعلومات الضرورية الناقصة,output
+clarification_required,boolean,true|false,هل يحتاج البلاغ إلى سؤال توضيحي,target
+source_type,category,"public|synthetic|real",المصدر الأصلي للبيانات,metadata
+language,category,"ar|en|mixed",لغة البلاغ,metadata
+label_source,category,"public_label|synthetic_label|expert_review|technician_confirmed",مصدر التصنيف,metadata
+review_status,category,"pending|reviewed|approved|rejected",حالة مراجعة السجل,metadata
+dataset_split,category,"train|validation|golden_test|unassigned",مجموعة البيانات المخصصة للسجل,metadata
+notes,string,free_text,ملاحظات إضافية,metadata
