@@ -1,0 +1,231 @@
+term,violation_type,occurrences_in_raw,category,category_ar,mapping_basis,usage
+Every owner of a residence shall maintain all buildings and structural elements in compliance with accepted standards so they are in good repair and in every way fit for the intended use.,Housing Violations,4053,Civil & Structural,الأعمال المدنية والإنشائية,clear_keyword,reference_dictionary_only_not_training_text
+"The owner shall ensure proper installation, and shall maintain in operable condition, all facilities and equipment which the owner is required to provide, and all owner installed equipment.",Housing Violations,2968,,,,reference_dictionary_only_not_training_text
+"The owner of a residence containing two or more dwelling units, including a homeless shelter or a rooming house, shall maintain it and its premises free from infestation and shall be responsible for pest elimination.",Housing Violations,2006,,,,reference_dictionary_only_not_training_text
+"The owner shall provide, install, and maintain in operable condition smoke detectors and carbon monoxide alarms in every residence is required",Housing Violations,1391,,,,reference_dictionary_only_not_training_text
+Owners shall make the documented inspection results and actions taken available upon request by the board of health. Documentation shall include:,Housing Violations,1306,,,,reference_dictionary_only_not_training_text
+Failure to Obtain Permit,Building Violations,642,,,,reference_dictionary_only_not_training_text
+"Every owner of a residence who does not reside therein shall post signage, which contains the owner's name, street address and telephone number, and, if applicable.",Housing Violations,632,,,,reference_dictionary_only_not_training_text
+Maintenance,Building Violations,566,,,,reference_dictionary_only_not_training_text
+Residences containing one dwelling unit: (1) The occupant shall maintain the unit free from all pest infestation and shall be responsible for pest elimination.  (2) The owner has not maintained structural or other building elements necessary to keep pests from entering.,Housing Violations,403,Civil & Structural,الأعمال المدنية والإنشائية,clear_keyword,reference_dictionary_only_not_training_text
+"The owner shall provide, install and maintain locks in accordance to 780 CMR: Massachusetts State Building Code and 521 CMR: Architectural Access Board Regulations and M.G.L. c. 143 & 3R",Housing Violations,293,Carpentry,النجارة,clear_keyword,reference_dictionary_only_not_training_text
+Exterior openable window shall be weathertight.,Housing Violations,272,Carpentry,النجارة,clear_keyword,reference_dictionary_only_not_training_text
+"In the event of leaks and flooding, the owner shall ensure all surfaces have been dried within 48 hours from the time they are notified or the end of the event, whichever is sooner.",Housing Violations,271,Plumbing,السباكة,clear_keyword,reference_dictionary_only_not_training_text
+"The owner shall provide heat in every habitable room and every room containing a toilet, shower, or bathtub from September 15th through May 31st inclusive.",Housing Violations,268,Plumbing,السباكة,clear_keyword,reference_dictionary_only_not_training_text
+"The owner shall provide and install tight fitting, 16 mesh per square inch screens for exterior openable windows from April 1st to October 31st.",Housing Violations,266,Carpentry,النجارة,clear_keyword,reference_dictionary_only_not_training_text
+Unsafe Structures,Building Violations,261,,,,reference_dictionary_only_not_training_text
+"All interior use of pesticides shall be in accordance with applicable laws and regulations:
+Provide 48 hours pre-notification in writing to occupants and owners and occupants shall provide access and adhere to all instructions",Housing Violations,214,,,,reference_dictionary_only_not_training_text
+"Common Areas: The owner shall be responsible for maintaining in a clean, sanitary, and safe condition that part of the residence which is used in common by all the occupants.",Housing Violations,196,,,,reference_dictionary_only_not_training_text
+"The owner shall provide and maintain in good operating condition a heating system that capable of heating every habitable room and room containing a toilet, shower, or bathtub to such temperature required.",Housing Violations,195,Plumbing,السباكة,clear_keyword,reference_dictionary_only_not_training_text
+Extermination shall be accomplished by eliminating the harborage and breeding places and removing food sources.,Housing Violations,188,,,,reference_dictionary_only_not_training_text
+The owner shall provide and maintain in good operating condition facilities capable of heating and delivering hot water.,Housing Violations,185,Plumbing,السباكة,clear_keyword,reference_dictionary_only_not_training_text
+"Land: The owner of any parcel of land, vacant or otherwise, shall be responsible for maintaining it in a clean, safe, and sanitary condition:",Housing Violations,183,,,,reference_dictionary_only_not_training_text
+Testing & Certification,Building Violations,182,,,,reference_dictionary_only_not_training_text
+Postings shall be durable not less than 20 square inches and placed at the residence visible to the occupants.,Housing Violations,174,,,,reference_dictionary_only_not_training_text
+No person shall cause obstruction of any means of egress or passageway.,Housing Violations,170,,,,reference_dictionary_only_not_training_text
+The owner shall provide the electricity or gas used in each dwelling unit unless: the utility is seperated and there is a written rental agreement,Housing Violations,124,,,,reference_dictionary_only_not_training_text
+Pest Infestation - Residential,Housing Complaints,117,,,,reference_dictionary_only_not_training_text
+Facilities required by 105 CMR 410.110 shall have smooth and impervious surfaces and be free from defects which make them difficult to keep clean or create a risk of injury.,Housing Violations,113,,,,reference_dictionary_only_not_training_text
+The owner shall provide and install self closing screen doors for all doorways opening directly to the outside from April 1st to October 31st in each year.,Housing Violations,107,Carpentry,النجارة,clear_keyword,reference_dictionary_only_not_training_text
+"Residences: The occupants of any residence shall be responsible for maintaining, in a sanitary condition that part of the residence which they exclusively occupy or control.",Housing Violations,106,,,,reference_dictionary_only_not_training_text
+Unsatisfactory Living Conditions,Housing Complaints,102,,,,reference_dictionary_only_not_training_text
+"The owner of every residence of 10 or more units shall provide and maintain auxiliary emergency lighting systems and exit signs required by M.G.L. c. 143, § 21D.",Housing Violations,94,,,,reference_dictionary_only_not_training_text
+Work w/out Permit,Housing Complaints,94,,,,reference_dictionary_only_not_training_text
+The owner of a residence shall provide required electrical supply and illumination.,Housing Violations,85,,,,reference_dictionary_only_not_training_text
+Failed to comply w permit term,Building Violations,83,,,,reference_dictionary_only_not_training_text
+A door leading from a residence to the exterior shall be weathertight.,Housing Violations,79,Carpentry,النجارة,clear_keyword,reference_dictionary_only_not_training_text
+"Habitable rooms, and rooms with a toilet, bathtub or shower shall have: (1) Window openings of at least  4% of the floor area (2) Mechanical ventilation capable of exhausting air outdoors. Each mechanical ventilation system shall be equipped with a readily accessible mean for shut off.",Housing Violations,66,Plumbing,السباكة,clear_keyword,reference_dictionary_only_not_training_text
+"Every owner shall provide: 
+(1) A safe handrail on at least one side of a stairway,
+(2) A wall or guard at least 30in high on the open side of all stairways.",Housing Violations,64,Civil & Structural,الأعمال المدنية والإنشائية,clear_keyword,reference_dictionary_only_not_training_text
+Every residence and unit shall have a sufficient number of egresses as will allow for the safe passage of all people.,Housing Violations,60,,,,reference_dictionary_only_not_training_text
+The facilities required by 105 CMR 410.100(A) shall have smooth and impervious surfaces and be free from defects which make them difficult to keep clean or create an accident hazard.,Housing Violations,49,,,,reference_dictionary_only_not_training_text
+"For dwelling units and shared kitchen facilities, the owner shall provide and maintain, in compliance with the manufacturer’s intended use, all facilities suitable to store, prepare and serve foods in a sanitary manner in compliance with 410.100 (A)",Housing Violations,47,,,,reference_dictionary_only_not_training_text
+"Common Areas: For common stairways, the occupants shall be responsible for maintaining the landing, porch, or deck adjacent to their dwelling unit in a sanitary condition, free of obstructions, refuse, filth, causes of sickness, or potential injury hazard.",Housing Violations,46,Civil & Structural,الأعمال المدنية والإنشائية,clear_keyword,reference_dictionary_only_not_training_text
+At no time shall the heating system cause the temperature to exceed 78F (25C) in any room.,Housing Violations,42,,,,reference_dictionary_only_not_training_text
+The owner shall provide a supply of potable water sufficient in quantity and pressure to meet the ordinary needs of every occupant.,Housing Violations,41,,,,reference_dictionary_only_not_training_text
+Right of Entry,Building Violations,38,,,,reference_dictionary_only_not_training_text
+"Storage: Garbage and rubbish shall be stored in durable rodent-proof material, watertight receptacles with tight-fitting covers. Recyclables, garbage, and rubbish shall be stored in a sanitary manner that does not obstruct an egress in accordance with the municipality’s requirements.",Housing Violations,37,Civil & Structural,الأعمال المدنية والإنشائية,clear_keyword,reference_dictionary_only_not_training_text
+Contractors Complaint,Housing Complaints,36,,,,reference_dictionary_only_not_training_text
+No use of premises permit:,Building Violations,33,,,,reference_dictionary_only_not_training_text
+Unsafe and Dangerous,Building Violations,29,,,,reference_dictionary_only_not_training_text
+"No owner or occupant shall cause any service, facility, equipment, or utility which is required to be made available by 105 CMR 410.000, to be removed from or shut off from any occupied residence except for such temporary period as may be necessary during actual repairs or alterations.",Housing Violations,29,,,,reference_dictionary_only_not_training_text
+Protection of Adj. Property,Building Violations,28,,,,reference_dictionary_only_not_training_text
+No temporary wiring shall be used. No wiring shall extend through a doorway or other opening in a structural element or under a rug.,Housing Violations,26,,,,reference_dictionary_only_not_training_text
+Permits,Building Violations,25,,,,reference_dictionary_only_not_training_text
+Failure to provide a smoke detector or carbon monoxide alarm required by 105 CMR 410.330.,Housing Violations,25,,,,reference_dictionary_only_not_training_text
+"Shutoff and/or failure to restore electricity, gas, or water.",Housing Violations,25,,,,reference_dictionary_only_not_training_text
+Building Inspection Request,Housing Complaints,25,,,,reference_dictionary_only_not_training_text
+Owners shall allow occupants access to their dwelling unit electrical distribution panel at all times.,Housing Violations,25,,,,reference_dictionary_only_not_training_text
+Working Beyond Hours,Housing Complaints,23,,,,reference_dictionary_only_not_training_text
+Short Term Rental,Housing Complaints,23,,,,reference_dictionary_only_not_training_text
+"In a single unit residence, the occupant shall maintain free from obstruction all means of egress.",Housing Violations,21,,,,reference_dictionary_only_not_training_text
+"Failure to provide and maintain adequate exits, or the obstruction of any exit, passageway or common area caused by any object, including refuse, which prevents egress in case of an emergency required by 105 CMR 410.260.",Housing Violations,20,,,,reference_dictionary_only_not_training_text
+Every occupant of a residence shall exercise reasonable care in the use of all building and structural elements of the residence.,Housing Violations,19,Civil & Structural,الأعمال المدنية والإنشائية,clear_keyword,reference_dictionary_only_not_training_text
+Collection: The owner shall provide a sufficient number of receptacles for the storage of refuse and recyclables before final collection in accordance with Boston code.,Housing Violations,19,,,,reference_dictionary_only_not_training_text
+The telephone number of the owner or property manager shall be regularly monitored.,Housing Violations,18,,,,reference_dictionary_only_not_training_text
+"If an inspection conducted pursuant to 105 CMR 400.100 or 105 CMR 410.600 reveals that an occupied residence or portion thereof is unfit for human habitation, the board of health shall, issue a written finding that the residence or portion thereof is unfit for human habitation.",Housing Violations,18,,,,reference_dictionary_only_not_training_text
+"If the owner is required by 105 CMR 410.000 to pay for electricity or gas used, then such electricity or gas may be metered through meters.",Housing Violations,17,,,,reference_dictionary_only_not_training_text
+Building and structural elements shall be weather-tight to prevent infiltration of exterior air or moisture.,Housing Violations,17,Civil & Structural,الأعمال المدنية والإنشائية,clear_keyword,reference_dictionary_only_not_training_text
+"Every required kitchen sink, bathroom sink, and shower or bathtub shall be connected to the hot and cold water lines and to a sanitary drainage system.",Housing Violations,16,Plumbing,السباكة,clear_keyword,reference_dictionary_only_not_training_text
+Certificate of Occupancy,Building Violations,16,,,,reference_dictionary_only_not_training_text
+"Roof, foundation, or other structural defects in violation of 105 CMR 410.500 that may expose the occupant or anyone else to fire, burns, shock, accident or other dangers or impairment to health or safety.",Housing Violations,15,Civil & Structural,الأعمال المدنية والإنشائية,clear_keyword,reference_dictionary_only_not_training_text
+"The owner of a residence, is required to provide a key to the occupant.",Housing Violations,15,,,,reference_dictionary_only_not_training_text
+All guards and balusters must be placed at required intervals.,Housing Violations,15,,,,reference_dictionary_only_not_training_text
+"Failure to provide and maintain a supply of water sufficient in quantity, pressure and temperature, both hot and cold, to meet the ordinary needs of the occupant, required by 105 CMR 410.130, 410.140, and 410.150, for a period of 24 hours or longer.",Housing Violations,14,,,,reference_dictionary_only_not_training_text
+Unsafe Dangerous Conditions,Housing Complaints,14,,,,reference_dictionary_only_not_training_text
+The occupant of a residence shall maintain their dwelling unit or rooming unit in a sanitary manner so as to prevent the attraction of pests.,Housing Violations,13,,,,reference_dictionary_only_not_training_text
+The owner shall affix to every building a number representing the address and visible from the nearest street.,Housing Violations,13,,,,reference_dictionary_only_not_training_text
+The electrical service supplying each residence shall be of sufficient amperage to meet the reasonable needs of the occupants.,Housing Violations,13,,,,reference_dictionary_only_not_training_text
+Building or Use of Premise req,Building Violations,13,,,,reference_dictionary_only_not_training_text
+"Failure to comply with any provisions of 105 CMR 410.560 and 410.570, which results in any accumulation of refuse, filth or other causes of sickness.",Housing Violations,12,,,,reference_dictionary_only_not_training_text
+Any other violation of 105 CMR 410.000 not enumerated in 105 CMR 410.630(A) shall be deemed to be a condition which may endanger or materially impair the health or safety and well-being of an occupant upon the failure of the owner to remedy said condition within the time so ordered.,Housing Violations,12,,,,reference_dictionary_only_not_training_text
+"The owner of any residence that contains dwelling units, the owner of any rooming house, and the occupant of any residence shall be responsible for the final collection disposal of refuse.",Housing Violations,11,,,,reference_dictionary_only_not_training_text
+Inspections,Building Violations,11,,,,reference_dictionary_only_not_training_text
+For each residence the owner shall provide and maintain a sanitary drainage system.,Housing Violations,10,Plumbing,السباكة,clear_keyword,reference_dictionary_only_not_training_text
+"The inspector may determine that any condition that violates 105 CMR 410.100 through 410.570 is a condition that may endanger or impair the health, safety, or well-being of a person or persons occupying the premises.",Housing Violations,10,,,,reference_dictionary_only_not_training_text
+"Every owner shall provide: A wall or guard at least 36in high, enclosing every porch, balcony, mezzanine, landing, roof deck or similar place, which is 30 inches or more above the ground",Housing Violations,10,Civil & Structural,الأعمال المدنية والإنشائية,clear_keyword,reference_dictionary_only_not_training_text
+"The wall above the countertop containing a sink in a kitchen or pantry shall have a smooth, nonabsorbent, easily cleanable surface, and form a watertight seal with the countertop or alternatives required by 105 CMR 410.100 (C)",Housing Violations,10,Plumbing,السباكة,clear_keyword,reference_dictionary_only_not_training_text
+"All devices that combust fuel shall be properly vented to the outdoors. Electric and gas dryers shall be vented to the outdoors.
+Electric range hoods shall be vented to the outdoors.",Housing Violations,9,Carpentry,النجارة,clear_keyword,reference_dictionary_only_not_training_text
+Failure to provide heat as required by 105 CMR 410.180 or improper venting or use of a space heater or water heater prohibited by 105 CMR 410.160(C) and 410.170,Housing Violations,9,,,,reference_dictionary_only_not_training_text
+Protection of Adjoining Property,Housing Complaints,9,,,,reference_dictionary_only_not_training_text
+Maintenance of Means of Egress,Building Violations,9,,,,reference_dictionary_only_not_training_text
+"No owner shall allow a person to occupy, offer to rent, or occupy as owner-occupant any residence which does not comply with the requirements of 105 CMR 410.000.",Housing Violations,8,,,,reference_dictionary_only_not_training_text
+Maintenance Complaint - Residential,Housing Complaints,8,,,,reference_dictionary_only_not_training_text
+"Expandable, temporary screens are not acceptable.",Housing Violations,8,Carpentry,النجارة,clear_keyword,reference_dictionary_only_not_training_text
+"Private Passage or Right of Way: The owner of any residence abutting a private passageway or right-of-way, shall be responsible for maintaining the portion of the property they are using in a sanitary condition free of refuse, other filth or causes of sickness.",Housing Violations,8,,,,reference_dictionary_only_not_training_text
+Prohibited heating systems may not be used,Housing Violations,8,,,,reference_dictionary_only_not_training_text
+Accessible Means of Egress,Building Violations,8,,,,reference_dictionary_only_not_training_text
+"The owner must launder and maintain linens, towels, pillows or mattresses, if provided.",Housing Violations,7,,,,reference_dictionary_only_not_training_text
+Mass State Plumbing Code,Building Violations,7,Plumbing,السباكة,clear_keyword,reference_dictionary_only_not_training_text
+Number of Exits or Exit Access,Building Violations,6,,,,reference_dictionary_only_not_training_text
+Minimum Square Footage,Housing Violations,6,,,,reference_dictionary_only_not_training_text
+Every occupant of a dwelling or rooming unit shall keep all facilities and appliances for which they have exclusive access in a sanitary condition and exercise reasonable care in their proper use and operation.,Housing Violations,6,,,,reference_dictionary_only_not_training_text
+Fire Protection Systems,Building Violations,6,,,,reference_dictionary_only_not_training_text
+Suspension or Revocation,Building Violations,6,,,,reference_dictionary_only_not_training_text
+Emergency Escape & Rescue,Building Violations,6,,,,reference_dictionary_only_not_training_text
+The owner shall provide transparent or translucent glass which admits light from the outdoors equal in area to a minimum 8% of the entire floor area in habitable rooms and kitchens.,Housing Violations,6,Carpentry,النجارة,clear_keyword,reference_dictionary_only_not_training_text
+Failure to provide the electrical facilities required by 105 CMR 410.300(A) through (E).,Housing Violations,6,,,,reference_dictionary_only_not_training_text
+"Failure to install or maintain electrical, plumbing, heating and gas-burning facilities in compliance with accepted standards as defined in 105 CMR 410.010.",Housing Violations,5,,,,reference_dictionary_only_not_training_text
+Egress,Housing Complaints,5,,,,reference_dictionary_only_not_training_text
+"Collection: A dumpster, shall be located to be convenient, no objectionable odors enter any residence, shall be maintained based on Boston code.",Housing Violations,5,,,,reference_dictionary_only_not_training_text
+Every owner of a residence shall provide to each occupant or post the Notice of Occupants' Legal Rights and Responsibilities.,Housing Violations,5,,,,reference_dictionary_only_not_training_text
+"Unless otherwise specified in 105 CMR 410.000, the owner is responsible for providing all maintenance, repairs, and equipment necessary to achieve compliance with 105 CMR 410.000.",Housing Violations,5,,,,reference_dictionary_only_not_training_text
+"Owners Responsibility to Maintain Structural Elements - Structural elements  shall be maintained free from holes, cracks, loose plaster, or other defects.",Housing Violations,5,Painting,الدهانات,clear_keyword,reference_dictionary_only_not_training_text
+"Owners Installation/Maintenance Responsibility - All facilities and equipment which are required by owner including but not limited to water, gas, electrical and heating, shall be installed in accordance with all accepted codes.",Housing Violations,5,,,,reference_dictionary_only_not_training_text
+The owner shall ensure shared facilities for cooking are: Separate from any rooming unit; accessible without passing other dwelling or rooming units; and maintain clean and sanitary conditions and all food contact surfaces sanitized at least once every 24 hours,Housing Violations,4,,,,reference_dictionary_only_not_training_text
+Shared facilities the owner shall ensure the facilities are maintained in a clean and sanitary condition at least once every 24 hours.,Housing Violations,4,,,,reference_dictionary_only_not_training_text
+"Each bathroom shall include a toilet with a toilet seat, sink, bathtub or shower.",Housing Violations,4,Plumbing,السباكة,clear_keyword,reference_dictionary_only_not_training_text
+"If the owner intends to separately bill the occupant for water or sewer costs, then the owner must be in compliance with all requirements of M.G.L. c. 186, § 22.",Housing Violations,4,,,,reference_dictionary_only_not_training_text
+Balusters may not be constructed so as to create a horizontal climbing risk.,Housing Violations,4,,,,reference_dictionary_only_not_training_text
+Periodic Inspections,Building Violations,4,,,,reference_dictionary_only_not_training_text
+Exceeding Terms of Permit,Housing Complaints,4,,,,reference_dictionary_only_not_training_text
+"Failure to provide a toilet, sink, shower or bathtub and maintain a sewage disposal system in operable condition required by 105 CMR 410.110(A) and (B), and 410.130(B).",Housing Violations,3,Plumbing,السباكة,clear_keyword,reference_dictionary_only_not_training_text
+Failure to comply with the security requirements of 105 CMR 410.270(A).,Housing Violations,3,,,,reference_dictionary_only_not_training_text
+No room or area in a residence may be used for habitation if it is subject to excess moisture.,Housing Violations,3,,,,reference_dictionary_only_not_training_text
+"Every occupant, upon reasonable notice and if possible by appointment shall give the owner or their representative, access to the residence for the purpose of effecting compliance. An owner shall provide at least 48 hours notice to the occupant, except for emergency repairs.",Housing Violations,3,,,,reference_dictionary_only_not_training_text
+Municipal Bylaws or Ordinances,Building Violations,3,,,,reference_dictionary_only_not_training_text
+"Occupants of any residence shall follow the requirements by their community for separation of recyclables, yard waste, food waste, and/or bulk-item materials from refuse.",Housing Violations,3,,,,reference_dictionary_only_not_training_text
+"The owner shall provide a bathroom which is not used for living, sleeping, cooking or eating purposes",Housing Violations,3,,,,reference_dictionary_only_not_training_text
+The owner of a residence shall conduct an inspection prior to a new occupancy to identify the presence of pests. Homeless shelters shall establish pest management policies.,Housing Violations,3,,,,reference_dictionary_only_not_training_text
+Locks and Latches,Building Violations,3,Carpentry,النجارة,clear_keyword,reference_dictionary_only_not_training_text
+"The occupant shall ensure proper installation, and maintain all occupant owned and installed equipment.",Housing Violations,3,,,,reference_dictionary_only_not_training_text
+Working Without a Permit,Building Violations,3,,,,reference_dictionary_only_not_training_text
+Placement of Permit,Building Violations,2,,,,reference_dictionary_only_not_training_text
+Fire Separation,Building Violations,2,,,,reference_dictionary_only_not_training_text
+"The floor surfaces of every kitchen and pantry shall be smooth, non corrosive, and nonabsorbent. Wood flooring is allowed provided the flooring has a water-resistant finish and is maintained so as to prevent the accumulation of dirt and food or the harborage of pests.",Housing Violations,2,,,,reference_dictionary_only_not_training_text
+Failure to provide a safe supply of water required by 105 CMR 410.130(A).,Housing Violations,2,,,,reference_dictionary_only_not_training_text
+No Utilities Residential - Water,Housing Complaints,2,,,,reference_dictionary_only_not_training_text
+"Unsatisfactory Utilities - Electrical, Plumbing",Housing Complaints,2,,,,reference_dictionary_only_not_training_text
+No room shall be considered habitable if more than ¾ of its total floor area has a floor-to-ceiling height of less than seven feet.,Housing Violations,2,,,,reference_dictionary_only_not_training_text
+Inspection of exterior walls.,Building Violations,2,Civil & Structural,الأعمال المدنية والإنشائية,clear_keyword,reference_dictionary_only_not_training_text
+Working Space,Building Violations,2,,,,reference_dictionary_only_not_training_text
+The owner shall provide the oil used for heating and/or hot water in each dwelling unit unless: a separate oil tank is provided or under a written rental agreement.,Housing Violations,2,Plumbing,السباكة,clear_keyword,reference_dictionary_only_not_training_text
+Minimum Number of Exits,Building Violations,2,,,,reference_dictionary_only_not_training_text
+Slope,Building Violations,2,,,,reference_dictionary_only_not_training_text
+Failure to maintain the premises free from pests required by 105 CMR 410.550(A) and (B).,Housing Violations,2,,,,reference_dictionary_only_not_training_text
+Egress Maintenance,Building Violations,2,,,,reference_dictionary_only_not_training_text
+Every flush toilet shall be connected to the water distribution system and to a sanitary drainage system.,Housing Violations,2,Plumbing,السباكة,clear_keyword,reference_dictionary_only_not_training_text
+Failure to secure permit,Building Violations,2,,,,reference_dictionary_only_not_training_text
+Electrical Connections,Building Violations,2,,,,reference_dictionary_only_not_training_text
+Hangers & Supports,Building Violations,2,,,,reference_dictionary_only_not_training_text
+Water Supply & the Water Distribution System,Building Violations,2,Plumbing,السباكة,clear_keyword,reference_dictionary_only_not_training_text
+Accessory keeping of hens,Building Violations,2,,,,reference_dictionary_only_not_training_text
+Defective Plumbing,Building Violations,2,Plumbing,السباكة,clear_keyword,reference_dictionary_only_not_training_text
+Maintenance - Homeowner,Housing Complaints,2,,,,reference_dictionary_only_not_training_text
+Inspection of Chimneys,Building Violations,2,Civil & Structural,الأعمال المدنية والإنشائية,clear_keyword,reference_dictionary_only_not_training_text
+Exit Passageways,Building Violations,2,,,,reference_dictionary_only_not_training_text
+Location of Exhaust Outlets,Building Violations,2,,,,reference_dictionary_only_not_training_text
+Failure to comply w permits,Building Violations,2,,,,reference_dictionary_only_not_training_text
+Emergency Openings,Building Violations,2,,,,reference_dictionary_only_not_training_text
+Emergency escape and rescue,Building Violations,2,,,,reference_dictionary_only_not_training_text
+Poor Ventilation,Housing Complaints,2,,,,reference_dictionary_only_not_training_text
+"Any defect in asbestos material used as insulation or covering on a pipe, boiler or furnace which may result in the release of asbestos dust or which may result in the release of powdered, crumbled or pulverized asbestos material in violation of 105 CMR 410.250.",Housing Violations,1,,,,reference_dictionary_only_not_training_text
+"Heat - Excessive, Insufficient",Housing Complaints,1,,,,reference_dictionary_only_not_training_text
+The owner shall allow occupants to have access to any water submeters that affect their dwelling unit in order to ensure that such submeters are functioning properly.,Housing Violations,1,,,,reference_dictionary_only_not_training_text
+Carbon Monoxide,Housing Complaints,1,,,,reference_dictionary_only_not_training_text
+Securing of Wiring Entering Enclosures,Building Violations,1,,,,reference_dictionary_only_not_training_text
+Ground-Fault Circuit-Interrupter (GFCI) Protection,Building Violations,1,,,,reference_dictionary_only_not_training_text
+Enforcement,Building Violations,1,,,,reference_dictionary_only_not_training_text
+Wall Space Receptacles,Building Violations,1,,,,reference_dictionary_only_not_training_text
+Receptacle Outlets for Countertops and Work Surfaces,Building Violations,1,,,,reference_dictionary_only_not_training_text
+Motor/Air Handler Disconnecting Means,Building Violations,1,,,,reference_dictionary_only_not_training_text
+All residences must be in compliance with the requirements of 105 CMR 460.000: Lead Poisoning Prevention and Control.,Housing Violations,1,,,,reference_dictionary_only_not_training_text
+Sewage/Septic Back-Up,Housing Complaints,1,Plumbing,السباكة,clear_keyword,reference_dictionary_only_not_training_text
+City of Boston Zoning Code,Building Violations,1,,,,reference_dictionary_only_not_training_text
+Illegal Rooming House,Housing Complaints,1,,,,reference_dictionary_only_not_training_text
+"Failure to provide and maintain as required by 105 CMR 410.100(A): (a) A kitchen sink of sufficient size and capacity for washing dishes and kitchen utensils. (b) If supplied by the owner, a conventional cooktop/oven combination, or a refrigerator with freezer.",Housing Violations,1,Plumbing,السباكة,clear_keyword,reference_dictionary_only_not_training_text
+Plumbing,Housing Complaints,1,Plumbing,السباكة,clear_keyword,reference_dictionary_only_not_training_text
+Barriers,Building Violations,1,,,,reference_dictionary_only_not_training_text
+Building,Building Violations,1,,,,reference_dictionary_only_not_training_text
+Deteriorating Agents,Building Violations,1,,,,reference_dictionary_only_not_training_text
+Illegal Occupancy,Housing Complaints,1,,,,reference_dictionary_only_not_training_text
+Occupying W/Out A Valid CO/CI,Housing Complaints,1,,,,reference_dictionary_only_not_training_text
+Guarding of Live parts,Building Violations,1,,,,reference_dictionary_only_not_training_text
+Securing and Supporting,Building Violations,1,,,,reference_dictionary_only_not_training_text
+Number of Services,Building Violations,1,,,,reference_dictionary_only_not_training_text
+Electrical,Housing Complaints,1,,,,reference_dictionary_only_not_training_text
+Unlawful Continuance,Building Violations,1,,,,reference_dictionary_only_not_training_text
+Party Walls,Building Violations,1,,,,reference_dictionary_only_not_training_text
+Emergency Disconnects,Building Violations,1,,,,reference_dictionary_only_not_training_text
+Pull & Junction Boxes,Building Violations,1,,,,reference_dictionary_only_not_training_text
+"Disposal: Regular municipal collection and backyard composting, provided that the composting operation does not attract pests and does not create a nuisance, and provided further that in the case of composting by an occupant, the occupant obtains the prior written permission of the owner",Housing Violations,1,,,,reference_dictionary_only_not_training_text
+Validity of Permit,Building Violations,1,,,,reference_dictionary_only_not_training_text
+Conductors Considered Outside the Building. Conductors shall be considered outside of a building or other structure under any of the following conditions: Sections 1-5.,Building Violations,1,,,,reference_dictionary_only_not_training_text
+Reg. of Construction Hour,Building Violations,1,,,,reference_dictionary_only_not_training_text
+Principle #18,Building Violations,1,,,,reference_dictionary_only_not_training_text
+Notice of Violation,Building Violations,1,,,,reference_dictionary_only_not_training_text
+Common area branch circuits,Building Violations,1,,,,reference_dictionary_only_not_training_text
+Permits to perform gas fitting,Building Violations,1,,,,reference_dictionary_only_not_training_text
+Fire Alarm & Detection Systems,Building Violations,1,,,,reference_dictionary_only_not_training_text
+Handrails/safety,Building Violations,1,,,,reference_dictionary_only_not_training_text
+Projections,Building Violations,1,,,,reference_dictionary_only_not_training_text
+Termination,Building Violations,1,,,,reference_dictionary_only_not_training_text
+Underpinning,Building Violations,1,,,,reference_dictionary_only_not_training_text
+Occupants and owners shall be responsible for the disposal of their bulk items in accordance with requirements established by their municipality.,Housing Violations,1,,,,reference_dictionary_only_not_training_text
+Working Without Electrical Permit,Building Violations,1,,,,reference_dictionary_only_not_training_text
+Protection of Pedestrians,Building Violations,1,,,,reference_dictionary_only_not_training_text
+Unused openings,Building Violations,1,,,,reference_dictionary_only_not_training_text
+Circuit Directory ot Circuit Description,Building Violations,1,,,,reference_dictionary_only_not_training_text
+Garages,Building Violations,1,,,,reference_dictionary_only_not_training_text
+Clearance from Windows,Building Violations,1,Carpentry,النجارة,clear_keyword,reference_dictionary_only_not_training_text
+Materials (A) Min. Standards,Building Violations,1,,,,reference_dictionary_only_not_training_text
+"Maint. of Areas Free from Garbage & Rubbish(Land) - The owner of any parcel of land, vacant or otherwise, shall be responsible for maintaining such parcel of land in a clean and sanitary condition.",Housing Violations,1,,,,reference_dictionary_only_not_training_text
+"Light in Passageways, Hallways, Stairways - Owner shall provide light 24 hrs per day",Housing Violations,1,Civil & Structural,الأعمال المدنية والإنشائية,clear_keyword,reference_dictionary_only_not_training_text
+"Residences containing one dwelling unit:
+(1) The occupant shall maintain the unit free from all pest infestation and shall be responsible for pest elimination. 
+(2) The owner has not maintained structural or other building elements necessary to keep pests from entering.",Housing Violations,1,Civil & Structural,الأعمال المدنية والإنشائية,clear_keyword,reference_dictionary_only_not_training_text
+National Fuel Gas Code,Building Violations,1,,,,reference_dictionary_only_not_training_text
+"If an owner is submetering water under M.G.L. c. 186, § 22 the owner may not shut off or refuse water service to an occupant on the basis that the occupant has not paid a separately assessed water/sewer usage charge.",Housing Violations,1,,,,reference_dictionary_only_not_training_text
+Requirements,Building Violations,1,,,,reference_dictionary_only_not_training_text
+No person may allow temporary housing to be occupied without the written permission of the board of health.,Housing Violations,1,,,,reference_dictionary_only_not_training_text
+All homeless shelters shall comply with 105. CMR 410.000 with the exception stated in CMR 410.460.,Housing Violations,1,,,,reference_dictionary_only_not_training_text
+"Sinks, Toilets, Tubs, Showers - Owner shall provide a toilet, a wash basin, bathtub or shower in another room which is not used for living, sleeping, cooking or eating; room must be fitted with a door capable of being closed",Housing Violations,1,Plumbing,السباكة,clear_keyword,reference_dictionary_only_not_training_text
+"Extermination of Insects, Rodents and Skunks - Extermination shall be accomplished by eliminating the harborage places of insects and rodents.  All use of pesticides shall be in accordance with applicable laws and regulations of the Department of Food and Agricultures Pesticide Board.",Housing Violations,1,,,,reference_dictionary_only_not_training_text
+Emergency Escape,Building Violations,1,,,,reference_dictionary_only_not_training_text
+For every eight occupants of each rooming house. One toilet with a toilet seat and sink and a bathtub or a shower.,Housing Violations,1,Plumbing,السباكة,clear_keyword,reference_dictionary_only_not_training_text
+"Smoke Detectors & Carbon Monoxide Alarms - Owner shall provide, install and maintain in operable condition smoke detectors and carbon monoxide alarms",Housing Violations,1,,,,reference_dictionary_only_not_training_text
+Elec work w/o per,Building Violations,1,,,,reference_dictionary_only_not_training_text
+Covers & Canopies,Building Violations,1,,,,reference_dictionary_only_not_training_text
