@@ -16,8 +16,8 @@ import type {
   User,
 } from './types';
 
-const TOKEN_KEY = 'smc_access_token';
-const USER_KEY = 'smc_user';
+export const TOKEN_KEY = 'smc_access_token';
+export const USER_KEY = 'smc_user';
 export const SESSION_MESSAGE_KEY = 'smc_session_message';
 
 // VITE_API_BASE_URL is the backend origin (e.g. https://api.example.com).
@@ -71,10 +71,12 @@ interface RequestOptions {
   body?: unknown;
   /** Login must not trigger the global 401 redirect. */
   skipAuthRedirect?: boolean;
+  /** Login must not send the previous account's token. */
+  skipAuthHeader?: boolean;
 }
 
 async function request<T>(path: string, options: RequestOptions = {}): Promise<T> {
-  const token = getToken();
+  const token = options.skipAuthHeader ? null : getToken();
   let response: Response;
   try {
     response = await fetch(`${apiBase()}${path}`, {
@@ -103,7 +105,17 @@ async function request<T>(path: string, options: RequestOptions = {}): Promise<T
       typeof detail === 'string' && detail.trim()
         ? detail
         : 'حدث خطأ غير متوقع. حاول مرة أخرى بعد قليل.';
-    if (response.status === 401 && !options.skipAuthRedirect) {
+    // Only the session that actually sent this request may be cleared.
+    // If the account was switched (another tab, or a fresh login) while
+    // this request was in flight, its late 401 must not wipe the new
+    // session -- that race showed up as a spurious "session expired"
+    // right after switching between demo accounts.
+    if (
+      response.status === 401 &&
+      !options.skipAuthRedirect &&
+      token !== null &&
+      getToken() === token
+    ) {
       clearSession();
       sessionStorage.setItem(
         SESSION_MESSAGE_KEY,
@@ -131,10 +143,22 @@ export const api = {
       method: 'POST',
       body: { username, password, role },
       skipAuthRedirect: true,
+      skipAuthHeader: true,
     });
   },
   me(): Promise<User> {
     return request<User>('/auth/me');
+  },
+  demoAccounts(): Promise<{
+    enabled: boolean;
+    accounts: {
+      username: string;
+      full_name: string;
+      role: Role;
+      password: string;
+    }[];
+  }> {
+    return request('/auth/demo-accounts', { skipAuthHeader: true });
   },
 
   listTickets(status?: TicketStatus, limit = 200): Promise<Ticket[]> {

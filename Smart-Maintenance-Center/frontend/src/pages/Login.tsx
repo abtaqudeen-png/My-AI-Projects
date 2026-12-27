@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent, type JSX } from 'react';
-import { Navigate, useNavigate } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 import {
   Eye,
   EyeOff,
@@ -8,7 +8,7 @@ import {
   UserRound,
   Wrench,
 } from 'lucide-react';
-import { SESSION_MESSAGE_KEY, errorMessage } from '../lib/api';
+import { SESSION_MESSAGE_KEY, api, errorMessage } from '../lib/api';
 import { homePathForRole, useAuth } from '../lib/auth';
 import type { Role } from '../lib/types';
 
@@ -33,8 +33,15 @@ const roleOptions: { role: Role; label: string; hint: string; icon: JSX.Element 
   },
 ];
 
+interface DemoAccount {
+  username: string;
+  full_name: string;
+  role: Role;
+  password: string;
+}
+
 export function LoginPage() {
-  const { user, loading, login } = useAuth();
+  const { user, loading, login, logout } = useAuth();
   const navigate = useNavigate();
   const [role, setRole] = useState<Role | null>(null);
   const [username, setUsername] = useState('');
@@ -43,6 +50,7 @@ export function LoginPage() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
+  const [demoAccounts, setDemoAccounts] = useState<DemoAccount[]>([]);
 
   useEffect(() => {
     const message = sessionStorage.getItem(SESSION_MESSAGE_KEY);
@@ -50,11 +58,29 @@ export function LoginPage() {
       setNotice(message);
       sessionStorage.removeItem(SESSION_MESSAGE_KEY);
     }
+    // One-click demo logins appear only when the backend is in demo
+    // mode; a real deployment never exposes them.
+    api
+      .demoAccounts()
+      .then((result) => {
+        if (result.enabled) setDemoAccounts(result.accounts);
+      })
+      .catch(() => undefined);
   }, []);
 
-  if (!loading && user) {
-    return <Navigate to={homePathForRole(user.role)} replace />;
-  }
+  const quickLogin = async (account: DemoAccount) => {
+    setError('');
+    setNotice('');
+    setBusy(true);
+    try {
+      const loggedIn = await login(account.username, account.password, account.role);
+      navigate(homePathForRole(loggedIn.role), { replace: true });
+    } catch (err) {
+      setError(errorMessage(err));
+    } finally {
+      setBusy(false);
+    }
+  };
 
   const submit = async (event: FormEvent) => {
     event.preventDefault();
@@ -97,6 +123,56 @@ export function LoginPage() {
         {notice ? (
           <div className="notice-banner" role="status">
             {notice}
+          </div>
+        ) : null}
+
+        {!loading && user ? (
+          <div className="notice-banner" role="status">
+            أنت مسجل الدخول حاليًا باسم {user.full_name} ({user.username}).
+            <div className="form-actions">
+              <button
+                type="button"
+                className="btn btn-primary btn-sm"
+                onClick={() => navigate(homePathForRole(user.role))}
+              >
+                المتابعة إلى لوحة التحكم
+              </button>
+              <button
+                type="button"
+                className="btn btn-ghost btn-sm"
+                onClick={logout}
+              >
+                تسجيل الخروج وتبديل الحساب
+              </button>
+            </div>
+          </div>
+        ) : null}
+
+        {demoAccounts.length > 0 ? (
+          <div className="card form-card">
+            <strong>حسابات العرض التجريبي — دخول بنقرة واحدة</strong>
+            <p className="empty-hint">
+              جرّب الدورة كاملة: ادخل كعميل وأنشئ بلاغًا، ثم بدّل إلى الفني
+              لقبوله وتنفيذه، ثم إلى المدير لمتابعة حالته. بيانات العرض
+              مؤقتة وقد تُصفّر عند إعادة تشغيل الخادم.
+            </p>
+            <div className="form-actions">
+              {demoAccounts.map((account) => (
+                <button
+                  key={account.username}
+                  type="button"
+                  className="btn btn-secondary btn-sm"
+                  disabled={busy}
+                  onClick={() => void quickLogin(account)}
+                >
+                  {account.role === 'admin'
+                    ? 'الدخول كمدير'
+                    : account.role === 'technician'
+                      ? 'الدخول كفني'
+                      : 'الدخول كعميل'}
+                </button>
+              ))}
+            </div>
           </div>
         ) : null}
 

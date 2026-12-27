@@ -5,49 +5,59 @@ Only runs when DEMO_MODE=true. The database on such deployments lives in
 ticket) are recreated automatically whenever the database is empty.
 Never enable DEMO_MODE on a deployment holding real data: the demo
 passwords below are public, documented demo credentials.
+
+The seed is intentionally *repairing*, not create-only: on every cold
+start it re-asserts the three documented demo accounts (role, active
+flag, customer residence and password). A changed demo password, a
+disabled demo account, or a stale DEMO_*_PASSWORD environment override
+can therefore never lock the portfolio demo out of one of its roles --
+which is exactly what previously made the customer login fail while
+admin/technician still worked.
 """
 
-import os
+from sqlalchemy.orm import Session
 
-from app.core.security import hash_password
+from app.core.security import hash_password, verify_password
 from app.db.database import SessionLocal
 from app.models.ticket import Ticket, TicketPriority, TicketSeverity, TicketStatus
 from app.models.user import User, UserRole
 
+# username, full name, role, documented demo password
 DEMO_ACCOUNTS = [
-    # username, full name, role, env var overriding the demo password, default
-    ("admin", "مدير النظام (تجريبي)", UserRole.ADMIN,
-     "DEMO_ADMIN_PASSWORD", "Admin@123456"),
-    ("technician", "فني الصيانة (تجريبي)", UserRole.TECHNICIAN,
-     "DEMO_TECHNICIAN_PASSWORD", "Tech@123456"),
-    ("customer", "عميل تجريبي", UserRole.CUSTOMER,
-     "DEMO_CUSTOMER_PASSWORD", "Customer@123456"),
+    ("admin", "مدير النظام (تجريبي)", UserRole.ADMIN, "Admin@123456"),
+    ("technician", "فني الصيانة (تجريبي)", UserRole.TECHNICIAN, "Tech@123456"),
+    ("customer", "عميل تجريبي", UserRole.CUSTOMER, "Customer@123456"),
 ]
 
 
-def seed_demo_data() -> None:
-    db = SessionLocal()
+def seed_demo_data(db: Session | None = None) -> None:
+    owns_session = db is None
+    if owns_session:
+        db = SessionLocal()
     try:
         users = {}
-        for username, full_name, role, env_var, default_password in DEMO_ACCOUNTS:
+        for username, full_name, role, password in DEMO_ACCOUNTS:
             user = db.query(User).filter(User.username == username).first()
             if user is None:
-                user = User(
-                    username=username,
-                    full_name=full_name,
-                    hashed_password=hash_password(
-                        os.environ.get(env_var, default_password)
-                    ),
-                    role=role,
-                    is_active=True,
-                    building_number="1" if role == UserRole.CUSTOMER else None,
-                    apartment_number="101" if role == UserRole.CUSTOMER else None,
-                )
+                user = User(username=username)
                 db.add(user)
-                db.flush()
-            elif role == UserRole.CUSTOMER and not user.building_number:
+            user.full_name = full_name
+            user.role = role
+            user.is_active = True
+            if role == UserRole.CUSTOMER:
                 user.building_number = "1"
                 user.apartment_number = "101"
+            # Repair a drifted/changed demo password; verify first so a
+            # healthy cold start does not pay for three Argon2 hashes.
+            try:
+                password_ok = bool(user.hashed_password) and verify_password(
+                    password, user.hashed_password
+                )
+            except Exception:
+                password_ok = False
+            if not password_ok:
+                user.hashed_password = hash_password(password)
+            db.flush()
             users[role] = user
 
         if db.query(Ticket).count() == 0:
@@ -72,4 +82,5 @@ def seed_demo_data() -> None:
         db.rollback()
         raise
     finally:
-        db.close()
+        if owns_session:
+            db.close()

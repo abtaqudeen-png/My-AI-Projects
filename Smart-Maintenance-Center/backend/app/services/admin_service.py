@@ -20,7 +20,11 @@ def create_managed_user(
     if role not in (UserRole.CUSTOMER, UserRole.TECHNICIAN, UserRole.ADMIN):
         raise ValueError("دور المستخدم غير صالح")
 
-    existing_user = db.query(User).filter(User.username == username).first()
+    existing_user = (
+        db.query(User)
+        .filter(func.lower(User.username) == username.strip().lower())
+        .first()
+    )
     if existing_user:
         raise ValueError("اسم المستخدم مستخدم بالفعل")
 

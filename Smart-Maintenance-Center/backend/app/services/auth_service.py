@@ -8,8 +8,12 @@ Login failure policy (no account enumeration):
   account's real role.
 """
 
+from datetime import timedelta
+
+from sqlalchemy import func
 from sqlalchemy.orm import Session
 
+from app.core.config import settings
 from app.core.security import create_access_token, hash_password, verify_password
 from app.models.user import User, UserRole
 from app.schemas.user import UserCreate
@@ -28,7 +32,13 @@ def _get_dummy_hash() -> str:
 
 
 def get_user_by_username(db: Session, username: str):
-    return db.query(User).filter(User.username == username).first()
+    # Usernames are matched case-insensitively ("Customer" must not fail
+    # where "customer" succeeds); creation rejects case-only duplicates.
+    return (
+        db.query(User)
+        .filter(func.lower(User.username) == username.strip().lower())
+        .first()
+    )
 
 
 def create_user(db: Session, user_data: UserCreate) -> User:
@@ -87,7 +97,17 @@ def login_user(
             "يرجى اختيار الدور الصحيح ثم إعادة المحاولة",
         )
 
-    access_token = create_access_token(subject=str(user.id))
+    # Demo sessions last a working day so switching between the three
+    # demo roles during a portfolio walkthrough never hits the short
+    # production expiry; real deployments keep the configured expiry.
+    expires_delta = None
+    if settings.DEMO_MODE and settings.ACCESS_TOKEN_EXPIRE_MINUTES < 12 * 60:
+        expires_delta = timedelta(hours=12)
+    access_token = create_access_token(
+        subject=f"user:{user.username}",
+        expires_delta=expires_delta,
+        role=user.role.value,
+    )
     return {
         "access_token": access_token,
         "token_type": "bearer",

@@ -57,15 +57,30 @@ def get_current_user(
             settings.SECRET_KEY,
             algorithms=[settings.ALGORITHM],
         )
-        user_id = int(payload.get("sub"))
-    except (jwt.InvalidTokenError, TypeError, ValueError):
+        subject = str(payload.get("sub") or "")
+    except jwt.InvalidTokenError:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="جلسة الدخول غير صالحة أو منتهية، يرجى تسجيل الدخول مجددًا",
             headers={"WWW-Authenticate": "Bearer"},
         )
 
-    user = db.query(User).filter(User.id == user_id).first()
+    # Current tokens carry "user:<username>" (stable across demo DB
+    # reseeds); legacy numeric-id tokens are still accepted.
+    if subject.startswith("user:"):
+        user = (
+            db.query(User).filter(User.username == subject[len("user:"):]).first()
+        )
+    elif subject.isdigit():
+        user = db.query(User).filter(User.id == int(subject)).first()
+    else:
+        user = None
+    # A role claim that no longer matches the account means the account
+    # changed under this session; force a fresh login instead of
+    # silently continuing with different permissions.
+    claimed_role = payload.get("role")
+    if user is not None and claimed_role and claimed_role != user.role.value:
+        user = None
     if user is None:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
@@ -83,3 +98,28 @@ def get_current_user(
 @router.get("/me", response_model=UserResponse)
 def get_my_profile(current_user: User = Depends(get_current_user)):
     return current_user
+
+
+@router.get("/demo-accounts")
+def demo_accounts():
+    """Documented demo logins for the portfolio walkthrough.
+
+    Only exposed while DEMO_MODE is on; a real deployment returns
+    ``enabled: false`` and no credentials at all.
+    """
+    if not settings.DEMO_MODE:
+        return {"enabled": False, "accounts": []}
+    from app.db.demo_seed import DEMO_ACCOUNTS
+
+    return {
+        "enabled": True,
+        "accounts": [
+            {
+                "username": username,
+                "full_name": full_name,
+                "role": role.value,
+                "password": password,
+            }
+            for username, full_name, role, password in DEMO_ACCOUNTS
+        ],
+    }

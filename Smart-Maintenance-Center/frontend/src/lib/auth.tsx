@@ -9,6 +9,8 @@ import {
 } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
+  TOKEN_KEY,
+  USER_KEY,
   api,
   clearSession,
   getStoredUser,
@@ -43,7 +45,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   useEffect(() => {
-    if (!getToken()) {
+    const tokenAtStart = getToken();
+    if (!tokenAtStart) {
       setLoading(false);
       return;
     }
@@ -51,10 +54,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     api
       .me()
       .then((fresh) => {
-        if (cancelled) return;
+        // Ignore a late answer if the account changed meanwhile;
+        // writing it back would resurrect the previous session.
+        if (cancelled || getToken() !== tokenAtStart) return;
         setUser(fresh);
-        const token = getToken();
-        if (token) storeSession(token, fresh);
+        storeSession(tokenAtStart, fresh);
       })
       .catch(() => {
         // 401 is handled globally (session cleared + redirect to login).
@@ -67,6 +71,25 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return () => {
       cancelled = true;
     };
+  }, []);
+
+  // Keep every tab on the same account: signing in as admin in one tab
+  // while another still shows the customer UI used to send admin-token
+  // requests from customer screens (403s / apparent session loss).
+  useEffect(() => {
+    const onStorage = (event: StorageEvent) => {
+      if (event.key !== TOKEN_KEY && event.key !== USER_KEY) return;
+      const stored = getStoredUser();
+      setUser(stored);
+      setLoading(false);
+      if (!stored) {
+        navigateRef.current('/login', { replace: true });
+      } else if (!window.location.pathname.startsWith(homePathForRole(stored.role))) {
+        navigateRef.current(homePathForRole(stored.role), { replace: true });
+      }
+    };
+    window.addEventListener('storage', onStorage);
+    return () => window.removeEventListener('storage', onStorage);
   }, []);
 
   const login = useCallback(

@@ -5,16 +5,31 @@ from sqlalchemy.orm import declarative_base, sessionmaker
 from app.core.config import settings
 
 
-# Database connection
-connect_args = {}
+# Database connection. A persistent deployment sets DATABASE_URL to an
+# external Postgres (Neon/Supabase/Vercel Postgres all hand out
+# postgres:// or postgresql:// URLs); normalize those to the psycopg
+# driver so tickets and users survive serverless cold starts instead
+# of living in one instance's ephemeral /tmp SQLite file.
+DATABASE_URL = settings.DATABASE_URL
+if DATABASE_URL.startswith("postgres://"):
+    DATABASE_URL = "postgresql+psycopg://" + DATABASE_URL[len("postgres://"):]
+elif DATABASE_URL.startswith("postgresql://"):
+    DATABASE_URL = "postgresql+psycopg://" + DATABASE_URL[len("postgresql://"):]
 
-if settings.DATABASE_URL.startswith("sqlite"):
+connect_args = {}
+engine_kwargs = {}
+if DATABASE_URL.startswith("sqlite"):
     connect_args = {"check_same_thread": False, "timeout": 30}
+else:
+    # Serverless instances idle between requests; verify pooled
+    # connections instead of failing the first request after a pause.
+    engine_kwargs = {"pool_pre_ping": True, "pool_recycle": 300}
 
 engine = create_engine(
-    settings.DATABASE_URL,
+    DATABASE_URL,
     connect_args=connect_args,
     echo=settings.DEBUG,
+    **engine_kwargs,
 )
 
 # Database sessions
@@ -29,7 +44,7 @@ Base = declarative_base()
 
 
 # Enable foreign key constraints in SQLite
-if settings.DATABASE_URL.startswith("sqlite"):
+if DATABASE_URL.startswith("sqlite"):
 
     @event.listens_for(engine, "connect")
     def enable_foreign_keys(dbapi_connection, connection_record):
