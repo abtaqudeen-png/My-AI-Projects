@@ -1,0 +1,24 @@
+source,original_category,original_descriptor,our_category,confidence,records,evidence_note
+NYC,Plumbing,*,السباكة,مؤكد,1382,اسم النوع وأوصافه (مغسلة/حمام/مرحاض/إمداد ماء) سباكة صريحة
+NYC,Water Leak,*,السباكة,مؤكد,1870,تسرب ماء صريح
+NYC,Electric,*,الكهرباء,مؤكد,751,إضاءة/مقبس/انقطاع/أسلاك
+NYC,Paint/Plaster,*,الدهانات,مؤكد,1447,دهان/جص صريح رغم أن الجص قد يلامس الأعمال المدنية
+NYC,Elevator,Maintenance,المصاعد,مؤكد,44,مصعد صريح لكن العدد ضئيل
+NYC,Door/Window,*,النجارة,محتمل,1060,أبواب ونوافذ وإطارات؛ الزجاج والألمنيوم قد لا يكونا نجارة محليًا
+NYC,Flooring/Stairs,*,الأعمال المدنية والإنشائية,محتمل,501,أرضيات وسلالم؛ الخشب منها قد يكون نجارة
+NYC,Outside Building,*,الأعمال المدنية والإنشائية,محتمل,51,رصيف/سطح/مزراب/شرفة
+NYC,Unsanitary Condition,Sewage,السباكة,محتمل,88,أنبوب صرف مسدود/مكسور أو تجمع مياه صرف
+NYC,Safety,Smoke Detector / Carbon Monoxide Detector / Outlet Cover,الكهرباء,محتمل,136,أجهزة إنذار وغطاء مقبس؛ قد تصنف سلامة/أخرى محليًا
+NYC,General,Ventilation System,التكييف,محتمل,73,تهوية لا تبريد صريح
+NYC,Heat/Hot Water,*,التكييف أو السباكة,يحتاج مراجعة بشرية,9139,تدفئة وماء ساخن معًا؛ لا فصل موثوق دون قاعدة معتمدة وسياق سعودي مختلف
+NYC,Unsanitary Condition,Pests / Mold / Garbage,أخرى,يحتاج مراجعة بشرية,2188,آفات وعفن ونفايات لا تقابل الثمانية مباشرة
+NYC,Appliance,*,أخرى,يحتاج مراجعة بشرية,452,ثلاجة وموقد غاز/كهرباء؛ ليست من الثمانية صراحة
+NYC,General,Cooking Gas / Intercom / Cabinet / Mailbox / Signage / Janitor,أخرى,يحتاج مراجعة بشرية,679,غاز وإنتركم وخزائن وخدمات مبنى
+NYC,Safety,Fire Escape / Window Guard / Sprinkler,أخرى أو أعمال مدنية,يحتاج مراجعة بشرية,101,سلامة حريق وحماية نوافذ لا مقابل مباشر
+Boston,Housing/Building Violations,structural elements / unsafe structures,الأعمال المدنية والإنشائية,محتمل,غير محسوم,وصف قانوني عام متكرر لا يحدد العطل الفعلي
+Boston,*,smoke/carbon monoxide alarms,الكهرباء,محتمل,غير محسوم,كاشفات وإنذار؛ قد تكون سلامة
+Boston,*,leaks/flooding/hot water,السباكة,محتمل,غير محسوم,مؤشرات نصية فقط لا تصنيف أصلي
+Boston,*,heat/heating system,التكييف,يحتاج مراجعة بشرية,غير محسوم,تدفئة موسمية قانونية لا تبريد سعودي
+Boston,*,windows/doors/locks,النجارة,محتمل,غير محسوم,نوافذ وأقفال بوصف قانوني
+Boston,*,pests/permits/signage/documentation,أخرى,يحتاج مراجعة بشرية,غير محسوم,إداري وصحي لا عطل صيانة مباشر
+Boston,*,paint/plaster/elevator,الدهانات أو المصاعد,يحتاج مراجعة بشرية,0 تقريبًا,لا تغطية عملية في المقتطف
