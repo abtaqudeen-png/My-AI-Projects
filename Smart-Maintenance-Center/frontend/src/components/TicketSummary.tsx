@@ -49,6 +49,18 @@ export function TicketSummary({
           <dt>نوع العطل</dt>
           <dd>{summary.maintenance_type}</dd>
         </div>
+        {summary.ml_category_ar && summary.ml_confidence !== null ? (
+          <div>
+            <dt>تصنيف النموذج التجريبي (ML)</dt>
+            <dd>
+              {summary.ml_category_ar} — ثقة{' '}
+              {Math.round(summary.ml_confidence * 100)}%
+              {summary.ml_low_confidence
+                ? ' (ثقة منخفضة، يُعتمد على قواعد النظام)'
+                : ''}
+            </dd>
+          </div>
+        ) : null}
         <div>
           <dt>موقع العطل</dt>
           <dd>{summary.fault_location ?? 'غير مذكور'}</dd>

@@ -18,6 +18,7 @@ from datetime import datetime, timezone
 
 from sqlalchemy.orm import Session, joinedload
 
+from app.ai.classifier import classify as ml_classify
 from app.models.notification import NotificationType
 from app.models.ticket import Ticket, TicketStatus
 from app.models.ticket_assignment import AssignmentStatus, TicketAssignment
@@ -225,6 +226,10 @@ def _reassign_after_refusal(
 # ---------------------------------------------------------------------------
 
 def _summary(customer: User, analysis: AnalysisResult, emergency_id=None):
+    # Experimental ML suggestion for display only. It never changes
+    # type/severity/priority/safety (system rules decide those), and
+    # classify() returns None on any failure instead of raising.
+    ml = ml_classify(analysis.description)
     return {
         "description": analysis.description,
         "maintenance_type": analysis.maintenance_type,
@@ -239,6 +244,11 @@ def _summary(customer: User, analysis: AnalysisResult, emergency_id=None):
         "emergency_id": emergency_id,
         "clarifying_question": analysis.clarifying_question,
         "engine": analysis.engine,
+        "ml_category": ml["category"] if ml else None,
+        "ml_category_ar": ml["category_ar"] if ml else None,
+        "ml_confidence": ml["confidence"] if ml else None,
+        "ml_low_confidence": ml["low_confidence"] if ml else None,
+        "ml_model_version": ml["model_version"] if ml else None,
     }
 
 

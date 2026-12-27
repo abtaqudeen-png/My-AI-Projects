@@ -1,0 +1,75 @@
+{
+  "model": "maintenance_classifier_v1",
+  "status": "Baseline Model - Version 1 (experimental, not production-approved)",
+  "algorithm": "Logistic Regression",
+  "features": "TF-IDF word 1-2 grams, sublinear_tf",
+  "language": "ar",
+  "categories": [
+    "Plumbing",
+    "Electrical",
+    "HVAC",
+    "Carpentry",
+    "Painting",
+    "Elevators",
+    "Civil & Structural",
+    "Other"
+  ],
+  "data_source": "synthetic_arabic_reports.jsonl (synthetic only)",
+  "records": 800,
+  "split": "stratified 80/20 holdout, seed 42 (640 train / 160 test)",
+  "holdout_accuracy": 0.8625,
+  "per_category": {
+    "Plumbing": {
+      "precision": 0.8947368421052632,
+      "recall": 0.85,
+      "f1-score": 0.8717948717948718,
+      "support": 20.0
+    },
+    "Electrical": {
+      "precision": 1.0,
+      "recall": 0.95,
+      "f1-score": 0.9743589743589743,
+      "support": 20.0
+    },
+    "HVAC": {
+      "precision": 0.9047619047619048,
+      "recall": 0.95,
+      "f1-score": 0.926829268292683,
+      "support": 20.0
+    },
+    "Carpentry": {
+      "precision": 0.6956521739130435,
+      "recall": 0.8,
+      "f1-score": 0.7441860465116279,
+      "support": 20.0
+    },
+    "Painting": {
+      "precision": 0.9047619047619048,
+      "recall": 0.95,
+      "f1-score": 0.926829268292683,
+      "support": 20.0
+    },
+    "Elevators": {
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1-score": 1.0,
+      "support": 20.0
+    },
+    "Civil & Structural": {
+      "precision": 0.6086956521739131,
+      "recall": 0.7,
+      "f1-score": 0.6511627906976745,
+      "support": 20.0
+    },
+    "Other": {
+      "precision": 1.0,
+      "recall": 0.7,
+      "f1-score": 0.8235294117647058,
+      "support": 20.0
+    }
+  },
+  "macro_avg_f1": 0.8648363289641525,
+  "saved_model": "refit on all 800 synthetic reports after holdout evaluation",
+  "sklearn_version": "1.10.0",
+  "joblib_version": "1.6.0"
+}

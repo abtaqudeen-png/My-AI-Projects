@@ -58,6 +58,12 @@ class TicketAnalysisResponse(BaseModel):
     emergency_id: int | None = None
     clarifying_question: str | None = None
     engine: str = "system_rules"
+    # Experimental ML suggestion (display only; rules stay authoritative).
+    ml_category: str | None = None
+    ml_category_ar: str | None = None
+    ml_confidence: float | None = None
+    ml_low_confidence: bool | None = None
+    ml_model_version: str | None = None
 
 
 class ConversationRequest(BaseModel):

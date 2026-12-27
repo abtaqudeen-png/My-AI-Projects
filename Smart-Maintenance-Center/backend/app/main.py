@@ -7,6 +7,7 @@ from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException as StarletteHTTPException
 from fastapi.middleware.cors import CORSMiddleware
 
+from app.ai.classifier import warm_up as warm_up_ml_classifier
 from app.ai.router import router as ai_router
 from app.api.admin import router as admin_router
 from app.api.auth import router as auth_router
@@ -19,6 +20,7 @@ from app.db.init_db import init_db
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     init_db()
+    warm_up_ml_classifier()  # load ML model once; failure is non-fatal
     if settings.DEMO_MODE:
         from app.db.demo_seed import seed_demo_data
 

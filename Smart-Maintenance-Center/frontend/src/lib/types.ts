@@ -73,6 +73,11 @@ export interface TicketAnalysis {
   emergency_id: number | null;
   clarifying_question: string | null;
   engine: string;
+  ml_category: string | null;
+  ml_category_ar: string | null;
+  ml_confidence: number | null;
+  ml_low_confidence: boolean | null;
+  ml_model_version: string | null;
 }
 
 export interface ConversationResponse {
