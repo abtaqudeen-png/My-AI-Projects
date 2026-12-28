@@ -916,6 +916,24 @@
     }, { passive: true });
   }
 
+  /* ---------- CV video: load only on click ---------- */
+  var cvPlay = $('cvVideoPlay');
+  if (cvPlay) {
+    cvPlay.addEventListener('click', function () {
+      var wrap = $('cvVideo');
+      var video = document.createElement('video');
+      video.src = 'assets/cv-video.mp4';
+      video.poster = 'assets/cv-video-poster.jpg';
+      video.controls = true;
+      video.autoplay = true;
+      video.playsInline = true;
+      video.preload = 'auto';
+      wrap.textContent = '';
+      wrap.appendChild(video);
+      video.play().catch(function () { /* user can press play */ });
+    });
+  }
+
   /* ---------- Init ---------- */
   applyTheme();
   applyMotion();
