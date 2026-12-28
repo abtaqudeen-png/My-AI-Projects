@@ -1,6 +1,7 @@
 """Import every model so SQLAlchemy relationships always resolve,
 even when a script imports a single model module."""
 
+from app.models.audit_log import AuditLog
 from app.models.ai_conversation import (
     AiConversation,
     AiMessage,
@@ -13,6 +14,7 @@ from app.models.ticket_history import TicketEventType, TicketHistory
 from app.models.user import User, UserRole
 
 __all__ = [
+    "AuditLog",
     "AiConversation",
     "AiMessage",
     "AiMessageSender",

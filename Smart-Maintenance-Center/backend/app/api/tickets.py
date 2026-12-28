@@ -1,3 +1,5 @@
+from datetime import datetime
+
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy.orm import Session
 
@@ -13,7 +15,7 @@ from app.core.permissions import (
     get_current_technician,
 )
 from app.db.database import get_db
-from app.models.ticket import TicketStatus
+from app.models.ticket import TicketPriority, TicketSeverity, TicketStatus
 from app.models.user import User
 from app.schemas.ticket import (
     ArrivalUpdate,
@@ -83,13 +85,31 @@ def converse_ticket(
 @router.get("", response_model=list[TicketResponse])
 def list_tickets(
     status_filter: TicketStatus | None = Query(default=None, alias="status"),
+    severity: TicketSeverity | None = None,
+    priority: TicketPriority | None = None,
+    maintenance_type: str | None = None,
+    technician_id: int | None = None,
+    building_number: str | None = None,
+    apartment_number: str | None = None,
+    date_from: datetime | None = None,
+    date_to: datetime | None = None,
+    critical_only: bool = False,
+    overdue_only: bool = False,
+    search: str | None = None,
+    sort: str = Query(default="newest", pattern="^(newest|urgency)$"),
     limit: int = Query(default=50, ge=1, le=200),
     offset: int = Query(default=0, ge=0),
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
     tickets = ticket_service.list_tickets(
-        db, current_user, status=status_filter, limit=limit, offset=offset
+        db, current_user, status=status_filter, limit=limit, offset=offset,
+        severity=severity, priority=priority,
+        maintenance_type=maintenance_type, technician_id=technician_id,
+        building_number=building_number,
+        apartment_number=apartment_number, date_from=date_from,
+        date_to=date_to, critical_only=critical_only,
+        overdue_only=overdue_only, search=search, sort=sort,
     )
     return [ticket_response(ticket) for ticket in tickets]
 

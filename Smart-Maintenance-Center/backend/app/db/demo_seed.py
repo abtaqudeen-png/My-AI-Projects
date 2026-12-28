@@ -78,6 +78,8 @@ def seed_demo_data(db: Session | None = None) -> None:
                     started_since="منذ الصباح",
                     severity=TicketSeverity.MEDIUM,
                     priority=TicketPriority.NORMAL,
+                    severity_floor=TicketSeverity.MEDIUM,
+                    classification_source="system_rules",
                     status=TicketStatus.NEW,
                     customer_id=users[UserRole.CUSTOMER].id,
                 )

@@ -5,6 +5,7 @@ import { Spinner } from './components/ui';
 import { homePathForRole, useAuth } from './lib/auth';
 import type { Role } from './lib/types';
 import { AdminAssignmentsPage } from './pages/AdminAssignments';
+import { AdminAuditLogPage } from './pages/AdminAuditLog';
 import { AiAssistantPage } from './pages/AiAssistant';
 import { AdminUsersPage } from './pages/AdminUsers';
 import { DashboardPage } from './pages/Dashboard';
@@ -56,6 +57,7 @@ function roleRoutes(role: Role, path: string) {
         <>
           <Route path="users" element={<AdminUsersPage />} />
           <Route path="assignments" element={<AdminAssignmentsPage />} />
+          <Route path="audit" element={<AdminAuditLogPage />} />
         </>
       ) : null}
       <Route path="*" element={<Navigate to={path} replace />} />

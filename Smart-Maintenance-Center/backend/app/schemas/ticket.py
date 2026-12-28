@@ -103,6 +103,15 @@ class TicketResponse(BaseModel):
     completed_at: datetime | None = None
     cancellation_reason: str | None = None
     cancelled_at: datetime | None = None
+    severity_floor: TicketSeverity = TicketSeverity.LOW
+    classification_source: str = "system_rules"
+    response_due_at: datetime | None = None
+    resolution_due_at: datetime | None = None
+    responded_at: datetime | None = None
+    sla_escalation_level: int = 0
+    sla_state: str = "on_track"
+    is_overdue: bool = False
+    escalation_level: int = 0
     created_at: datetime
     updated_at: datetime
 
@@ -110,6 +119,7 @@ class TicketResponse(BaseModel):
 
     _utc_times = field_validator(
         "arrival_at", "started_at", "completed_at", "cancelled_at",
+        "response_due_at", "resolution_due_at", "responded_at",
         "created_at", "updated_at", mode="after",
     )(_as_utc)
 

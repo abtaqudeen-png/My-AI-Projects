@@ -6,6 +6,7 @@ from app.core.config import settings
 from app.db.database import Base, engine
 
 # Import every model so its table is registered on Base.metadata.
+from app.models.audit_log import AuditLog  # noqa: F401
 from app.models.ai_conversation import AiConversation, AiMessage  # noqa: F401
 from app.models.emergency import EmergencyEvent  # noqa: F401
 from app.models.notification import Notification  # noqa: F401

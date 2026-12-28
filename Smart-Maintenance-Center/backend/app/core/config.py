@@ -30,6 +30,19 @@ class Settings(BaseSettings):
     # documented demo accounts on startup. Never enable with real data.
     DEMO_MODE: bool = False
 
+    # SLA windows in minutes, per priority. Response = until a
+    # technician accepts (or an admin assigns a critical/waiting
+    # ticket); resolution = until the ticket is completed.
+    # Defaults: urgent 15m/4h, high 1h/24h, normal 4h/72h, low 24h/7d.
+    SLA_URGENT_RESPONSE_MINUTES: int = 15
+    SLA_URGENT_RESOLUTION_MINUTES: int = 240
+    SLA_HIGH_RESPONSE_MINUTES: int = 60
+    SLA_HIGH_RESOLUTION_MINUTES: int = 1440
+    SLA_NORMAL_RESPONSE_MINUTES: int = 240
+    SLA_NORMAL_RESOLUTION_MINUTES: int = 4320
+    SLA_LOW_RESPONSE_MINUTES: int = 1440
+    SLA_LOW_RESOLUTION_MINUTES: int = 10080
+
     # Comma-separated frontend origins allowed by CORS (local dev defaults).
     CORS_ORIGINS: str = "http://localhost:5173,http://127.0.0.1:5173"
 

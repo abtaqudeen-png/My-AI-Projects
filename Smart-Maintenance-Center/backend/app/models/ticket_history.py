@@ -20,6 +20,8 @@ class TicketEventType(str, enum.Enum):
     COMPLETED = "completed"
     CANCELLED = "cancelled"
     REASSIGNED = "reassigned"
+    CLASSIFICATION_UPDATED = "classification_updated"
+    SLA_ESCALATED = "sla_escalated"
 
 
 class TicketHistory(Base):

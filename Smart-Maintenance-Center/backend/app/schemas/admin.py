@@ -59,3 +59,69 @@ class AdminStatsResponse(BaseModel):
     total_assignments: int
     assignments_by_status: dict[str, int]
     technician_workloads: list[TechnicianWorkload]
+
+
+from datetime import datetime
+
+from app.models.ticket import TicketPriority, TicketSeverity
+from app.schemas.ticket import TicketResponse
+
+
+class ClassificationUpdate(BaseModel):
+    """Admin edit of type/severity/priority; reason is mandatory and
+    the safety floor is enforced in the service."""
+
+    maintenance_type: str | None = Field(default=None, max_length=50)
+    severity: TicketSeverity | None = None
+    priority: TicketPriority | None = None
+    reason: str = Field(min_length=3, max_length=1000)
+
+    _strip_reason = field_validator("reason", mode="before")(_strip)
+
+
+class BulkAssignRequest(BaseModel):
+    ticket_ids: list[int] = Field(min_length=1, max_length=100)
+
+
+class BulkPriorityRequest(BaseModel):
+    ticket_ids: list[int] = Field(min_length=1, max_length=100)
+    priority: TicketPriority
+    reason: str = Field(min_length=3, max_length=1000)
+
+    _strip_reason = field_validator("reason", mode="before")(_strip)
+
+
+class BulkItemResult(BaseModel):
+    ticket_id: int
+    ok: bool
+    technician_id: int | None = None
+    error: str | None = None
+
+
+class BulkResult(BaseModel):
+    results: list[BulkItemResult]
+    succeeded: int
+    failed: int
+
+
+class AdminAlertsResponse(BaseModel):
+    critical_open: int
+    overdue: int
+    response_overdue: int
+    resolution_overdue: int
+    waiting_assignment: int
+    escalated_now: int
+    queue: list[TicketResponse]
+
+
+class AuditLogResponse(BaseModel):
+    id: int
+    actor_id: int | None = None
+    actor_name: str | None = None
+    action: str
+    entity_type: str
+    entity_id: int | None = None
+    before: str | None = None
+    after: str | None = None
+    reason: str | None = None
+    created_at: datetime

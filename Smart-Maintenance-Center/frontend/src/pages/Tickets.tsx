@@ -1,60 +1,111 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { PlusCircle, RefreshCw, Search } from 'lucide-react';
+import { Download, PlusCircle, Printer, RefreshCw, Search } from 'lucide-react';
 import { PageHead } from '../components/Layout';
 import { TicketCard } from '../components/TicketCard';
-import { EmptyState, ErrorBanner, Spinner } from '../components/ui';
+import {
+  EmptyState,
+  ErrorBanner,
+  ConfirmModal,
+  ReasonModal,
+  Spinner,
+  useToast,
+} from '../components/ui';
 import { api, errorMessage } from '../lib/api';
 import { homePathForRole, useAuth } from '../lib/auth';
-import { ticketStatusLabels, ticketStatuses } from '../lib/labels';
-import type { Ticket, TicketStatus } from '../lib/types';
+import {
+  maintenanceTypes,
+  priorities,
+  priorityLabels,
+  severities,
+  severityLabels,
+  ticketStatusLabels,
+  ticketStatuses,
+} from '../lib/labels';
+import type {
+  Priority,
+  Severity,
+  Ticket,
+  TicketFilters,
+  TicketStatus,
+  User,
+} from '../lib/types';
 
 export function TicketsPage() {
   const { user } = useAuth();
+  const toast = useToast();
   const location = useLocation();
   const initialStatus = (location.state as { status?: TicketStatus } | null)
     ?.status;
+  const isAdmin = user?.role === 'admin';
   const [tickets, setTickets] = useState<Ticket[]>([]);
+  const [technicians, setTechnicians] = useState<User[]>([]);
   const [status, setStatus] = useState<TicketStatus | ''>(initialStatus ?? '');
+  const [severity, setSeverity] = useState<Severity | ''>('');
+  const [priority, setPriority] = useState<Priority | ''>('');
+  const [maintenanceType, setMaintenanceType] = useState('');
+  const [technicianId, setTechnicianId] = useState('');
+  const [building, setBuilding] = useState('');
+  const [apartment, setApartment] = useState('');
+  const [dateFrom, setDateFrom] = useState('');
+  const [dateTo, setDateTo] = useState('');
+  const [criticalOnly, setCriticalOnly] = useState(false);
+  const [overdueOnly, setOverdueOnly] = useState(false);
+  const [sort, setSort] = useState<'newest' | 'urgency'>('newest');
   const [search, setSearch] = useState('');
+  const [selected, setSelected] = useState<Set<number>>(new Set());
+  const [bulkPriority, setBulkPriority] = useState<Priority>('high');
+  const [bulkDialog, setBulkDialog] = useState<'assign' | 'priority' | null>(
+    null,
+  );
+  const [busy, setBusy] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+
+  const filters = useCallback((): TicketFilters => {
+    return {
+      status: status || undefined,
+      severity: severity || undefined,
+      priority: priority || undefined,
+      maintenance_type: maintenanceType || undefined,
+      technician_id: technicianId ? Number(technicianId) : undefined,
+      building_number: building.trim() || undefined,
+      apartment_number: apartment.trim() || undefined,
+      date_from: dateFrom ? new Date(dateFrom).toISOString() : undefined,
+      date_to: dateTo ? new Date(dateTo).toISOString() : undefined,
+      critical_only: criticalOnly || undefined,
+      overdue_only: overdueOnly || undefined,
+      search: search.trim() || undefined,
+      sort,
+      limit: 200,
+    };
+  }, [
+    status, severity, priority, maintenanceType, technicianId, building,
+    apartment, dateFrom, dateTo, criticalOnly, overdueOnly, search, sort,
+  ]);
 
   const load = useCallback(async () => {
     setLoading(true);
     setError('');
     try {
-      setTickets(await api.listTickets(status || undefined));
+      setTickets(await api.listTicketsFiltered(filters()));
+      setSelected(new Set());
     } catch (err) {
       setError(errorMessage(err));
     } finally {
       setLoading(false);
     }
-  }, [status]);
+  }, [filters]);
 
   useEffect(() => {
     void load();
   }, [load]);
 
-  const visible = useMemo(() => {
-    const term = search.trim().toLowerCase();
-    if (!term) return tickets;
-    return tickets.filter((ticket) =>
-      [
-        String(ticket.id),
-        ticket.title,
-        ticket.description,
-        ticket.maintenance_type,
-        ticket.building_number,
-        ticket.apartment_number,
-        ticket.customer_name ?? '',
-        ticket.technician_name ?? '',
-      ]
-        .join(' ')
-        .toLowerCase()
-        .includes(term),
-    );
-  }, [tickets, search]);
+  useEffect(() => {
+    if (isAdmin) {
+      api.adminListUsers('technician').then(setTechnicians).catch(() => []);
+    }
+  }, [isAdmin]);
 
   if (!user) return null;
   const home = homePathForRole(user.role);
@@ -66,10 +117,53 @@ export function TicketsPage() {
         : 'بلاغاتي';
   const subtitle =
     user.role === 'admin'
-      ? 'متابعة جميع بلاغات الصيانة وإدارتها.'
+      ? 'متابعة جميع بلاغات الصيانة وإدارتها، مع فلاتر وتصدير وإجراءات جماعية.'
       : user.role === 'technician'
         ? 'البلاغات المسندة إليك حاليًا وسجل بلاغاتك السابقة.'
         : 'بلاغات الصيانة الخاصة بك وحالتها الحالية.';
+
+  const toggleSelected = (id: number) => {
+    setSelected((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  };
+
+  const runBulk = async (kind: 'assign' | 'priority', reason?: string) => {
+    setBusy(true);
+    try {
+      const ids = [...selected];
+      const result =
+        kind === 'assign'
+          ? await api.adminBulkAssign(ids)
+          : await api.adminBulkPriority(ids, bulkPriority, reason ?? '');
+      const failures = result.results.filter((r) => !r.ok);
+      toast(
+        failures.length === 0 ? 'success' : 'error',
+        `اكتمل الإجراء الجماعي: نجح ${result.succeeded} وفشل ${result.failed}` +
+          (failures.length
+            ? ` — أول فشل: بلاغ #${failures[0].ticket_id}: ${failures[0].error}`
+            : ''),
+      );
+      setBulkDialog(null);
+      await load();
+    } catch (err) {
+      toast('error', errorMessage(err));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const exportCsv = async () => {
+    try {
+      await api.adminExportTicketsCsv(filters());
+      toast('success', 'تم تنزيل ملف CSV متوافق مع Excel.');
+    } catch (err) {
+      toast('error', errorMessage(err));
+    }
+  };
 
   return (
     <>
@@ -81,6 +175,24 @@ export function TicketsPage() {
             <button type="button" className="btn btn-ghost" onClick={() => void load()}>
               <RefreshCw size={16} /> تحديث
             </button>
+            {isAdmin ? (
+              <>
+                <button
+                  type="button"
+                  className="btn btn-ghost"
+                  onClick={() => void exportCsv()}
+                >
+                  <Download size={16} /> تصدير CSV (Excel)
+                </button>
+                <button
+                  type="button"
+                  className="btn btn-ghost"
+                  onClick={() => window.print()}
+                >
+                  <Printer size={16} /> طباعة
+                </button>
+              </>
+            ) : null}
             {user.role === 'customer' ? (
               <Link to={`${home}/tickets/new`} className="btn btn-primary">
                 <PlusCircle size={17} /> بلاغ جديد
@@ -117,13 +229,175 @@ export function TicketsPage() {
             ))}
           </select>
         </label>
+        {isAdmin ? (
+          <>
+            <label className="field field-inline">
+              <span>الخطورة</span>
+              <select
+                value={severity}
+                onChange={(e) => setSeverity(e.target.value as Severity | '')}
+              >
+                <option value="">الكل</option>
+                {severities.map((value) => (
+                  <option key={value} value={value}>
+                    {severityLabels[value]}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="field field-inline">
+              <span>الأولوية</span>
+              <select
+                value={priority}
+                onChange={(e) => setPriority(e.target.value as Priority | '')}
+              >
+                <option value="">الكل</option>
+                {priorities.map((value) => (
+                  <option key={value} value={value}>
+                    {priorityLabels[value]}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="field field-inline">
+              <span>النوع</span>
+              <select
+                value={maintenanceType}
+                onChange={(e) => setMaintenanceType(e.target.value)}
+              >
+                <option value="">كل الأنواع</option>
+                {maintenanceTypes.map((value) => (
+                  <option key={value} value={value}>
+                    {value}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="field field-inline">
+              <span>الفني</span>
+              <select
+                value={technicianId}
+                onChange={(e) => setTechnicianId(e.target.value)}
+              >
+                <option value="">كل الفنيين</option>
+                {technicians.map((tech) => (
+                  <option key={tech.id} value={tech.id}>
+                    {tech.full_name}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="field field-inline">
+              <span>المبنى</span>
+              <input
+                value={building}
+                onChange={(e) => setBuilding(e.target.value)}
+                inputMode="numeric"
+              />
+            </label>
+            <label className="field field-inline">
+              <span>الشقة</span>
+              <input
+                value={apartment}
+                onChange={(e) => setApartment(e.target.value)}
+                inputMode="numeric"
+              />
+            </label>
+            <label className="field field-inline">
+              <span>من تاريخ</span>
+              <input
+                type="date"
+                value={dateFrom}
+                onChange={(e) => setDateFrom(e.target.value)}
+              />
+            </label>
+            <label className="field field-inline">
+              <span>إلى تاريخ</span>
+              <input
+                type="date"
+                value={dateTo}
+                onChange={(e) => setDateTo(e.target.value)}
+              />
+            </label>
+            <label className="field field-inline">
+              <span>الترتيب</span>
+              <select
+                value={sort}
+                onChange={(e) =>
+                  setSort(e.target.value as 'newest' | 'urgency')
+                }
+              >
+                <option value="newest">الأحدث أولًا</option>
+                <option value="urgency">الأهمية: الحرجة والمتأخرة أولًا</option>
+              </select>
+            </label>
+            <label className="check-field">
+              <input
+                type="checkbox"
+                checked={criticalOnly}
+                onChange={(e) => setCriticalOnly(e.target.checked)}
+              />
+              الحرجة فقط
+            </label>
+            <label className="check-field">
+              <input
+                type="checkbox"
+                checked={overdueOnly}
+                onChange={(e) => setOverdueOnly(e.target.checked)}
+              />
+              المتأخرة SLA فقط
+            </label>
+          </>
+        ) : null}
       </div>
+
+      {isAdmin && selected.size > 0 ? (
+        <div className="bulk-bar card">
+          <strong>المحدد: {selected.size} بلاغ</strong>
+          <button
+            type="button"
+            className="btn btn-secondary btn-sm"
+            disabled={busy}
+            onClick={() => setBulkDialog('assign')}
+          >
+            إسناد جماعي للمنتظرة
+          </button>
+          <label className="field field-inline">
+            <span>أولوية جديدة</span>
+            <select
+              value={bulkPriority}
+              onChange={(e) => setBulkPriority(e.target.value as Priority)}
+            >
+              {priorities.map((value) => (
+                <option key={value} value={value}>
+                  {priorityLabels[value]}
+                </option>
+              ))}
+            </select>
+          </label>
+          <button
+            type="button"
+            className="btn btn-secondary btn-sm"
+            disabled={busy}
+            onClick={() => setBulkDialog('priority')}
+          >
+            تغيير الأولوية جماعيًا
+          </button>
+          <button
+            type="button"
+            className="btn btn-ghost btn-sm"
+            onClick={() => setSelected(new Set())}
+          >
+            إلغاء التحديد
+          </button>
+        </div>
+      ) : null}
 
       {loading ? (
         <Spinner label="جارٍ تحميل البلاغات…" />
       ) : error ? (
         <ErrorBanner message={error} onRetry={() => void load()} />
-      ) : visible.length === 0 ? (
+      ) : tickets.length === 0 ? (
         <EmptyState
           title="لا توجد بلاغات مطابقة"
           hint={
@@ -134,19 +408,59 @@ export function TicketsPage() {
         />
       ) : (
         <>
-          <p className="result-count">عدد البلاغات المعروضة: {visible.length}</p>
+          <p className="result-count">عدد البلاغات المعروضة: {tickets.length}</p>
           <div className="ticket-grid">
-            {visible.map((ticket) => (
-              <TicketCard
-                key={ticket.id}
-                ticket={ticket}
-                basePath={home}
-                showCustomer={user.role !== 'customer'}
-              />
-            ))}
+            {tickets.map((ticket) =>
+              isAdmin ? (
+                <div key={ticket.id} className="ticket-select-wrap">
+                  <label className="ticket-select">
+                    <input
+                      type="checkbox"
+                      checked={selected.has(ticket.id)}
+                      onChange={() => toggleSelected(ticket.id)}
+                      aria-label={`تحديد البلاغ ${ticket.id}`}
+                    />
+                    تحديد
+                  </label>
+                  <TicketCard
+                    ticket={ticket}
+                    basePath={home}
+                    showCustomer
+                  />
+                </div>
+              ) : (
+                <TicketCard
+                  key={ticket.id}
+                  ticket={ticket}
+                  basePath={home}
+                  showCustomer={user.role !== 'customer'}
+                />
+              ),
+            )}
           </div>
         </>
       )}
+
+      {bulkDialog === 'assign' ? (
+        <ConfirmModal
+          title="إسناد جماعي"
+          description={`سيُسند كل بلاغ منتظر من المحدد (${selected.size}) إلى الفني الأقل حملًا، وتُعرض نتيجة كل بلاغ على حدة وتُسجَّل في التدقيق.`}
+          submitLabel="تنفيذ الإسناد الجماعي"
+          busy={busy}
+          onCancel={() => setBulkDialog(null)}
+          onConfirm={() => void runBulk('assign')}
+        />
+      ) : null}
+      {bulkDialog === 'priority' ? (
+        <ReasonModal
+          title="تغيير أولوية جماعي"
+          description={`ستتغير أولوية البلاغات المحددة (${selected.size}) إلى «${priorityLabels[bulkPriority]}» مع احترام حد السلامة لكل بلاغ، ويُسجَّل السبب في التدقيق.`}
+          submitLabel="تنفيذ التغيير"
+          busy={busy}
+          onCancel={() => setBulkDialog(null)}
+          onSubmit={(reason) => void runBulk('priority', reason)}
+        />
+      ) : null}
     </>
   );
 }

@@ -16,16 +16,23 @@ Invisible tickets are reported as 404 so existence is not leaked.
 
 from datetime import datetime, timezone
 
+from sqlalchemy import case, or_
 from sqlalchemy.orm import Session, joinedload
 
 from app.ai.classifier import classify as ml_classify
 from app.models.notification import NotificationType
-from app.models.ticket import Ticket, TicketStatus
+from app.models.ticket import (
+    Ticket,
+    TicketPriority,
+    TicketSeverity,
+    TicketStatus,
+)
 from app.models.ticket_assignment import AssignmentStatus, TicketAssignment
 from app.models.ticket_history import TicketEventType, TicketHistory
 from app.models.user import User, UserRole
 from app.schemas.ticket import TicketCreate
-from app.services import emergency_service, notification_service
+from app.services import emergency_service, notification_service, sla_service
+from app.services.audit_service import record_audit
 from app.services.analysis_service import (
     AnalysisResult,
     analyze_description,
@@ -69,11 +76,104 @@ def list_tickets(
     status: TicketStatus | None = None,
     limit: int = 50,
     offset: int = 0,
+    *,
+    severity: TicketSeverity | None = None,
+    priority: TicketPriority | None = None,
+    maintenance_type: str | None = None,
+    technician_id: int | None = None,
+    building_number: str | None = None,
+    apartment_number: str | None = None,
+    date_from: datetime | None = None,
+    date_to: datetime | None = None,
+    critical_only: bool = False,
+    overdue_only: bool = False,
+    search: str | None = None,
+    sort: str = "newest",
 ) -> list[Ticket]:
+    """Visibility-scoped list. Advanced filters apply within the
+    caller's visibility (admin sees all; customer/technician isolation
+    is unchanged). ``sort="urgency"`` puts critical, then overdue,
+    then highest priority / nearest resolution deadline first."""
     query = _visible_query(db, user)
     if status is not None:
         query = query.filter(Ticket.status == status)
-    return query.order_by(Ticket.id.desc()).offset(offset).limit(limit).all()
+    if severity is not None:
+        query = query.filter(Ticket.severity == severity)
+    if priority is not None:
+        query = query.filter(Ticket.priority == priority)
+    if maintenance_type:
+        query = query.filter(Ticket.maintenance_type == maintenance_type)
+    if technician_id is not None:
+        query = query.filter(Ticket.technician_id == technician_id)
+    if building_number:
+        query = query.filter(Ticket.building_number == building_number)
+    if apartment_number:
+        query = query.filter(Ticket.apartment_number == apartment_number)
+    if date_from is not None:
+        query = query.filter(Ticket.created_at >= date_from)
+    if date_to is not None:
+        query = query.filter(Ticket.created_at <= date_to)
+    if critical_only:
+        query = query.filter(Ticket.severity == TicketSeverity.CRITICAL)
+    if overdue_only:
+        now = _now()
+        query = query.filter(
+            Ticket.status.in_(sla_service.OPEN_STATUSES),
+            or_(
+                Ticket.resolution_due_at < now,
+                (Ticket.responded_at.is_(None))
+                & (Ticket.response_due_at < now),
+            ),
+        )
+    if search:
+        like = f"%{search.strip()}%"
+        query = query.filter(
+            or_(
+                Ticket.title.ilike(like),
+                Ticket.description.ilike(like),
+                Ticket.maintenance_type.ilike(like),
+                Ticket.building_number.ilike(like),
+                Ticket.apartment_number.ilike(like),
+            )
+        )
+    if sort == "urgency":
+        now = _now()
+        severity_rank = case(
+            (Ticket.severity == TicketSeverity.CRITICAL, 0),
+            (Ticket.severity == TicketSeverity.HIGH, 1),
+            (Ticket.severity == TicketSeverity.MEDIUM, 2),
+            else_=3,
+        )
+        overdue_rank = case(
+            (
+                Ticket.status.in_(sla_service.OPEN_STATUSES)
+                & (
+                    (Ticket.resolution_due_at < now)
+                    | (
+                        Ticket.responded_at.is_(None)
+                        & (Ticket.response_due_at < now)
+                    )
+                ),
+                0,
+            ),
+            else_=1,
+        )
+        priority_rank = case(
+            (Ticket.priority == TicketPriority.URGENT, 0),
+            (Ticket.priority == TicketPriority.HIGH, 1),
+            (Ticket.priority == TicketPriority.NORMAL, 2),
+            else_=3,
+        )
+        query = query.order_by(
+            severity_rank,
+            overdue_rank,
+            priority_rank,
+            Ticket.resolution_due_at.asc().nullslast(),
+            Ticket.id.desc(),
+        )
+    else:
+        query = query.order_by(Ticket.id.desc())
+    return query.offset(offset).limit(limit).all()
 
 
 def get_visible_ticket(db: Session, user: User, ticket_id: int) -> Ticket:
@@ -345,11 +445,16 @@ def create_ticket(db: Session, customer_id: int, data: TicketCreate) -> Ticket:
             apartment_number=customer.apartment_number or "",
             severity=analysis.severity,
             priority=analysis.priority,
+            severity_floor=analysis.severity,
+            classification_source="system_rules",
             fault_location=analysis.fault_location,
             started_since=analysis.started_since,
             status=TicketStatus.NEW,
             customer_id=customer_id,
         )
+        created_base = _now()
+        ticket.created_at = created_base
+        sla_service.apply_sla_deadlines(ticket, created_base)
         db.add(ticket)
         db.flush()
 
@@ -468,6 +573,8 @@ def accept_ticket(db: Session, ticket_id: int, technician_id: int) -> Ticket:
 
         assignment.status = AssignmentStatus.ACCEPTED
         assignment.responded_at = _now()
+        if ticket.responded_at is None:
+            ticket.responded_at = assignment.responded_at
         previous = ticket.status
         ticket.status = TicketStatus.ACCEPTED
         db.flush()
@@ -700,6 +807,13 @@ def cancel_ticket(
         ticket.cancellation_reason = reason
         ticket.cancelled_at = _now()
         db.flush()
+        record_audit(
+            db, actor_id=actor_id, action="ticket.cancelled",
+            entity_type="ticket", entity_id=ticket.id,
+            before={"status": previous.value},
+            after={"status": TicketStatus.CANCELLED.value},
+            reason=reason,
+        )
 
         record_history(
             db, ticket, TicketEventType.CANCELLED, actor_id=actor_id,
@@ -741,6 +855,18 @@ def admin_assign_ticket(db: Session, ticket_id: int, admin_id: int) -> Ticket:
             raise ServiceError(
                 409, "لا يوجد فني مؤهل متاح حاليًا لإسناد هذا البلاغ"
             )
+        if ticket.responded_at is None:
+            ticket.responded_at = _now()
+        record_audit(
+            db, actor_id=admin_id, action="ticket.assigned",
+            entity_type="ticket", entity_id=ticket.id,
+            before={"technician_id": None, "status": TicketStatus.NEW.value},
+            after={
+                "technician_id": assignment.technician_id,
+                "status": TicketStatus.ASSIGNED.value,
+            },
+        )
+        db.flush()
     return _get_ticket_or_404(db, ticket_id)
 
 
@@ -775,6 +901,14 @@ def admin_reassign_ticket(
         _reassign_after_refusal(
             db, ticket, admin_id, "أعادت الإدارة إسناد", reason
         )
+        record_audit(
+            db, actor_id=admin_id, action="ticket.reassigned",
+            entity_type="ticket", entity_id=ticket.id,
+            before={"technician_id": previous_technician_id},
+            after={"technician_id": ticket.technician_id},
+            reason=reason,
+        )
+        db.flush()
     return _get_ticket_or_404(db, ticket_id)
 
 

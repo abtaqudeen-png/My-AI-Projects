@@ -72,6 +72,36 @@ class Ticket(Base):
         default=TicketStatus.NEW,
     )
 
+    # Safety floor: the lowest severity an admin edit may set. Set by
+    # the system safety rules at creation (never lowered automatically
+    # or by ML/LLM); admin edits may raise severity freely and lower
+    # it only down to this floor, with a recorded reason.
+    severity_floor = Column(
+        Enum(TicketSeverity, native_enum=False),
+        nullable=False,
+        default=TicketSeverity.LOW,
+    )
+
+    # Who set the current classification: "system_rules" at creation,
+    # "admin" after an admin classification edit.
+    classification_source = Column(
+        String(30), nullable=False, default="system_rules"
+    )
+
+    # SLA deadlines (derived from priority at creation and recomputed
+    # from created_at when an admin changes priority/severity).
+    response_due_at = Column(DateTime(timezone=True), nullable=True)
+    resolution_due_at = Column(DateTime(timezone=True), nullable=True)
+    # First response moment: technician acceptance, or an admin
+    # assigning a waiting/critical ticket.
+    responded_at = Column(DateTime(timezone=True), nullable=True)
+    # Highest SLA escalation level already notified to admins
+    # (0 none, 1 response overdue, 2 resolution overdue,
+    # 3 resolution overdue by a full extra window). Persisted so
+    # repeated checks never re-notify the same level.
+    sla_escalation_level = Column(Integer, nullable=False, default=0)
+    sla_escalated_at = Column(DateTime(timezone=True), nullable=True)
+
     # Extracted explicitly from the customer's description by the
     # analysis engine (system rules today); null when not mentioned.
     fault_location = Column(String(100), nullable=True)

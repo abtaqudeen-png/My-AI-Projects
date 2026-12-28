@@ -50,6 +50,15 @@ export interface Ticket {
   completed_at: string | null;
   cancellation_reason: string | null;
   cancelled_at: string | null;
+  severity_floor: Severity;
+  classification_source: string;
+  response_due_at: string | null;
+  resolution_due_at: string | null;
+  responded_at: string | null;
+  sla_escalation_level: number;
+  sla_state: string;
+  is_overdue: boolean;
+  escalation_level: number;
   created_at: string;
   updated_at: string;
 }
@@ -118,7 +127,9 @@ export type TicketEventType =
   | 'started'
   | 'completed'
   | 'cancelled'
-  | 'reassigned';
+  | 'reassigned'
+  | 'classification_updated'
+  | 'sla_escalated';
 
 export interface TicketHistoryEntry {
   id: number;
@@ -182,4 +193,56 @@ export interface AdminStats {
   total_assignments: number;
   assignments_by_status: Record<string, number>;
   technician_workloads: TechnicianWorkload[];
+}
+
+
+export interface AdminAlerts {
+  critical_open: number;
+  overdue: number;
+  response_overdue: number;
+  resolution_overdue: number;
+  waiting_assignment: number;
+  escalated_now: number;
+  queue: Ticket[];
+}
+
+export interface AuditLogEntry {
+  id: number;
+  actor_id: number | null;
+  actor_name: string | null;
+  action: string;
+  entity_type: string;
+  entity_id: number | null;
+  before: string | null;
+  after: string | null;
+  reason: string | null;
+  created_at: string;
+}
+
+export interface BulkResult {
+  results: {
+    ticket_id: number;
+    ok: boolean;
+    technician_id: number | null;
+    error: string | null;
+  }[];
+  succeeded: number;
+  failed: number;
+}
+
+export interface TicketFilters {
+  status?: TicketStatus;
+  severity?: Severity;
+  priority?: Priority;
+  maintenance_type?: string;
+  technician_id?: number;
+  building_number?: string;
+  apartment_number?: string;
+  date_from?: string;
+  date_to?: string;
+  critical_only?: boolean;
+  overdue_only?: boolean;
+  search?: string;
+  sort?: 'newest' | 'urgency';
+  limit?: number;
 }

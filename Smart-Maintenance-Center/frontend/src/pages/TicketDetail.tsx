@@ -5,7 +5,9 @@ import {
   CalendarClock,
   CheckCircle2,
   Loader2,
+  PencilLine,
   PlayCircle,
+  Printer,
   RefreshCw,
   Repeat2,
   UserCheck,
@@ -30,9 +32,21 @@ import { homePathForRole, useAuth } from '../lib/auth';
 import {
   eventLabels,
   formatDateTime,
+  maintenanceTypes,
+  priorities,
+  priorityLabels,
+  severities,
+  severityLabels,
+  slaStateLabels,
   ticketStatusLabels,
 } from '../lib/labels';
-import type { Assignment, Ticket, TicketHistoryEntry } from '../lib/types';
+import type {
+  Assignment,
+  Priority,
+  Severity,
+  Ticket,
+  TicketHistoryEntry,
+} from '../lib/types';
 
 type Dialog =
   | 'reject'
@@ -44,6 +58,7 @@ type Dialog =
   | 'complete'
   | 'assign'
   | 'arrival'
+  | 'edit'
   | null;
 
 function toLocalInputValue(date: Date): string {
@@ -65,6 +80,11 @@ export function TicketDetailPage() {
   const [busy, setBusy] = useState(false);
   const [arrival, setArrival] = useState('');
   const [arrivalError, setArrivalError] = useState('');
+  const [editType, setEditType] = useState('');
+  const [editSeverity, setEditSeverity] = useState<Severity>('medium');
+  const [editPriority, setEditPriority] = useState<Priority>('normal');
+  const [editReason, setEditReason] = useState('');
+  const [editError, setEditError] = useState('');
 
   const load = useCallback(async () => {
     if (!Number.isInteger(ticketId) || ticketId <= 0) {
@@ -174,6 +194,13 @@ export function TicketDetailPage() {
             <button type="button" className="btn btn-ghost" onClick={() => void load()}>
               <RefreshCw size={16} /> تحديث
             </button>
+            <button
+              type="button"
+              className="btn btn-ghost"
+              onClick={() => window.print()}
+            >
+              <Printer size={16} /> طباعة
+            </button>
             <Link to={`${home}/tickets`} className="btn btn-ghost">
               <ArrowRight size={16} /> كل البلاغات
             </Link>
@@ -186,6 +213,11 @@ export function TicketDetailPage() {
           <TicketStatusBadge status={ticket.status} />
           <SeverityBadge severity={ticket.severity} />
           <PriorityBadge priority={ticket.priority} />
+          {ticket.is_overdue ? (
+            <span className="badge badge-alert">
+              متأخر SLA (مستوى {ticket.escalation_level})
+            </span>
+          ) : null}
         </div>
         <p className="detail-desc">{ticket.description}</p>
         <dl className="info-grid">
@@ -233,6 +265,29 @@ export function TicketDetailPage() {
             <dt>الإنهاء</dt>
             <dd>{formatDateTime(ticket.completed_at)}</dd>
           </div>
+          <div>
+            <dt>مهلة الاستجابة SLA</dt>
+            <dd>{formatDateTime(ticket.response_due_at)}</dd>
+          </div>
+          <div>
+            <dt>مهلة الإصلاح SLA</dt>
+            <dd>{formatDateTime(ticket.resolution_due_at)}</dd>
+          </div>
+          <div>
+            <dt>حالة SLA</dt>
+            <dd>{slaStateLabels[ticket.sla_state] ?? ticket.sla_state}</dd>
+          </div>
+          {user.role === 'admin' ? (
+            <div>
+              <dt>حد السلامة / مصدر التصنيف</dt>
+              <dd>
+                {severityLabels[ticket.severity_floor]} /{' '}
+                {ticket.classification_source === 'admin'
+                  ? 'تعديل إدارة'
+                  : 'قواعد النظام'}
+              </dd>
+            </div>
+          ) : null}
           {ticket.status === 'cancelled' ? (
             <div>
               <dt>سبب الإلغاء</dt>
@@ -338,6 +393,23 @@ export function TicketDetailPage() {
             </button>
           ) : null}
 
+          {user.role === 'admin' && isOpen ? (
+            <button
+              type="button"
+              className="btn btn-secondary"
+              disabled={busy}
+              onClick={() => {
+                setEditType(ticket.maintenance_type);
+                setEditSeverity(ticket.severity);
+                setEditPriority(ticket.priority);
+                setEditReason('');
+                setEditError('');
+                setDialog('edit');
+              }}
+            >
+              <PencilLine size={17} /> تعديل التصنيف
+            </button>
+          ) : null}
           {canCancel ? (
             <button
               type="button"
@@ -555,6 +627,104 @@ export function TicketDetailPage() {
             )
           }
         />
+      ) : null}
+      {dialog === 'edit' ? (
+        <Modal title="تعديل تصنيف البلاغ" onClose={() => setDialog(null)}>
+          <p className="modal-desc">
+            لا يمكن تخفيض الخطورة دون حد السلامة الذي حددته قواعد النظام
+            ({severityLabels[ticket.severity_floor]}). يُسجَّل التعديل وسببه
+            في سجل البلاغ وسجل التدقيق، ويُبلَّغ العميل والفني.
+          </p>
+          <div className="form-grid">
+            <label className="field">
+              <span>نوع الصيانة</span>
+              <select
+                value={editType}
+                onChange={(e) => setEditType(e.target.value)}
+              >
+                {maintenanceTypes.map((value) => (
+                  <option key={value} value={value}>
+                    {value}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="field">
+              <span>الخطورة</span>
+              <select
+                value={editSeverity}
+                onChange={(e) => setEditSeverity(e.target.value as Severity)}
+              >
+                {severities.map((value) => (
+                  <option key={value} value={value}>
+                    {severityLabels[value]}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="field">
+              <span>الأولوية</span>
+              <select
+                value={editPriority}
+                onChange={(e) => setEditPriority(e.target.value as Priority)}
+              >
+                {priorities.map((value) => (
+                  <option key={value} value={value}>
+                    {priorityLabels[value]}
+                  </option>
+                ))}
+              </select>
+            </label>
+          </div>
+          <label className="field">
+            <span>سبب التعديل *</span>
+            <textarea
+              value={editReason}
+              maxLength={1000}
+              rows={3}
+              onChange={(e) => {
+                setEditReason(e.target.value);
+                setEditError('');
+              }}
+              placeholder="اكتب سبب تعديل التصنيف…"
+            />
+          </label>
+          {editError ? <p className="field-error">{editError}</p> : null}
+          <div className="modal-actions">
+            <button
+              type="button"
+              className="btn btn-ghost"
+              disabled={busy}
+              onClick={() => setDialog(null)}
+            >
+              تراجع
+            </button>
+            <button
+              type="button"
+              className="btn btn-primary"
+              disabled={busy}
+              onClick={() => {
+                if (editReason.trim().length < 3) {
+                  setEditError('سبب التعديل إلزامي (3 أحرف على الأقل).');
+                  return;
+                }
+                void run(
+                  () =>
+                    api.adminUpdateClassification(ticketId, {
+                      maintenance_type: editType,
+                      severity: editSeverity,
+                      priority: editPriority,
+                      reason: editReason.trim(),
+                    }),
+                  () => 'تم تعديل تصنيف البلاغ وتسجيله في التدقيق.',
+                );
+              }}
+            >
+              {busy ? <Loader2 className="spin" size={17} /> : null}
+              حفظ التصنيف
+            </button>
+          </div>
+        </Modal>
       ) : null}
       {dialog === 'arrival' ? (
         <Modal title="تحديد موعد الوصول" onClose={() => setDialog(null)}>

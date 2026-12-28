@@ -10,6 +10,7 @@ import {
   PlusCircle,
   RefreshCw,
   ShieldCheck,
+  Siren,
   UserRound,
   Users,
   Wrench,
@@ -29,6 +30,7 @@ import {
   ticketStatuses,
 } from '../lib/labels';
 import type {
+  AdminAlerts,
   AdminStats,
   AppNotification,
   Ticket,
@@ -74,6 +76,7 @@ export function DashboardPage() {
   const { user } = useAuth();
   const [tickets, setTickets] = useState<Ticket[]>([]);
   const [stats, setStats] = useState<AdminStats | null>(null);
+  const [alerts, setAlerts] = useState<AdminAlerts | null>(null);
   const [notifications, setNotifications] = useState<AppNotification[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -83,14 +86,19 @@ export function DashboardPage() {
     setLoading(true);
     setError('');
     try {
-      const [ticketData, notificationData, statsData] = await Promise.all([
-        api.listTickets(),
-        api.listNotifications(false, 5).catch(() => [] as AppNotification[]),
-        user.role === 'admin' ? api.adminStats() : Promise.resolve(null),
-      ]);
+      const [ticketData, notificationData, statsData, alertsData] =
+        await Promise.all([
+          api.listTickets(),
+          api.listNotifications(false, 5).catch(() => [] as AppNotification[]),
+          user.role === 'admin' ? api.adminStats() : Promise.resolve(null),
+          user.role === 'admin'
+            ? api.adminAlerts(10).catch(() => null)
+            : Promise.resolve(null),
+        ]);
       setTickets(ticketData);
       setNotifications(notificationData);
       setStats(statsData);
+      setAlerts(alertsData);
     } catch (err) {
       setError(errorMessage(err));
     } finally {
@@ -191,6 +199,56 @@ export function DashboardPage() {
                 <StatCard icon={<UserRound size={22} />} label="العملاء" value={stats.customers} />
                 <StatCard icon={<ShieldCheck size={22} />} label="الفنيون النشطون" value={stats.active_technicians} tone="tone-green" />
               </div>
+
+              {alerts ? (
+                <section className="card alerts-panel">
+                  <h2 className="section-title">
+                    <Siren size={19} /> تنبيهات SLA والحرجة
+                  </h2>
+                  <div className="alerts-counts">
+                    <span className="badge badge-alert">
+                      حرجة مفتوحة: {alerts.critical_open}
+                    </span>
+                    <span className="badge badge-alert">
+                      متأخرة: {alerts.overdue}
+                    </span>
+                    <span className="badge badge-warn">
+                      تجاوز الاستجابة: {alerts.response_overdue}
+                    </span>
+                    <span className="badge badge-alert">
+                      تجاوز الإصلاح: {alerts.resolution_overdue}
+                    </span>
+                    <span className="badge badge-plain">
+                      بانتظار الإسناد: {alerts.waiting_assignment}
+                    </span>
+                  </div>
+                  {alerts.queue.length === 0 ? (
+                    <p className="muted-note">
+                      لا بلاغات حرجة أو متأخرة الآن.
+                    </p>
+                  ) : (
+                    <ul className="alerts-queue">
+                      {alerts.queue.map((ticket) => (
+                        <li key={ticket.id}>
+                          <Link
+                            to={`${home}/tickets/${ticket.id}`}
+                            className="text-link"
+                          >
+                            #{ticket.id} — {ticket.title}
+                          </Link>
+                          <span className="muted-note">
+                            {ticket.severity === 'critical'
+                              ? 'حرجة'
+                              : 'متأخرة'}{' '}
+                            · مهلة الإصلاح:{' '}
+                            {formatDateTime(ticket.resolution_due_at)}
+                          </span>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </section>
+              ) : null}
 
               <div className="two-columns">
                 <section className="card">

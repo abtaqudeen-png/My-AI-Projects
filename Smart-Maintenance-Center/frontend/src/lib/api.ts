@@ -1,5 +1,11 @@
 import type {
+  AdminAlerts,
   AdminStats,
+  AuditLogEntry,
+  BulkResult,
+  Priority,
+  Severity,
+  TicketFilters,
   AiChatResponse,
   AiStatus,
   AppNotification,
@@ -164,6 +170,16 @@ export const api = {
   listTickets(status?: TicketStatus, limit = 200): Promise<Ticket[]> {
     return request<Ticket[]>(`/tickets${query({ status, limit })}`);
   },
+  listTicketsFiltered(filters: TicketFilters): Promise<Ticket[]> {
+    return request<Ticket[]>(
+      `/tickets${query({
+        ...filters,
+        critical_only: filters.critical_only || undefined,
+        overdue_only: filters.overdue_only || undefined,
+        limit: filters.limit ?? 200,
+      })}`,
+    );
+  },
   getTicket(id: number): Promise<Ticket> {
     return request<Ticket>(`/tickets/${id}`);
   },
@@ -291,6 +307,74 @@ export const api = {
   },
   adminAssignments(status?: AssignmentStatus, limit = 200): Promise<Assignment[]> {
     return request<Assignment[]>(`/admin/assignments${query({ status, limit })}`);
+  },
+  adminAlerts(limit = 20): Promise<AdminAlerts> {
+    return request<AdminAlerts>(`/admin/alerts${query({ limit })}`);
+  },
+  adminUpdateClassification(
+    id: number,
+    input: {
+      maintenance_type?: string;
+      severity?: Severity;
+      priority?: Priority;
+      reason: string;
+    },
+  ): Promise<Ticket> {
+    return request<Ticket>(`/admin/tickets/${id}/classification`, {
+      method: 'PATCH',
+      body: input,
+    });
+  },
+  adminBulkAssign(ticketIds: number[]): Promise<BulkResult> {
+    return request<BulkResult>('/admin/tickets/bulk-assign', {
+      method: 'POST',
+      body: { ticket_ids: ticketIds },
+    });
+  },
+  adminBulkPriority(
+    ticketIds: number[],
+    priority: Priority,
+    reason: string,
+  ): Promise<BulkResult> {
+    return request<BulkResult>('/admin/tickets/bulk-priority', {
+      method: 'POST',
+      body: { ticket_ids: ticketIds, priority, reason },
+    });
+  },
+  adminAuditLog(params: {
+    actor_id?: number;
+    action?: string;
+    entity_type?: string;
+    entity_id?: number;
+    date_from?: string;
+    date_to?: string;
+    limit?: number;
+  }): Promise<AuditLogEntry[]> {
+    return request<AuditLogEntry[]>(
+      `/admin/audit-log${query({ ...params, limit: params.limit ?? 100 })}`,
+    );
+  },
+  async adminExportTicketsCsv(filters: TicketFilters): Promise<void> {
+    const token = getToken();
+    const response = await fetch(
+      `${apiBase()}/admin/tickets/export.csv${query({
+        ...filters,
+        critical_only: filters.critical_only || undefined,
+        overdue_only: filters.overdue_only || undefined,
+        limit: undefined,
+      })}`,
+      { headers: token ? { Authorization: `Bearer ${token}` } : {} },
+    );
+    if (!response.ok) {
+      throw new ApiError(response.status, 'تعذّر تصدير البلاغات.');
+    }
+    const blob = await response.blob();
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = 'tickets-export.csv';
+    link.click();
+    URL.revokeObjectURL(url);
   },
 
   // AI assistant integration point. The backend currently reports

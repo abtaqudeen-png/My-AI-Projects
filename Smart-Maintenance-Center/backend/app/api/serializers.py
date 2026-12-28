@@ -11,7 +11,14 @@ from app.schemas.ticket import (
 
 
 def ticket_response(ticket: Ticket) -> TicketResponse:
+    from app.services import sla_service
+
+    sla_service.ensure_sla_deadlines(ticket)
     data = TicketResponse.model_validate(ticket)
+    state = sla_service.sla_state(ticket)
+    data.sla_state = state["sla_state"]
+    data.is_overdue = state["is_overdue"]
+    data.escalation_level = state["escalation_level"]
     data.customer_name = ticket.customer.full_name if ticket.customer else None
     data.technician_name = (
         ticket.technician.full_name if ticket.technician else None

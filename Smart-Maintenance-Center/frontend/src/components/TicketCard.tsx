@@ -45,6 +45,11 @@ export function TicketCard({
       <div className="ticket-badges">
         <SeverityBadge severity={ticket.severity} />
         <PriorityBadge priority={ticket.priority} />
+        {ticket.is_overdue ? (
+          <span className="badge badge-alert">
+            متأخر SLA (مستوى {ticket.escalation_level})
+          </span>
+        ) : null}
         {ticket.arrival_at ? (
           <span className="badge badge-plain">
             الوصول: {formatDateTime(ticket.arrival_at)}

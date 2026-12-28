@@ -58,6 +58,8 @@ export const eventLabels: Record<TicketEventType, string> = {
   completed: 'إنهاء البلاغ',
   cancelled: 'إلغاء البلاغ',
   reassigned: 'إعادة إسناد من الإدارة',
+  classification_updated: 'تعديل التصنيف من الإدارة',
+  sla_escalated: 'تصعيد SLA',
 };
 
 export const notificationTypeLabels: Record<string, string> = {
@@ -73,6 +75,8 @@ export const notificationTypeLabels: Record<string, string> = {
   ticket_cancelled: 'إلغاء بلاغ',
   ticket_reassigned: 'إعادة إسناد',
   emergency_escalated: 'تصعيد طارئ',
+  sla_escalated: 'تصعيد SLA',
+  classification_updated: 'تحديث التصنيف',
 };
 
 export const ticketStatuses: TicketStatus[] = [
@@ -111,3 +115,41 @@ export function formatDate(value: string | null | undefined): string {
     dateStyle: 'medium',
   }).format(date);
 }
+
+
+export const severities: Severity[] = ['low', 'medium', 'high', 'critical'];
+export const priorities: Priority[] = ['low', 'normal', 'high', 'urgent'];
+
+// Closed taxonomy approved for the platform (mirrors the backend).
+export const maintenanceTypes: string[] = [
+  'السباكة',
+  'الكهرباء',
+  'التكييف',
+  'النجارة',
+  'الدهانات',
+  'المصاعد',
+  'الأعمال المدنية والإنشائية',
+  'أخرى',
+];
+
+export const slaStateLabels: Record<string, string> = {
+  on_track: 'ضمن المهلة',
+  response_overdue: 'تجاوز مهلة الاستجابة',
+  resolution_overdue: 'تجاوز مهلة الإصلاح',
+  met: 'أُنجز ضمن المهلة',
+  breached: 'أُنجز بعد المهلة',
+  cancelled: 'ملغى',
+};
+
+export const auditActionLabels: Record<string, string> = {
+  'ticket.classification_updated': 'تعديل تصنيف بلاغ',
+  'ticket.bulk_priority_updated': 'تغيير أولوية جماعي',
+  'ticket.assigned': 'إسناد بلاغ',
+  'ticket.reassigned': 'إعادة إسناد بلاغ',
+  'ticket.cancelled': 'إلغاء بلاغ',
+  'ticket.sla_escalated': 'تصعيد SLA',
+  'user.created': 'إنشاء مستخدم',
+  'user.activated': 'تفعيل مستخدم',
+  'user.deactivated': 'تعطيل مستخدم',
+  'user.password_reset': 'إعادة تعيين كلمة مرور',
+};

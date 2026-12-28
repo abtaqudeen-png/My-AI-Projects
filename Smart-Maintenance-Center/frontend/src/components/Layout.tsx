@@ -9,6 +9,7 @@ import {
   LayoutDashboard,
   LogOut,
   PlusCircle,
+  ScrollText,
   Users,
   Wrench,
 } from 'lucide-react';
@@ -74,6 +75,11 @@ export function Layout() {
         to: `${home}/assignments`,
         label: 'سجل الإسنادات',
         icon: <History size={19} />,
+      },
+      {
+        to: `${home}/audit`,
+        label: 'سجل التدقيق',
+        icon: <ScrollText size={19} />,
       },
     );
   }

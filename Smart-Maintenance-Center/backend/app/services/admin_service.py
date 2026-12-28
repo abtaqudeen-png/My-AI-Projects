@@ -6,6 +6,7 @@ from app.models.ticket import Ticket, TicketStatus
 from app.models.ticket_assignment import AssignmentStatus, TicketAssignment
 from app.models.user import User, UserRole
 from app.services.assignment_service import OPEN_TICKET_STATUSES
+from app.services.audit_service import record_audit
 
 
 def create_managed_user(
@@ -16,6 +17,7 @@ def create_managed_user(
     role: UserRole,
     building_number: str | None = None,
     apartment_number: str | None = None,
+    actor_id: int | None = None,
 ) -> User:
     if role not in (UserRole.CUSTOMER, UserRole.TECHNICIAN, UserRole.ADMIN):
         raise ValueError("دور المستخدم غير صالح")
@@ -38,6 +40,13 @@ def create_managed_user(
         apartment_number=apartment_number if role == UserRole.CUSTOMER else None,
     )
     db.add(user)
+    db.flush()
+    record_audit(
+        db, actor_id=actor_id, action="user.created",
+        entity_type="user", entity_id=user.id,
+        after={"username": user.username, "role": user.role.value,
+               "is_active": True},
+    )
     db.commit()
     db.refresh(user)
     return user
@@ -54,7 +63,8 @@ def get_user_by_id(db: Session, user_id: int):
     return db.query(User).filter(User.id == user_id).first()
 
 
-def update_user_status(db: Session, user: User, is_active: bool) -> User:
+def update_user_status(db: Session, user: User, is_active: bool,
+                       actor_id: int | None = None) -> User:
     if user.role == UserRole.ADMIN and user.is_active and not is_active:
         active_admins = (
             db.query(User)
@@ -64,14 +74,27 @@ def update_user_status(db: Session, user: User, is_active: bool) -> User:
         if active_admins <= 1:
             raise ValueError("لا يمكن تعطيل آخر مدير نشط في النظام")
 
+    was_active = user.is_active
     user.is_active = is_active
+    record_audit(
+        db, actor_id=actor_id,
+        action="user.activated" if is_active else "user.deactivated",
+        entity_type="user", entity_id=user.id,
+        before={"is_active": was_active}, after={"is_active": is_active},
+    )
     db.commit()
     db.refresh(user)
     return user
 
 
-def reset_user_password(db: Session, user: User, new_password: str) -> User:
+def reset_user_password(db: Session, user: User, new_password: str,
+                        actor_id: int | None = None) -> User:
     user.hashed_password = hash_password(new_password)
+    # Event only: the password value is never audited.
+    record_audit(
+        db, actor_id=actor_id, action="user.password_reset",
+        entity_type="user", entity_id=user.id,
+    )
     db.commit()
     db.refresh(user)
     return user
