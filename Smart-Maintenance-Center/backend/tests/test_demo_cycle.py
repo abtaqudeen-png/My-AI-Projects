@@ -93,6 +93,8 @@ def test_demo_accounts_endpoint_only_in_demo_mode(client, db_session, monkeypatc
         "technician",
         "customer",
     ]
+    # One easy shared demo password for every role.
+    assert {a["password"] for a in on.json()["accounts"]} == {"12345678"}
 
 
 def test_full_cycle_customer_admin_technician(client, db_session):
@@ -184,7 +186,7 @@ def test_token_subject_is_username_and_role_bound(client, db_session):
         "/api/auth/login",
         json={
             "username": "Customer",  # case-insensitive username
-            "password": "Customer@123456",
+            "password": "12345678",
             "role": "customer",
         },
     )

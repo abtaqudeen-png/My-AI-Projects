@@ -68,6 +68,24 @@ export function LoginPage() {
       .catch(() => undefined);
   }, []);
 
+  // In demo mode the visitor/recruiter should not have to hunt for
+  // credentials: picking a role shows its easy demo username/password
+  // as field hints and pre-fills both fields. Real deployments return
+  // no demo accounts, so nothing is hinted or pre-filled there.
+  const selectedDemo = role
+    ? demoAccounts.find((account) => account.role === role)
+    : undefined;
+
+  const selectRole = (nextRole: Role) => {
+    setRole(nextRole);
+    setError('');
+    const demo = demoAccounts.find((account) => account.role === nextRole);
+    if (demo) {
+      setUsername(demo.username);
+      setPassword(demo.password);
+    }
+  };
+
   const quickLogin = async (account: DemoAccount) => {
     setError('');
     setNotice('');
@@ -153,8 +171,12 @@ export function LoginPage() {
             <strong>حسابات العرض التجريبي — دخول بنقرة واحدة</strong>
             <p className="empty-hint">
               جرّب الدورة كاملة: ادخل كعميل وأنشئ بلاغًا، ثم بدّل إلى الفني
-              لقبوله وتنفيذه، ثم إلى المدير لمتابعة حالته. بيانات العرض
-              مؤقتة وقد تُصفّر عند إعادة تشغيل الخادم.
+              لقبوله وتنفيذه، ثم إلى المدير لمتابعة حالته. كلمة المرور
+              موحدة وسهلة لكل الأدوار: <code dir="ltr">12345678</code>،
+              وأسماء المستخدم: <code dir="ltr">customer</code> للعميل،{' '}
+              <code dir="ltr">technician</code> للفني،{' '}
+              <code dir="ltr">admin</code> للمدير. بيانات العرض مؤقتة وقد
+              تُصفّر عند إعادة تشغيل الخادم.
             </p>
             <div className="form-actions">
               {demoAccounts.map((account) => (
@@ -187,10 +209,7 @@ export function LoginPage() {
                   role="radio"
                   aria-checked={role === option.role}
                   className={`role-option${role === option.role ? ' selected' : ''}`}
-                  onClick={() => {
-                    setRole(option.role);
-                    setError('');
-                  }}
+                  onClick={() => selectRole(option.role)}
                   disabled={busy}
                 >
                   {option.icon}
@@ -208,10 +227,19 @@ export function LoginPage() {
               autoComplete="username"
               value={username}
               maxLength={50}
-              placeholder="أدخل اسم المستخدم"
+              placeholder={
+                selectedDemo
+                  ? `للتجربة اكتب: ${selectedDemo.username}`
+                  : 'أدخل اسم المستخدم'
+              }
               onChange={(event) => setUsername(event.target.value)}
               disabled={busy}
             />
+            {selectedDemo ? (
+              <small className="field-hint">
+                اسم مستخدم التجربة: <code dir="ltr">{selectedDemo.username}</code>
+              </small>
+            ) : null}
           </label>
 
           <label className="field">
@@ -222,7 +250,11 @@ export function LoginPage() {
                 autoComplete="current-password"
                 value={password}
                 maxLength={128}
-                placeholder="أدخل كلمة المرور"
+                placeholder={
+                  selectedDemo
+                    ? `للتجربة اكتب: ${selectedDemo.password}`
+                    : 'أدخل كلمة المرور'
+                }
                 onChange={(event) => setPassword(event.target.value)}
                 disabled={busy}
               />
@@ -236,6 +268,12 @@ export function LoginPage() {
                 {showPassword ? <EyeOff size={19} /> : <Eye size={19} />}
               </button>
             </span>
+            {selectedDemo ? (
+              <small className="field-hint">
+                كلمة مرور التجربة الموحدة لكل الأدوار:{' '}
+                <code dir="ltr">{selectedDemo.password}</code>
+              </small>
+            ) : null}
           </label>
 
           {error ? (

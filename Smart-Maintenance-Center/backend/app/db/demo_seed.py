@@ -22,11 +22,16 @@ from app.db.database import SessionLocal
 from app.models.ticket import Ticket, TicketPriority, TicketSeverity, TicketStatus
 from app.models.user import User, UserRole
 
-# username, full name, role, documented demo password
+# username, full name, role, documented demo password.
+# One easy shared password for all three demo roles so a portfolio
+# visitor/recruiter can sign in without hunting for credentials; it
+# still satisfies the normal 8-character login minimum, and it only
+# exists while DEMO_MODE is on.
+DEMO_PASSWORD = "12345678"
 DEMO_ACCOUNTS = [
-    ("admin", "مدير النظام (تجريبي)", UserRole.ADMIN, "Admin@123456"),
-    ("technician", "فني الصيانة (تجريبي)", UserRole.TECHNICIAN, "Tech@123456"),
-    ("customer", "عميل تجريبي", UserRole.CUSTOMER, "Customer@123456"),
+    ("admin", "مدير النظام (تجريبي)", UserRole.ADMIN, DEMO_PASSWORD),
+    ("technician", "فني الصيانة (تجريبي)", UserRole.TECHNICIAN, DEMO_PASSWORD),
+    ("customer", "عميل تجريبي", UserRole.CUSTOMER, DEMO_PASSWORD),
 ]
 
 
