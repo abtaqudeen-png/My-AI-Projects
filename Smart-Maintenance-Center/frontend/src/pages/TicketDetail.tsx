@@ -14,6 +14,7 @@ import {
   XCircle,
 } from 'lucide-react';
 import { PageHead } from '../components/Layout';
+import { TicketInteractions } from '../components/TicketInteractions';
 import {
   AssignmentStatusBadge,
   ConfirmModal,
@@ -59,6 +60,7 @@ type Dialog =
   | 'assign'
   | 'arrival'
   | 'edit'
+  | 'reopen'
   | null;
 
 function toLocalInputValue(date: Date): string {
@@ -141,6 +143,15 @@ export function TicketDetailPage() {
     }
   };
 
+  const refreshHistory = useCallback(async () => {
+    const [historyData, assignmentData] = await Promise.all([
+      api.ticketHistory(ticketId).catch(() => null),
+      api.ticketAssignments(ticketId).catch(() => null),
+    ]);
+    if (historyData) setHistory(historyData);
+    if (assignmentData) setAssignments(assignmentData);
+  }, [ticketId]);
+
   const submitArrival = () => {
     if (!arrival) {
       setArrivalError('يرجى اختيار موعد الوصول.');
@@ -183,6 +194,15 @@ export function TicketDetailPage() {
     user.role === 'admin' &&
     ticket.technician_id !== null &&
     ['assigned', 'accepted', 'in_progress'].includes(ticket.status);
+  const reopenDeadline = ticket.completed_at
+    ? new Date(ticket.completed_at).getTime() + 14 * 24 * 60 * 60 * 1000
+    : null;
+  const customerReopenOpen =
+    reopenDeadline !== null && Date.now() <= reopenDeadline;
+  const canReopen =
+    ticket.status === 'completed' &&
+    (user.role === 'admin' ||
+      (user.role === 'customer' && customerReopenOpen));
 
   return (
     <>
@@ -285,6 +305,20 @@ export function TicketDetailPage() {
                 {ticket.classification_source === 'admin'
                   ? 'تعديل إدارة'
                   : 'قواعد النظام'}
+              </dd>
+            </div>
+          ) : null}
+          {ticket.reopen_count > 0 ? (
+            <div>
+              <dt>إعادة الفتح</dt>
+              <dd>
+                {ticket.reopen_count} مرة
+                {ticket.reopened_at
+                  ? ` · آخرها ${formatDateTime(ticket.reopened_at)}`
+                  : ''}
+                {ticket.last_reopen_reason
+                  ? ` · السبب: ${ticket.last_reopen_reason}`
+                  : ''}
               </dd>
             </div>
           ) : null}
@@ -421,14 +455,38 @@ export function TicketDetailPage() {
             </button>
           ) : null}
 
-          {!isOpen ? (
+          {canReopen ? (
+            <button
+              type="button"
+              className="btn btn-secondary"
+              disabled={busy}
+              onClick={() => setDialog('reopen')}
+            >
+              <RefreshCw size={17} /> إعادة فتح البلاغ مع سبب
+            </button>
+          ) : null}
+          {ticket.status === 'completed' &&
+          user.role === 'customer' &&
+          !customerReopenOpen ? (
             <p className="muted-note">
-              هذا البلاغ {ticket.status === 'completed' ? 'مكتمل' : 'ملغى'} ولا
-              توجد إجراءات إضافية عليه.
+              انتهت مهلة إعادة الفتح (14 يومًا من الإنهاء)؛ تواصل مع
+              الإدارة أو أنشئ بلاغًا جديدًا. ما زال بإمكانك التعليق
+              والتقييم بالأسفل.
+            </p>
+          ) : null}
+          {ticket.status === 'cancelled' ? (
+            <p className="muted-note">
+              هذا البلاغ ملغى ولا يمكن إعادة فتحه.
             </p>
           ) : null}
         </div>
       </section>
+
+      <TicketInteractions
+        ticket={ticket}
+        user={user}
+        onChanged={() => void refreshHistory()}
+      />
 
       <div className="two-columns">
         <section className="card">
@@ -624,6 +682,32 @@ export function TicketDetailPage() {
                 updated.technician_name
                   ? `أُعيد إسناد البلاغ إلى الفني ${updated.technician_name}.`
                   : 'سُحب البلاغ من الفني الحالي وهو بانتظار فني متاح.',
+            )
+          }
+        />
+      ) : null}
+      {dialog === 'reopen' ? (
+        <ReasonModal
+          title="إعادة فتح البلاغ"
+          description={
+            'سيعود البلاغ إلى دورة العمل ويُعاد إسناده تلقائيًا وفق ' +
+            'قواعد الإسناد المعتادة (قد يعود إلى الفني السابق أو غيره)، ' +
+            'وتُحسب مهل SLA من لحظة إعادة الفتح. تقييمك السابق يبقى ' +
+            'محفوظًا وموسومًا «قبل إعادة الفتح».' +
+            (user.role === 'customer'
+              ? ' إعادة الفتح متاحة خلال 14 يومًا من الإنهاء.'
+              : '')
+          }
+          submitLabel="تأكيد إعادة الفتح"
+          busy={busy}
+          onCancel={() => setDialog(null)}
+          onSubmit={(reason) =>
+            void run(
+              () => api.reopenTicket(ticketId, reason),
+              (updated) =>
+                updated.technician_name
+                  ? `أُعيد فتح البلاغ وأُسند إلى الفني ${updated.technician_name}.`
+                  : 'أُعيد فتح البلاغ وهو بانتظار إسناد فني متاح.',
             )
           }
         />

@@ -1,4 +1,5 @@
 import type {
+  AttachmentCategory,
   AssignmentStatus,
   Priority,
   Role,
@@ -60,6 +61,17 @@ export const eventLabels: Record<TicketEventType, string> = {
   reassigned: 'إعادة إسناد من الإدارة',
   classification_updated: 'تعديل التصنيف من الإدارة',
   sla_escalated: 'تصعيد SLA',
+  comment_added: 'تعليق جديد',
+  attachment_added: 'رفع مرفق',
+  attachment_deleted: 'حذف مرفق',
+  rated: 'تقييم العميل',
+  reopened: 'إعادة فتح البلاغ',
+};
+
+export const attachmentCategoryLabels: Record<AttachmentCategory, string> = {
+  before: 'قبل الإصلاح',
+  after: 'بعد الإصلاح',
+  other: 'أخرى',
 };
 
 export const notificationTypeLabels: Record<string, string> = {
@@ -77,6 +89,10 @@ export const notificationTypeLabels: Record<string, string> = {
   emergency_escalated: 'تصعيد طارئ',
   sla_escalated: 'تصعيد SLA',
   classification_updated: 'تحديث التصنيف',
+  ticket_comment: 'تعليق على بلاغ',
+  ticket_attachment: 'مرفق جديد',
+  ticket_rated: 'تقييم عميل',
+  ticket_reopened: 'إعادة فتح بلاغ',
 };
 
 export const ticketStatuses: TicketStatus[] = [
@@ -152,4 +168,11 @@ export const auditActionLabels: Record<string, string> = {
   'user.activated': 'تفعيل مستخدم',
   'user.deactivated': 'تعطيل مستخدم',
   'user.password_reset': 'إعادة تعيين كلمة مرور',
+  'ticket.comment_added': 'تعليق على بلاغ',
+  'ticket.internal_note_added': 'ملاحظة داخلية',
+  'ticket.attachment_added': 'رفع مرفق',
+  'ticket.attachment_deleted': 'حذف مرفق',
+  'ticket.rated': 'تقييم عميل',
+  'ticket.rating_updated': 'تعديل تقييم',
+  'ticket.reopened': 'إعادة فتح بلاغ',
 };

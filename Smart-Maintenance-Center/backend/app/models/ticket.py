@@ -109,6 +109,14 @@ class Ticket(Base):
 
     cancellation_reason = Column(Text, nullable=True)
 
+    # Reopen bookkeeping: how many times the ticket was reopened after
+    # completion, when/why last time, and how many completions it has
+    # had (ratings attach to a completion number).
+    reopen_count = Column(Integer, nullable=False, default=0)
+    reopened_at = Column(DateTime(timezone=True), nullable=True)
+    last_reopen_reason = Column(Text, nullable=True)
+    completion_count = Column(Integer, nullable=False, default=0)
+
     cancelled_at = Column(
         DateTime(timezone=True),
         nullable=True,
@@ -144,6 +152,27 @@ class Ticket(Base):
     notifications = relationship(
         "Notification",
         back_populates="ticket",
+    )
+
+    comments = relationship(
+        "TicketComment",
+        back_populates="ticket",
+        cascade="all, delete-orphan",
+        order_by="TicketComment.id",
+    )
+
+    attachments = relationship(
+        "TicketAttachment",
+        back_populates="ticket",
+        cascade="all, delete-orphan",
+        order_by="TicketAttachment.id",
+    )
+
+    ratings = relationship(
+        "TicketRating",
+        back_populates="ticket",
+        cascade="all, delete-orphan",
+        order_by="TicketRating.completion_number",
     )
 
     arrival_at = Column(DateTime(timezone=True), nullable=True)

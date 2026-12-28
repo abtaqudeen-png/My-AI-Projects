@@ -1,5 +1,11 @@
 import type {
   AdminAlerts,
+  AttachmentCategory,
+  AttachmentList,
+  CommentVisibility,
+  TicketAttachment,
+  TicketComment,
+  TicketRating,
   AdminStats,
   AuditLogEntry,
   BulkResult,
@@ -75,6 +81,8 @@ export function setUnauthorizedHandler(handler: (() => void) | null): void {
 interface RequestOptions {
   method?: string;
   body?: unknown;
+  /** Multipart upload: sent as-is, no JSON content type. */
+  formData?: FormData;
   /** Login must not trigger the global 401 redirect. */
   skipAuthRedirect?: boolean;
   /** Login must not send the previous account's token. */
@@ -88,10 +96,16 @@ async function request<T>(path: string, options: RequestOptions = {}): Promise<T
     response = await fetch(`${apiBase()}${path}`, {
       method: options.method ?? 'GET',
       headers: {
-        'Content-Type': 'application/json',
+        ...(options.formData
+          ? {}
+          : { 'Content-Type': 'application/json' }),
         ...(token ? { Authorization: `Bearer ${token}` } : {}),
       },
-      body: options.body !== undefined ? JSON.stringify(options.body) : undefined,
+      body:
+        options.formData ??
+        (options.body !== undefined
+          ? JSON.stringify(options.body)
+          : undefined),
     });
   } catch {
     throw new ApiError(
@@ -141,6 +155,35 @@ function query(params: Record<string, string | number | boolean | undefined>): s
   }
   const text = search.toString();
   return text ? `?${text}` : '';
+}
+
+async function fetchBlob(path: string): Promise<Blob> {
+  const token = getToken();
+  let response: Response;
+  try {
+    response = await fetch(`${apiBase()}${path}`, {
+      headers: token ? { Authorization: `Bearer ${token}` } : {},
+    });
+  } catch {
+    throw new ApiError(
+      0,
+      'تعذّر الاتصال بالخادم. تحقق من اتصالك بالشبكة ثم حاول مرة أخرى.',
+    );
+  }
+  if (!response.ok) {
+    const data: unknown = await response.json().catch(() => null);
+    const detail =
+      data && typeof data === 'object' && 'detail' in data
+        ? (data as { detail: unknown }).detail
+        : null;
+    throw new ApiError(
+      response.status,
+      typeof detail === 'string' && detail.trim()
+        ? detail
+        : 'تعذّر تحميل المرفق. حاول مرة أخرى بعد قليل.',
+    );
+  }
+  return response.blob();
 }
 
 export const api = {
@@ -242,6 +285,72 @@ export const api = {
   },
   reassignTicket(id: number, reason: string): Promise<Ticket> {
     return request<Ticket>(`/tickets/${id}/reassign`, {
+      method: 'POST',
+      body: { reason },
+    });
+  },
+
+  listComments(id: number): Promise<TicketComment[]> {
+    return request<TicketComment[]>(`/tickets/${id}/comments`);
+  },
+  addComment(
+    id: number,
+    body: string,
+    visibility: CommentVisibility,
+  ): Promise<TicketComment> {
+    return request<TicketComment>(`/tickets/${id}/comments`, {
+      method: 'POST',
+      body: { body, visibility },
+    });
+  },
+  listAttachments(id: number): Promise<AttachmentList> {
+    return request<AttachmentList>(`/tickets/${id}/attachments`);
+  },
+  uploadAttachment(
+    id: number,
+    file: File,
+    category: AttachmentCategory,
+  ): Promise<TicketAttachment> {
+    const formData = new FormData();
+    formData.append('file', file);
+    formData.append('category', category);
+    return request<TicketAttachment>(`/tickets/${id}/attachments`, {
+      method: 'POST',
+      formData,
+    });
+  },
+  attachmentBlob(
+    ticketId: number,
+    attachmentId: number,
+    inline = false,
+  ): Promise<Blob> {
+    return fetchBlob(
+      `/tickets/${ticketId}/attachments/${attachmentId}/download${
+        inline ? '?inline=true' : ''
+      }`,
+    );
+  },
+  deleteAttachment(ticketId: number, attachmentId: number): Promise<unknown> {
+    return request<unknown>(
+      `/tickets/${ticketId}/attachments/${attachmentId}`,
+      { method: 'DELETE' },
+    );
+  },
+  listRatings(id: number): Promise<TicketRating[]> {
+    return request<TicketRating[]>(`/tickets/${id}/ratings`);
+  },
+  rateTicket(
+    id: number,
+    stars: number,
+    comment: string,
+  ): Promise<TicketRating> {
+    return request<TicketRating>(`/tickets/${id}/rating`, {
+      method: 'POST',
+      body: { stars, comment: comment.trim() || null },
+    });
+  },
+  reopenTicket(id: number, reason: string): Promise<Ticket> {
+    return request<Ticket>(`/tickets/${id}/reopen`, {
       method: 'POST',
       body: { reason },
     });

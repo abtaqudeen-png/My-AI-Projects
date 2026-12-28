@@ -14,6 +14,7 @@ def record_history(
     from_status: TicketStatus | None = None,
     to_status: TicketStatus | None = None,
     details: str | None = None,
+    is_internal: bool = False,
 ) -> TicketHistory:
     entry = TicketHistory(
         ticket_id=ticket.id,
@@ -22,6 +23,7 @@ def record_history(
         from_status=from_status,
         to_status=to_status if to_status is not None else ticket.status,
         details=details,
+        is_internal=is_internal,
     )
     db.add(entry)
     return entry

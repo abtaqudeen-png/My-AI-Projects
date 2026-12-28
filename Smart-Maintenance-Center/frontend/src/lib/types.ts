@@ -50,6 +50,10 @@ export interface Ticket {
   completed_at: string | null;
   cancellation_reason: string | null;
   cancelled_at: string | null;
+  reopen_count: number;
+  reopened_at: string | null;
+  last_reopen_reason: string | null;
+  completion_count: number;
   severity_floor: Severity;
   classification_source: string;
   response_due_at: string | null;
@@ -129,7 +133,12 @@ export type TicketEventType =
   | 'cancelled'
   | 'reassigned'
   | 'classification_updated'
-  | 'sla_escalated';
+  | 'sla_escalated'
+  | 'comment_added'
+  | 'attachment_added'
+  | 'attachment_deleted'
+  | 'rated'
+  | 'reopened';
 
 export interface TicketHistoryEntry {
   id: number;
@@ -164,6 +173,8 @@ export interface TechnicianWorkload {
   completed_tickets: number;
   rejected_assignments: number;
   withdrawn_assignments: number;
+  rating_count: number;
+  rating_average: number | null;
 }
 
 export interface AiStatus {
@@ -190,6 +201,8 @@ export interface AdminStats {
   open_tickets: number;
   completed_tickets: number;
   cancelled_tickets: number;
+  ratings_count: number;
+  ratings_average: number | null;
   total_assignments: number;
   assignments_by_status: Record<string, number>;
   technician_workloads: TechnicianWorkload[];
@@ -245,4 +258,57 @@ export interface TicketFilters {
   search?: string;
   sort?: 'newest' | 'urgency';
   limit?: number;
+}
+
+
+// ---- Phase 2: comments, attachments, rating ----
+
+export type CommentVisibility = 'shared' | 'internal';
+
+export interface TicketComment {
+  id: number;
+  ticket_id: number;
+  author_id: number;
+  author_name: string | null;
+  author_role: Role | null;
+  visibility: CommentVisibility;
+  body: string;
+  created_at: string;
+}
+
+export type AttachmentCategory = 'before' | 'after' | 'other';
+
+export interface TicketAttachment {
+  id: number;
+  ticket_id: number;
+  uploader_id: number;
+  uploader_name: string | null;
+  uploader_role: Role | null;
+  category: AttachmentCategory;
+  original_filename: string;
+  content_type: string;
+  size_bytes: number;
+  is_image: boolean;
+  created_at: string;
+}
+
+export interface AttachmentList {
+  attachments: TicketAttachment[];
+  demo_mode: boolean;
+  max_file_bytes: number;
+  max_per_ticket: number;
+}
+
+export interface TicketRating {
+  id: number;
+  ticket_id: number;
+  customer_id: number;
+  technician_id: number | null;
+  technician_name: string | null;
+  completion_number: number;
+  stars: number;
+  comment: string | null;
+  is_pre_reopen: boolean;
+  created_at: string;
+  updated_at: string;
 }

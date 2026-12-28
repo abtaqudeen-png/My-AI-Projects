@@ -39,3 +39,33 @@ def history_response(entry: TicketHistory) -> TicketHistoryResponse:
     data = TicketHistoryResponse.model_validate(entry)
     data.actor_name = entry.actor.full_name if entry.actor else None
     return data
+
+
+def comment_response(comment) -> "CommentResponse":
+    from app.schemas.interaction import CommentResponse
+
+    data = CommentResponse.model_validate(comment)
+    if comment.author:
+        data.author_name = comment.author.full_name
+        data.author_role = comment.author.role
+    return data
+
+
+def attachment_response(attachment) -> "AttachmentResponse":
+    from app.schemas.interaction import AttachmentResponse
+
+    data = AttachmentResponse.model_validate(attachment)
+    data.is_image = attachment.content_type.startswith("image/")
+    if attachment.uploader:
+        data.uploader_name = attachment.uploader.full_name
+        data.uploader_role = attachment.uploader.role
+    return data
+
+
+def rating_response(rating) -> "RatingResponse":
+    from app.schemas.interaction import RatingResponse
+
+    data = RatingResponse.model_validate(rating)
+    if rating.technician:
+        data.technician_name = rating.technician.full_name
+    return data

@@ -1,6 +1,6 @@
 import enum
 
-from sqlalchemy import Column, DateTime, Enum, ForeignKey, Integer, Text
+from sqlalchemy import Boolean, Column, DateTime, Enum, ForeignKey, Integer, Text
 from sqlalchemy.orm import relationship
 from sqlalchemy.sql import func
 
@@ -22,6 +22,11 @@ class TicketEventType(str, enum.Enum):
     REASSIGNED = "reassigned"
     CLASSIFICATION_UPDATED = "classification_updated"
     SLA_ESCALATED = "sla_escalated"
+    COMMENT_ADDED = "comment_added"
+    ATTACHMENT_ADDED = "attachment_added"
+    ATTACHMENT_DELETED = "attachment_deleted"
+    RATED = "rated"
+    REOPENED = "reopened"
 
 
 class TicketHistory(Base):
@@ -61,6 +66,11 @@ class TicketHistory(Base):
     )
 
     details = Column(Text, nullable=True)
+
+    # Internal entries (e.g. an internal note was added) are hidden
+    # from the customer history view entirely, so neither the content
+    # nor the existence of internal notes leaks to the customer.
+    is_internal = Column(Boolean, nullable=False, default=False)
 
     created_at = Column(
         DateTime(timezone=True),

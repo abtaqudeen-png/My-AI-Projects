@@ -41,6 +41,8 @@ class TechnicianWorkload(BaseModel):
     completed_tickets: int
     rejected_assignments: int
     withdrawn_assignments: int
+    rating_count: int = 0
+    rating_average: float | None = None
 
 
 class AdminStatsResponse(BaseModel):
@@ -56,6 +58,8 @@ class AdminStatsResponse(BaseModel):
     open_tickets: int
     completed_tickets: int
     cancelled_tickets: int
+    ratings_count: int = 0
+    ratings_average: float | None = None
     total_assignments: int
     assignments_by_status: dict[str, int]
     technician_workloads: list[TechnicianWorkload]

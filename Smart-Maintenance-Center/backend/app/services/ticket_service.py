@@ -14,12 +14,13 @@ Visibility rules (enforced here, not in the frontend):
 Invisible tickets are reported as 404 so existence is not leaked.
 """
 
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 
 from sqlalchemy import case, or_
 from sqlalchemy.orm import Session, joinedload
 
 from app.ai.classifier import classify as ml_classify
+from app.core.config import settings
 from app.models.notification import NotificationType
 from app.models.ticket import (
     Ticket,
@@ -29,6 +30,7 @@ from app.models.ticket import (
 )
 from app.models.ticket_assignment import AssignmentStatus, TicketAssignment
 from app.models.ticket_history import TicketEventType, TicketHistory
+from app.models.ticket_rating import TicketRating
 from app.models.user import User, UserRole
 from app.schemas.ticket import TicketCreate
 from app.services import emergency_service, notification_service, sla_service
@@ -185,13 +187,16 @@ def get_visible_ticket(db: Session, user: User, ticket_id: int) -> Ticket:
 
 def get_ticket_history(db: Session, user: User, ticket_id: int) -> list[TicketHistory]:
     get_visible_ticket(db, user, ticket_id)
-    return (
+    query = (
         db.query(TicketHistory)
         .options(joinedload(TicketHistory.actor))
         .filter(TicketHistory.ticket_id == ticket_id)
-        .order_by(TicketHistory.id.asc())
-        .all()
     )
+    if user.role == UserRole.CUSTOMER:
+        # Internal entries (internal notes) never reach the customer:
+        # neither content nor existence.
+        query = query.filter(TicketHistory.is_internal.is_(False))
+    return query.order_by(TicketHistory.id.asc()).all()
 
 
 def get_ticket_assignments(
@@ -755,6 +760,7 @@ def complete_ticket(db: Session, ticket_id: int, technician_id: int) -> Ticket:
         previous = ticket.status
         ticket.status = TicketStatus.COMPLETED
         ticket.completed_at = _now()
+        ticket.completion_count = (ticket.completion_count or 0) + 1
         db.flush()
 
         technician = db.get(User, technician_id)
@@ -766,7 +772,9 @@ def complete_ticket(db: Session, ticket_id: int, technician_id: int) -> Ticket:
         notification_service.notify(
             db, ticket.customer_id, NotificationType.TICKET_COMPLETED,
             "اكتمل بلاغك",
-            f"اكتمل العمل على بلاغك رقم {ticket.id} «{ticket.title}».",
+            f"اكتمل العمل على بلاغك رقم {ticket.id} «{ticket.title}». "
+            "يمكنك تقييم الخدمة أو إعادة فتح البلاغ من صفحته إن "
+            "استمرت المشكلة.",
             ticket_id=ticket.id,
         )
         notification_service.notify_admins(
@@ -987,3 +995,204 @@ def reassign_open_tickets_of_technician(
             _reassign_after_refusal(db, ticket, technician_id, "تعذّر استمرار الفني في", reason)
             moved += 1
     return moved
+
+
+def reopen_ticket(
+    db: Session, ticket_id: int, actor_id: int, reason: str
+) -> Ticket:
+    """Reopen a completed ticket (customer owner within the window,
+    or an admin anytime) with a mandatory reason.
+
+    The ticket re-enters the normal lifecycle: status NEW, previous
+    technician detached, SLA deadlines recomputed from the reopen
+    moment (fresh response/resolution windows, escalation reset),
+    and automatic assignment reuses the existing machinery. The
+    previous technician is *eligible* again under the normal rules
+    (only technicians who rejected/withdrew are excluded) and, if
+    chosen, receives a brand-new assignment to accept; until then
+    they have no access to the ticket, exactly like any former
+    technician. Critical tickets keep the safety bypass: they are
+    never auto-assigned on reopen and wait for the admin.
+
+    Existing ratings are preserved and marked pre-reopen; the next
+    completion can be rated again. Cancelled tickets cannot reopen.
+    """
+    reason = (reason or "").strip()
+    if len(reason) < 3:
+        raise ServiceError(422, "سبب إعادة الفتح إلزامي")
+    with write_transaction(db):
+        ticket = _get_ticket_or_404(db, ticket_id)
+        actor = db.get(User, actor_id)
+        if actor is None:
+            raise ServiceError(401, "يلزم تسجيل الدخول")
+        if actor.role == UserRole.CUSTOMER and ticket.customer_id != actor_id:
+            raise ServiceError(404, NOT_FOUND)
+        if actor.role == UserRole.TECHNICIAN:
+            raise ServiceError(
+                403, "إعادة فتح البلاغ متاحة للعميل صاحب البلاغ أو الإدارة"
+            )
+        if ticket.status == TicketStatus.CANCELLED:
+            raise ServiceError(409, "لا يمكن إعادة فتح بلاغ ملغى")
+        if ticket.status != TicketStatus.COMPLETED:
+            raise ServiceError(
+                409, "إعادة الفتح متاحة للبلاغات المكتملة فقط"
+            )
+        now = _now()
+        if actor.role == UserRole.CUSTOMER:
+            completed_at = ticket.completed_at
+            if completed_at is not None and completed_at.tzinfo is None:
+                completed_at = completed_at.replace(tzinfo=timezone.utc)
+            if completed_at is None or now > completed_at + timedelta(
+                days=settings.REOPEN_WINDOW_DAYS
+            ):
+                raise ServiceError(
+                    409,
+                    "انتهت مهلة إعادة الفتح "
+                    f"({settings.REOPEN_WINDOW_DAYS} يومًا من الإنهاء)؛ "
+                    "تواصل مع الإدارة أو أنشئ بلاغًا جديدًا",
+                )
+
+        previous_technician_id = ticket.technician_id
+        previous_completed_at = ticket.completed_at
+        # Preserve prior ratings, clearly marked as pre-reopen.
+        db.query(TicketRating).filter(
+            TicketRating.ticket_id == ticket.id
+        ).update(
+            {TicketRating.is_pre_reopen: True},
+            synchronize_session=False,
+        )
+        ticket.reopen_count = (ticket.reopen_count or 0) + 1
+        ticket.reopened_at = now
+        ticket.last_reopen_reason = reason
+        ticket.status = TicketStatus.NEW
+        ticket.technician_id = None
+        ticket.arrival_at = None
+        ticket.started_at = None
+        ticket.completed_at = None
+        ticket.responded_at = None
+        ticket.sla_escalation_level = 0
+        ticket.sla_escalated_at = None
+        # Fresh SLA windows counted from the reopen moment.
+        sla_service.apply_sla_deadlines(ticket, now)
+        db.flush()
+
+        record_history(
+            db, ticket, TicketEventType.REOPENED, actor_id=actor_id,
+            from_status=TicketStatus.COMPLETED,
+            to_status=TicketStatus.NEW,
+            details=(
+                f"أُعيد فتح البلاغ (المرة {ticket.reopen_count}). "
+                f"السبب: {reason}"
+            ),
+        )
+        record_audit(
+            db, actor_id=actor_id, action="ticket.reopened",
+            entity_type="ticket", entity_id=ticket.id,
+            before={
+                "status": TicketStatus.COMPLETED.value,
+                "technician_id": previous_technician_id,
+                "completed_at": (
+                    previous_completed_at.isoformat()
+                    if previous_completed_at else None
+                ),
+            },
+            after={
+                "status": TicketStatus.NEW.value,
+                "reopen_count": ticket.reopen_count,
+            },
+            reason=reason,
+        )
+        if actor.role == UserRole.ADMIN:
+            notification_service.notify(
+                db, ticket.customer_id,
+                NotificationType.TICKET_REOPENED,
+                "أُعيد فتح بلاغك",
+                f"أعادت الإدارة فتح بلاغك رقم {ticket.id} "
+                f"«{ticket.title}». السبب: {reason}",
+                ticket_id=ticket.id,
+            )
+        notification_service.notify_admins(
+            db, NotificationType.TICKET_REOPENED,
+            "أُعيد فتح بلاغ مكتمل",
+            f"أُعيد فتح البلاغ رقم {ticket.id} «{ticket.title}» "
+            f"(المرة {ticket.reopen_count}). السبب: {reason}",
+            ticket_id=ticket.id,
+            exclude_user_id=actor_id if actor.role == UserRole.ADMIN else None,
+        )
+        if previous_technician_id is not None:
+            notification_service.notify(
+                db, previous_technician_id,
+                NotificationType.TICKET_REOPENED,
+                "أُعيد فتح بلاغ أنهيته",
+                f"أُعيد فتح البلاغ رقم {ticket.id} «{ticket.title}» "
+                "الذي أنهيته سابقًا، وسيُعاد إسناده وفق قواعد "
+                f"الإسناد المعتادة. السبب: {reason}",
+                ticket_id=ticket.id,
+            )
+
+        if ticket.severity == TicketSeverity.CRITICAL:
+            # Safety bypass preserved: critical tickets are never
+            # auto-assigned, including on reopen.
+            record_history(
+                db, ticket, TicketEventType.WAITING_ASSIGNMENT,
+                actor_id=actor_id,
+                from_status=TicketStatus.NEW,
+                to_status=TicketStatus.NEW,
+                details="بلاغ حرج مصعّد إلى الإدارة؛ تجاوز مسار "
+                "الإسناد العادي عند إعادة الفتح",
+            )
+            notification_service.notify_admins(
+                db, NotificationType.EMERGENCY_ESCALATED,
+                "بلاغ حرج أُعيد فتحه ويحتاج تدخل الإدارة",
+                f"البلاغ الحرج رقم {ticket.id} «{ticket.title}» "
+                "أُعيد فتحه وهو بانتظار تدخل الإدارة المباشر، "
+                "دون إسناد عادي.",
+                ticket_id=ticket.id,
+            )
+        else:
+            assignment = assign_ticket_in_transaction(
+                db, ticket, actor_id=actor_id, notify_customer=False
+            )
+            if assignment is not None:
+                technician = db.get(User, assignment.technician_id)
+                notification_service.notify(
+                    db, ticket.customer_id,
+                    NotificationType.TICKET_REOPENED
+                    if actor.role == UserRole.CUSTOMER
+                    else NotificationType.TICKET_ASSIGNED,
+                    "أُعيد فتح بلاغك وأُسند إلى فني"
+                    if actor.role == UserRole.CUSTOMER
+                    else "أُسند بلاغك المعاد فتحه إلى فني",
+                    f"البلاغ رقم {ticket.id} «{ticket.title}» أُسند "
+                    f"إلى الفني {technician.full_name if technician else ''} "
+                    "وهو بانتظار قبوله.",
+                    ticket_id=ticket.id,
+                )
+            else:
+                record_history(
+                    db, ticket, TicketEventType.WAITING_ASSIGNMENT,
+                    actor_id=actor_id,
+                    from_status=TicketStatus.NEW,
+                    to_status=TicketStatus.NEW,
+                    details="لا يوجد فني مؤهل متاح حاليًا؛ البلاغ "
+                    "المعاد فتحه بانتظار الإسناد",
+                )
+                if actor.role == UserRole.CUSTOMER:
+                    notification_service.notify(
+                        db, ticket.customer_id,
+                        NotificationType.TICKET_REOPENED,
+                        "أُعيد فتح بلاغك وهو بانتظار الإسناد",
+                        f"أُعيد فتح بلاغك رقم {ticket.id} "
+                        f"«{ticket.title}» وهو بانتظار إسناد فني "
+                        "متاح؛ سيُسند تلقائيًا عند توفره.",
+                        ticket_id=ticket.id,
+                    )
+                notification_service.notify_admins(
+                    db, NotificationType.TICKET_WAITING,
+                    "بلاغ معاد فتحه بانتظار الإسناد",
+                    f"البلاغ رقم {ticket.id} «{ticket.title}» أُعيد "
+                    "فتحه وبانتظار الإسناد؛ لا يوجد فني مؤهل متاح "
+                    "حاليًا.",
+                    ticket_id=ticket.id,
+                )
+    return _get_ticket_or_404(db, ticket_id)

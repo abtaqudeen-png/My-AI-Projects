@@ -11,6 +11,7 @@ import {
   RefreshCw,
   ShieldCheck,
   Siren,
+  Star,
   UserRound,
   Users,
   Wrench,
@@ -46,7 +47,7 @@ function StatCard({
 }: {
   icon: ReactNode;
   label: string;
-  value: number;
+  value: number | string;
   tone?: string;
   to?: string;
 }) {
@@ -198,6 +199,12 @@ export function DashboardPage() {
                 <StatCard icon={<Users size={22} />} label="كل المستخدمين" value={stats.total_users} tone="tone-violet" to={`${home}/users`} />
                 <StatCard icon={<UserRound size={22} />} label="العملاء" value={stats.customers} />
                 <StatCard icon={<ShieldCheck size={22} />} label="الفنيون النشطون" value={stats.active_technicians} tone="tone-green" />
+                <StatCard
+                  icon={<Star size={22} />}
+                  label={`متوسط تقييم العملاء (${stats.ratings_count} تقييم)`}
+                  value={stats.ratings_average ?? '—'}
+                  tone="tone-amber"
+                />
               </div>
 
               {alerts ? (

@@ -1,14 +1,30 @@
 from datetime import datetime
 
-from fastapi import APIRouter, Depends, HTTPException, Query, status
+from urllib.parse import quote
+
+from fastapi import (
+    APIRouter,
+    Depends,
+    File,
+    Form,
+    HTTPException,
+    Query,
+    Response,
+    UploadFile,
+    status,
+)
 from sqlalchemy.orm import Session
 
 from app.api.auth import get_current_user
 from app.api.serializers import (
     assignment_response,
+    attachment_response,
+    comment_response,
     history_response,
+    rating_response,
     ticket_response,
 )
+from app.core.config import settings
 from app.core.permissions import (
     get_current_admin,
     get_current_customer,
@@ -32,7 +48,17 @@ from app.schemas.ticket import (
     TicketResponse,
     TicketWithdraw,
 )
-from app.services import ticket_service
+from app.models.ticket_attachment import AttachmentCategory
+from app.schemas.interaction import (
+    AttachmentListResponse,
+    AttachmentResponse,
+    CommentCreate,
+    CommentResponse,
+    RatingCreate,
+    RatingResponse,
+    TicketReopen,
+)
+from app.services import interaction_service, ticket_service
 from app.services.errors import ServiceError
 
 router = APIRouter(prefix="/tickets", tags=["Tickets"])
@@ -254,5 +280,172 @@ def admin_reassign_ticket(
     ticket = _call(
         ticket_service.admin_reassign_ticket,
         db, ticket_id, admin.id, data.reason,
+    )
+    return ticket_response(ticket)
+
+
+# ---------------------------------------------------------------------------
+# Phase 2: comments, attachments, rating, reopen. Visibility is the
+# same as ticket visibility and is enforced in the services.
+# ---------------------------------------------------------------------------
+
+@router.get(
+    "/{ticket_id}/comments", response_model=list[CommentResponse]
+)
+def list_ticket_comments(
+    ticket_id: int,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    comments = _call(
+        interaction_service.list_comments, db, current_user, ticket_id
+    )
+    return [comment_response(comment) for comment in comments]
+
+
+@router.post(
+    "/{ticket_id}/comments",
+    response_model=CommentResponse,
+    status_code=status.HTTP_201_CREATED,
+)
+def add_ticket_comment(
+    ticket_id: int,
+    data: CommentCreate,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    comment = _call(
+        interaction_service.add_comment,
+        db, current_user, ticket_id, data.body, data.visibility,
+    )
+    return comment_response(comment)
+
+
+@router.get(
+    "/{ticket_id}/attachments", response_model=AttachmentListResponse
+)
+def list_ticket_attachments(
+    ticket_id: int,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    attachments = _call(
+        interaction_service.list_attachments, db, current_user, ticket_id
+    )
+    return AttachmentListResponse(
+        attachments=[
+            attachment_response(attachment) for attachment in attachments
+        ],
+        demo_mode=settings.DEMO_MODE,
+        max_file_bytes=settings.ATTACHMENT_MAX_BYTES,
+        max_per_ticket=settings.ATTACHMENT_MAX_PER_TICKET,
+    )
+
+
+@router.post(
+    "/{ticket_id}/attachments",
+    response_model=AttachmentResponse,
+    status_code=status.HTTP_201_CREATED,
+)
+async def upload_ticket_attachment(
+    ticket_id: int,
+    file: UploadFile = File(...),
+    category: AttachmentCategory = Form(AttachmentCategory.OTHER),
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    # Read at most cap+1 bytes so an oversized upload is rejected
+    # without buffering an unbounded file.
+    data = await file.read(settings.ATTACHMENT_MAX_BYTES + 1)
+    attachment = _call(
+        interaction_service.add_attachment,
+        db, current_user, ticket_id,
+        category=category, filename=file.filename, data=data,
+    )
+    return attachment_response(attachment)
+
+
+@router.get("/{ticket_id}/attachments/{attachment_id}/download")
+def download_ticket_attachment(
+    ticket_id: int,
+    attachment_id: int,
+    inline: bool = False,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    """Authenticated download/view only; no public URLs."""
+    attachment, data = _call(
+        interaction_service.download_attachment,
+        db, current_user, ticket_id, attachment_id,
+    )
+    disposition = "inline" if inline else "attachment"
+    filename = quote(attachment.original_filename)
+    return Response(
+        content=data,
+        media_type=attachment.content_type,
+        headers={
+            "Content-Disposition": (
+                f"{disposition}; filename=\"{attachment.stored_filename}\"; "
+                f"filename*=UTF-8''{filename}"
+            ),
+            "X-Content-Type-Options": "nosniff",
+            "Cache-Control": "private, no-store",
+        },
+    )
+
+
+@router.delete(
+    "/{ticket_id}/attachments/{attachment_id}",
+    status_code=status.HTTP_204_NO_CONTENT,
+)
+def delete_ticket_attachment(
+    ticket_id: int,
+    attachment_id: int,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    _call(
+        interaction_service.delete_attachment,
+        db, current_user, ticket_id, attachment_id,
+    )
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+@router.get("/{ticket_id}/ratings", response_model=list[RatingResponse])
+def list_ticket_ratings(
+    ticket_id: int,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    ratings = _call(
+        interaction_service.list_ratings, db, current_user, ticket_id
+    )
+    return [rating_response(rating) for rating in ratings]
+
+
+@router.post("/{ticket_id}/rating", response_model=RatingResponse)
+def rate_ticket(
+    ticket_id: int,
+    data: RatingCreate,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    rating = _call(
+        interaction_service.rate_ticket,
+        db, current_user, ticket_id, data.stars, data.comment,
+    )
+    return rating_response(rating)
+
+
+@router.post("/{ticket_id}/reopen", response_model=TicketResponse)
+def reopen_ticket(
+    ticket_id: int,
+    data: TicketReopen,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    ticket = _call(
+        ticket_service.reopen_ticket,
+        db, ticket_id, current_user.id, data.reason,
     )
     return ticket_response(ticket)

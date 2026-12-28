@@ -4,6 +4,7 @@ from sqlalchemy.orm import Session, joinedload
 from app.core.security import hash_password
 from app.models.ticket import Ticket, TicketStatus
 from app.models.ticket_assignment import AssignmentStatus, TicketAssignment
+from app.models.ticket_rating import TicketRating
 from app.models.user import User, UserRole
 from app.services.assignment_service import OPEN_TICKET_STATUSES
 from app.services.audit_service import record_audit
@@ -183,6 +184,28 @@ def get_admin_stats(db: Session) -> dict:
             or 0
         )
 
+    rating_rows = (
+        db.query(
+            TicketRating.technician_id,
+            func.count(TicketRating.id),
+            func.avg(TicketRating.stars),
+        )
+        .group_by(TicketRating.technician_id)
+        .all()
+    )
+    ratings_by_technician = {
+        technician_id: (count, round(float(average), 2) if average else None)
+        for technician_id, count, average in rating_rows
+        if technician_id is not None
+    }
+    ratings_count = sum(count for _, count, _ in rating_rows)
+    ratings_average = None
+    if ratings_count:
+        total_stars = (
+            db.query(func.sum(TicketRating.stars)).scalar() or 0
+        )
+        ratings_average = round(total_stars / ratings_count, 2)
+
     workloads = [
         {
             "technician_id": technician.id,
@@ -199,6 +222,12 @@ def get_admin_stats(db: Session) -> dict:
             "withdrawn_assignments": assignment_count(
                 technician.id, AssignmentStatus.WITHDRAWN
             ),
+            "rating_count": ratings_by_technician.get(
+                technician.id, (0, None)
+            )[0],
+            "rating_average": ratings_by_technician.get(
+                technician.id, (0, None)
+            )[1],
         }
         for technician in technicians
     ]
@@ -218,6 +247,8 @@ def get_admin_stats(db: Session) -> dict:
         ),
         "completed_tickets": tickets_by_status[TicketStatus.COMPLETED.value],
         "cancelled_tickets": tickets_by_status[TicketStatus.CANCELLED.value],
+        "ratings_count": ratings_count,
+        "ratings_average": ratings_average,
         "total_assignments": sum(assignments_by_status.values()),
         "assignments_by_status": assignments_by_status,
         "technician_workloads": workloads,

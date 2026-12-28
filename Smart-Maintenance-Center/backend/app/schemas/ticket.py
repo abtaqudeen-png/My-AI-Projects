@@ -103,6 +103,10 @@ class TicketResponse(BaseModel):
     completed_at: datetime | None = None
     cancellation_reason: str | None = None
     cancelled_at: datetime | None = None
+    reopen_count: int = 0
+    reopened_at: datetime | None = None
+    last_reopen_reason: str | None = None
+    completion_count: int = 0
     severity_floor: TicketSeverity = TicketSeverity.LOW
     classification_source: str = "system_rules"
     response_due_at: datetime | None = None
@@ -119,6 +123,7 @@ class TicketResponse(BaseModel):
 
     _utc_times = field_validator(
         "arrival_at", "started_at", "completed_at", "cancelled_at",
+        "reopened_at",
         "response_due_at", "resolution_due_at", "responded_at",
         "created_at", "updated_at", mode="after",
     )(_as_utc)

@@ -30,6 +30,17 @@ class Settings(BaseSettings):
     # documented demo accounts on startup. Never enable with real data.
     DEMO_MODE: bool = False
 
+    # Attachments. Default storage keeps bytes in the database blob so
+    # the ephemeral demo works with no extra service; a future
+    # external object-storage backend is selected here (env only)
+    # without API/UI changes. Caps: 5MB per file, 20 per ticket.
+    ATTACHMENT_STORAGE: str = "database"
+    ATTACHMENT_MAX_BYTES: int = 5 * 1024 * 1024
+    ATTACHMENT_MAX_PER_TICKET: int = 20
+
+    # Customer reopen window after completion (admins: anytime).
+    REOPEN_WINDOW_DAYS: int = 14
+
     # SLA windows in minutes, per priority. Response = until a
     # technician accepts (or an admin assigns a critical/waiting
     # ticket); resolution = until the ticket is completed.
