@@ -887,6 +887,35 @@
     window.scrollTo({ top: 0, behavior: reducedMotion ? 'auto' : 'smooth' });
   });
 
+
+  /* Hero portrait tilt + card spotlight (pointer only, motion-safe) */
+  if (window.matchMedia && window.matchMedia('(hover:hover) and (pointer:fine)').matches) {
+    var card = document.querySelector('.profile-card');
+    if (card) {
+      card.addEventListener('pointermove', function (e) {
+        if (reducedMotion) return;
+        var r = card.getBoundingClientRect();
+        var x = (e.clientX - r.left) / r.width, y = (e.clientY - r.top) / r.height;
+        card.style.setProperty('--tilt-y', ((x - .5) * 10) + 'deg');
+        card.style.setProperty('--tilt-x', ((.5 - y) * 8) + 'deg');
+        card.style.setProperty('--spot-x', (x * 100) + '%');
+        card.style.setProperty('--spot-y', (y * 100) + '%');
+      });
+      card.addEventListener('pointerleave', function () {
+        card.style.setProperty('--tilt-x', '0deg');
+        card.style.setProperty('--tilt-y', '0deg');
+      });
+    }
+    document.addEventListener('pointermove', function (e) {
+      if (reducedMotion) return;
+      var t = e.target.closest && e.target.closest('.offer-card,.skill-group,.stat-card');
+      if (!t) return;
+      var r = t.getBoundingClientRect();
+      t.style.setProperty('--spot-x', ((e.clientX - r.left) / r.width * 100) + '%');
+      t.style.setProperty('--spot-y', ((e.clientY - r.top) / r.height * 100) + '%');
+    }, { passive: true });
+  }
+
   /* ---------- Init ---------- */
   applyTheme();
   applyMotion();
