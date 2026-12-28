@@ -115,6 +115,8 @@ class AdminAlertsResponse(BaseModel):
     resolution_overdue: int
     waiting_assignment: int
     escalated_now: int
+    preventive_due: int = 0
+    preventive_generated_now: int = 0
     queue: list[TicketResponse]
 
 

@@ -249,6 +249,27 @@ def admin_alerts(db: Session, limit: int = 20) -> dict:
     from app.services.ticket_service import list_tickets
 
     escalated_now = sla_service.run_escalation_check(db)
+    # Phase 4: due preventive plans generate tickets opportunistically
+    # on the same admin read (no serverless scheduler).
+    from app.services import preventive_service
+
+    preventive_generated = preventive_service.run_due_check(db)
+    from app.models.preventive import PreventivePlan
+
+    now_preventive = datetime.now(timezone.utc)
+    active_plans = (
+        db.query(PreventivePlan)
+        .filter(
+            PreventivePlan.is_active.is_(True),
+            PreventivePlan.deleted_at.is_(None),
+        )
+        .all()
+    )
+    preventive_due = sum(
+        1 for plan in active_plans
+        if preventive_service.due_state(plan, now_preventive)
+        in ("due", "overdue")
+    )
     admin = db.query(User).filter(User.role == UserRole.ADMIN).first()
     now = datetime.now(timezone.utc)
     open_tickets = (
@@ -290,6 +311,8 @@ def admin_alerts(db: Session, limit: int = 20) -> dict:
         "resolution_overdue": len(resolution_overdue),
         "waiting_assignment": len(waiting),
         "escalated_now": escalated_now,
+        "preventive_due": preventive_due,
+        "preventive_generated_now": preventive_generated,
         "queue": queue,
     }
 

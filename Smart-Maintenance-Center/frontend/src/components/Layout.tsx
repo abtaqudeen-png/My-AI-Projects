@@ -3,6 +3,7 @@ import { NavLink, Outlet } from 'react-router-dom';
 import {
   Bell,
   Bot,
+  BrainCircuit,
   Building2,
   BarChart3,
   CalendarClock,
@@ -89,6 +90,16 @@ export function Layout() {
         to: `${home}/reports`,
         label: 'تقارير الأداء',
         icon: <BarChart3 size={19} />,
+      },
+      {
+        to: `${home}/preventive`,
+        label: 'الصيانة الدورية',
+        icon: <CalendarClock size={19} />,
+      },
+      {
+        to: `${home}/ml-review`,
+        label: 'مراجعة ML',
+        icon: <BrainCircuit size={19} />,
       },
       {
         to: `${home}/assignments`,

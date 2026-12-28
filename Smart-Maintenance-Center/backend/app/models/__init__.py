@@ -2,6 +2,13 @@
 even when a script imports a single model module."""
 
 from app.models.audit_log import AuditLog
+from app.models.costs import CostKind, CostStatus, Part, TicketCostEntry
+from app.models.preventive import (
+    FrequencyKind,
+    OccurrenceStatus,
+    PreventiveOccurrence,
+    PreventivePlan,
+)
 from app.models.ai_conversation import (
     AiConversation,
     AiMessage,
@@ -18,6 +25,14 @@ from app.models.user import User, UserRole
 
 __all__ = [
     "AttachmentCategory",
+    "CostKind",
+    "CostStatus",
+    "FrequencyKind",
+    "OccurrenceStatus",
+    "Part",
+    "PreventiveOccurrence",
+    "PreventivePlan",
+    "TicketCostEntry",
     "AuditLog",
     "CommentVisibility",
     "AiConversation",

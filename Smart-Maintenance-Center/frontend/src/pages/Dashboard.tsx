@@ -3,6 +3,8 @@ import { Link } from 'react-router-dom';
 import {
   Bell,
   Bot,
+  BrainCircuit,
+  CalendarClock,
   CheckCircle2,
   ChevronLeft,
   ClipboardList,
@@ -24,6 +26,8 @@ import { api, errorMessage } from '../lib/api';
 import { homePathForRole, useAuth } from '../lib/auth';
 import {
   assignmentStatusLabels,
+  dueStateLabels,
+  frequencyLabels,
   assignmentStatuses,
   formatDateTime,
   notificationTypeLabels,
@@ -34,6 +38,7 @@ import type {
   AdminAlerts,
   AdminStats,
   AppNotification,
+  PreventivePlan,
   Ticket,
   TicketStatus,
 } from '../lib/types';
@@ -79,6 +84,9 @@ export function DashboardPage() {
   const [stats, setStats] = useState<AdminStats | null>(null);
   const [alerts, setAlerts] = useState<AdminAlerts | null>(null);
   const [notifications, setNotifications] = useState<AppNotification[]>([]);
+  const [upcoming, setUpcoming] = useState<PreventivePlan[]>([]);
+  const [preventiveDue, setPreventiveDue] = useState<number | null>(null);
+  const [mlQueue, setMlQueue] = useState<number | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
@@ -87,19 +95,45 @@ export function DashboardPage() {
     setLoading(true);
     setError('');
     try {
-      const [ticketData, notificationData, statsData, alertsData] =
-        await Promise.all([
-          api.listTickets(),
-          api.listNotifications(false, 5).catch(() => [] as AppNotification[]),
-          user.role === 'admin' ? api.adminStats() : Promise.resolve(null),
-          user.role === 'admin'
-            ? api.adminAlerts(10).catch(() => null)
-            : Promise.resolve(null),
-        ]);
+      const [
+        ticketData,
+        notificationData,
+        statsData,
+        alertsData,
+        upcomingData,
+        preventiveData,
+        mlData,
+      ] = await Promise.all([
+        api.listTickets(),
+        api.listNotifications(false, 5).catch(() => [] as AppNotification[]),
+        user.role === 'admin' ? api.adminStats() : Promise.resolve(null),
+        user.role === 'admin'
+          ? api.adminAlerts(10).catch(() => null)
+          : Promise.resolve(null),
+        user.role !== 'admin'
+          ? api
+              .preventiveUpcoming()
+              .then((result) => result.plans)
+              .catch(() => [] as PreventivePlan[])
+          : Promise.resolve([] as PreventivePlan[]),
+        user.role === 'admin'
+          ? api.adminPreventivePlans().catch(() => null)
+          : Promise.resolve(null),
+        user.role === 'admin'
+          ? api.adminMlReviewMetrics().catch(() => null)
+          : Promise.resolve(null),
+      ]);
       setTickets(ticketData);
       setNotifications(notificationData);
       setStats(statsData);
       setAlerts(alertsData);
+      setUpcoming(upcomingData);
+      setPreventiveDue(
+        preventiveData
+          ? preventiveData.due_count + preventiveData.overdue_count
+          : null,
+      );
+      setMlQueue(mlData ? mlData.queue_count : null);
     } catch (err) {
       setError(errorMessage(err));
     } finally {
@@ -206,6 +240,29 @@ export function DashboardPage() {
                   tone="tone-amber"
                 />
               </div>
+
+              {preventiveDue !== null || mlQueue !== null ? (
+                <div className="stats-grid">
+                  {preventiveDue !== null ? (
+                    <StatCard
+                      icon={<CalendarClock size={22} />}
+                      label="خطط صيانة دورية مستحقة/متأخرة"
+                      value={preventiveDue}
+                      tone="tone-amber"
+                      to={`${home}/preventive`}
+                    />
+                  ) : null}
+                  {mlQueue !== null ? (
+                    <StatCard
+                      icon={<BrainCircuit size={22} />}
+                      label="بلاغات بانتظار مراجعة ML"
+                      value={mlQueue}
+                      tone="tone-violet"
+                      to={`${home}/ml-review`}
+                    />
+                  ) : null}
+                </div>
+              ) : null}
 
               {alerts ? (
                 <section className="card alerts-panel">
@@ -349,6 +406,51 @@ export function DashboardPage() {
                 </section>
               </div>
             </>
+          ) : null}
+
+          {user.role !== 'admin' && upcoming.length > 0 ? (
+            <section className="card phase4-section">
+              <h2 className="section-title">
+                <CalendarClock size={19} /> زيارات الصيانة الدورية القادمة
+              </h2>
+              <ul className="commitment-list">
+                {upcoming.map((plan) => (
+                  <li key={plan.id}>
+                    <span>
+                      <strong>{plan.title}</strong>
+                      <small className="cell-sub">
+                        {plan.maintenance_type} ·{' '}
+                        {plan.frequency_kind === 'custom' && plan.interval_days
+                          ? `كل ${plan.interval_days} يوم`
+                          : (frequencyLabels[plan.frequency_kind] ??
+                            plan.frequency_kind)}
+                        {' · مبنى '}
+                        {plan.building_number}
+                        {plan.apartment_number
+                          ? ` شقة ${plan.apartment_number}`
+                          : ''}
+                      </small>
+                    </span>
+                    <span>
+                      <span
+                        className={`badge ${
+                          plan.due_state === 'overdue'
+                            ? 'badge-alert'
+                            : plan.due_state === 'due'
+                              ? 'badge-warn'
+                              : 'badge-plain'
+                        }`}
+                      >
+                        {dueStateLabels[plan.due_state] ?? plan.due_state}
+                      </span>
+                      <small className="cell-sub">
+                        {formatDateTime(plan.next_due_at)}
+                      </small>
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </section>
           ) : null}
 
           <div className="two-columns two-columns-wide">

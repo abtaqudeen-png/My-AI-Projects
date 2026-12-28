@@ -44,6 +44,15 @@ class Settings(BaseSettings):
     # Customer reopen window after completion (admins: anytime).
     REOPEN_WINDOW_DAYS: int = 14
 
+    # Ticket costs currency (amounts stored as integer halalas).
+    CURRENCY: str = "SAR"
+
+    # ML retrain gate: minimum admin-reviewed REAL tickets per
+    # category before any retraining may even be considered (plus
+    # held-out evaluation and explicit approval). No production
+    # retraining happens in this phase.
+    ML_RETRAIN_MIN_PER_CATEGORY: int = 50
+
     # SLA windows in minutes, per priority. Response = until a
     # technician accepts (or an admin assigns a critical/waiting
     # ticket); resolution = until the ticket is completed.

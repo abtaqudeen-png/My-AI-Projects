@@ -83,6 +83,17 @@ export interface Ticket {
   sla_state: string;
   is_overdue: boolean;
   escalation_level: number;
+  // Phase 4
+  source: string;
+  preventive_plan_id: number | null;
+  cost_visible_to_customer: boolean;
+  ml_category: string | null;
+  ml_category_ar: string | null;
+  ml_confidence: number | null;
+  ml_low_confidence: boolean | null;
+  ml_model_version: string | null;
+  rules_category: string | null;
+  ml_final_label: string | null;
   created_at: string;
   updated_at: string;
 }
@@ -431,3 +442,192 @@ export interface TechnicianSchedule {
   availability: Availability;
   commitments: Ticket[];
 }
+
+// ---- Phase 4: preventive maintenance, costs/parts, ML review ----
+
+export type FrequencyKind = 'weekly' | 'monthly' | 'quarterly' | 'custom';
+export type DueState = 'scheduled' | 'due' | 'overdue' | 'paused';
+
+export interface PreventivePlan {
+  id: number;
+  title: string;
+  maintenance_type: string;
+  building_number: string;
+  apartment_number: string | null;
+  customer_id: number | null;
+  customer_name: string | null;
+  frequency_kind: FrequencyKind;
+  interval_days: number | null;
+  next_due_at: string;
+  preferred_technician_id: number | null;
+  preferred_technician_name: string | null;
+  checklist: string | null;
+  notes: string | null;
+  is_active: boolean;
+  deleted_at: string | null;
+  last_generated_at: string | null;
+  due_state: DueState;
+  occurrences_count: number;
+  last_ticket_id: number | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface PreventivePlanInput {
+  title: string;
+  maintenance_type: string;
+  building_number: string;
+  apartment_number: string | null;
+  customer_id: number | null;
+  frequency_kind: FrequencyKind;
+  interval_days: number | null;
+  next_due_at: string;
+  preferred_technician_id: number | null;
+  checklist: string | null;
+  notes: string | null;
+  is_active: boolean;
+}
+
+export interface PreventivePlanList {
+  plans: PreventivePlan[];
+  due_count: number;
+  overdue_count: number;
+}
+
+export type OccurrenceStatus =
+  | 'generated'
+  | 'completed'
+  | 'skipped'
+  | 'postponed';
+
+export interface PreventiveOccurrence {
+  id: number;
+  plan_id: number;
+  due_at: string;
+  ticket_id: number | null;
+  status: OccurrenceStatus;
+  skip_reason: string | null;
+  generated_at: string | null;
+  completed_at: string | null;
+}
+
+export interface GenerateResult {
+  ticket_id: number | null;
+  occurrence_id: number | null;
+  generated: boolean;
+}
+
+export type CostKind = 'part' | 'labor' | 'other';
+export type CostStatus = 'draft' | 'approved';
+
+export interface CostEntry {
+  id: number;
+  ticket_id: number;
+  kind: CostKind;
+  part_id: number | null;
+  part_name: string | null;
+  description: string;
+  quantity: number;
+  unit_price_halalas: number;
+  total_halalas: number;
+  status: CostStatus;
+  created_by: number | null;
+  created_by_name: string | null;
+  approved_by: number | null;
+  approved_at: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface CostEntryInput {
+  kind: CostKind;
+  part_id: number | null;
+  description: string;
+  quantity: number;
+  unit_price_halalas: number;
+}
+
+export interface TicketCosts {
+  entries: CostEntry[];
+  currency: string;
+  totals: {
+    draft_halalas: number;
+    approved_halalas: number;
+    total_halalas: number;
+  };
+  customer_visible_total_halalas: number | null;
+  cost_visible_to_customer: boolean;
+}
+
+export interface Part {
+  id: number;
+  name: string;
+  default_price_halalas: number;
+  stock_qty: number | null;
+  low_stock_threshold: number | null;
+  low_stock: boolean;
+  is_active: boolean;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface PartInput {
+  name: string;
+  default_price_halalas: number;
+  stock_qty: number | null;
+  low_stock_threshold: number | null;
+  is_active: boolean;
+}
+
+export interface CostReportGroup {
+  key: string;
+  total_halalas: number;
+  count: number;
+}
+
+export interface CostReport {
+  currency: string;
+  total_approved_halalas: number;
+  total_draft_halalas: number;
+  by_building: CostReportGroup[];
+  by_type: CostReportGroup[];
+  by_technician: CostReportGroup[];
+}
+
+export interface MlReviewItem {
+  ticket_id: number;
+  title: string;
+  description: string;
+  maintenance_type: string;
+  rules_category: string | null;
+  ml_category: string | null;
+  ml_category_ar: string | null;
+  ml_confidence: number | null;
+  ml_low_confidence: boolean | null;
+  ml_model_version: string | null;
+  final_label: string | null;
+  reviewed_by_name: string | null;
+  reviewed_at: string | null;
+  review_note: string | null;
+  created_at: string;
+  building_number: string;
+}
+
+export interface MlReviewMetrics {
+  total_with_suggestion: number;
+  reviewed: number;
+  unreviewed: number;
+  queue_count: number;
+  ml_rules_agreement_rate: number | null;
+  ml_final_agreement_rate: number | null;
+  rules_final_agreement_rate: number | null;
+  low_confidence_rate: number | null;
+  reviewed_by_category: Record<string, number>;
+  retrain_gate: {
+    min_per_category: number;
+    ready: boolean;
+    missing: Record<string, number>;
+  };
+}
+
+export type MlReviewChoice = 'accept_rules' | 'accept_ml' | 'other';

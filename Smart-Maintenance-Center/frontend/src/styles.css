@@ -2285,3 +2285,57 @@ a.assistant-card:hover {
     min-width: 72px;
   }
 }
+
+/* Phase 4: preventive plans, ticket costs/parts, ML review */
+.phase4-section { margin-bottom: 20px; min-width: 0; }
+.plan-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(380px, 100%), 1fr));
+  gap: 16px;
+  margin-bottom: 20px;
+}
+.plan-card { min-width: 0; overflow-wrap: anywhere; }
+.plan-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+.plan-head strong { min-width: 0; overflow-wrap: anywhere; }
+.plan-meta {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(160px, 100%), 1fr));
+  gap: 10px;
+  margin: 0 0 10px;
+}
+.plan-meta dt { color: var(--muted); font-size: 0.85rem; font-weight: 700; }
+.plan-meta dd { margin: 2px 0 0; font-weight: 600; overflow-wrap: anywhere; }
+.plan-text { margin: 6px 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.plan-actions { margin-top: 14px; }
+.plan-actions .btn { flex: 1 1 auto; }
+.occurrence-list {
+  list-style: none;
+  margin: 14px 0 0;
+  padding: 12px 0 0;
+  border-top: 1px solid var(--line);
+  display: grid;
+  gap: 10px;
+}
+.occurrence-list li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.cost-customer-total { font-size: 1.1rem; margin: 0; }
+.part-low-badge { margin-inline-start: 8px; }
+.load-more-row { text-align: center; margin: 4px 0 20px; }
+@media (max-width: 560px) {
+  .plan-grid { grid-template-columns: 1fr; }
+  .plan-meta { grid-template-columns: 1fr; }
+  .plan-actions .btn { flex: 1 1 42%; }
+}

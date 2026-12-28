@@ -110,6 +110,16 @@ class TicketResponse(BaseModel):
     completion_count: int = 0
     severity_floor: TicketSeverity = TicketSeverity.LOW
     classification_source: str = "system_rules"
+    source: str = "customer"
+    preventive_plan_id: int | None = None
+    cost_visible_to_customer: bool = False
+    rules_category: str | None = None
+    ml_category: str | None = None
+    ml_category_ar: str | None = None
+    ml_confidence: float | None = None
+    ml_low_confidence: bool | None = None
+    ml_model_version: str | None = None
+    ml_final_label: str | None = None
     response_due_at: datetime | None = None
     resolution_due_at: datetime | None = None
     responded_at: datetime | None = None

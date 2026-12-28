@@ -14,6 +14,7 @@ import {
   XCircle,
 } from 'lucide-react';
 import { PageHead } from '../components/Layout';
+import { TicketCosts } from '../components/TicketCosts';
 import { TicketInteractions } from '../components/TicketInteractions';
 import {
   AssignmentStatusBadge,
@@ -34,6 +35,7 @@ import {
   availabilityLabels,
   eventLabels,
   formatDateTime,
+  formatPercent,
   maintenanceTypes,
   priorities,
   priorityLabels,
@@ -246,6 +248,9 @@ export function TicketDetailPage() {
               متأخر SLA (مستوى {ticket.escalation_level})
             </span>
           ) : null}
+          {ticket.source === 'preventive' ? (
+            <span className="badge badge-plain">صيانة دورية</span>
+          ) : null}
         </div>
         <p className="detail-desc">{ticket.description}</p>
         <dl className="info-grid">
@@ -319,6 +324,23 @@ export function TicketDetailPage() {
                 {ticket.classification_source === 'admin'
                   ? 'تعديل إدارة'
                   : 'قواعد النظام'}
+              </dd>
+            </div>
+          ) : null}
+          {user.role === 'admin' &&
+          (ticket.ml_category || ticket.rules_category) ? (
+            <div>
+              <dt>اقتراح ML التجريبي مقابل القواعد</dt>
+              <dd>
+                ML: {ticket.ml_category_ar ?? ticket.ml_category ?? '—'}
+                {ticket.ml_confidence !== null
+                  ? ` (الثقة ${formatPercent(ticket.ml_confidence)}${ticket.ml_low_confidence ? ' · منخفضة' : ''})`
+                  : ''}
+                {' · القواعد: '}
+                {ticket.rules_category ?? ticket.maintenance_type}
+                {ticket.ml_final_label
+                  ? ` · التصنيف النهائي المعتمد: ${ticket.ml_final_label}`
+                  : ' · لم يُراجع بشريًا بعد'}
               </dd>
             </div>
           ) : null}
@@ -515,6 +537,8 @@ export function TicketDetailPage() {
           ) : null}
         </div>
       </section>
+
+      <TicketCosts ticket={ticket} user={user} onTicketChanged={setTicket} />
 
       <TicketInteractions
         ticket={ticket}

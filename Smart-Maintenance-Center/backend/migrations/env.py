@@ -10,6 +10,8 @@ from app.db.database import Base
 
 # Import every model so autogenerate sees the full metadata.
 from app.models.audit_log import AuditLog  # noqa: F401
+from app.models.costs import Part, TicketCostEntry  # noqa: F401
+from app.models.preventive import PreventiveOccurrence, PreventivePlan  # noqa: F401
 from app.models.ai_conversation import AiConversation, AiMessage  # noqa: F401
 from app.models.emergency import EmergencyEvent  # noqa: F401
 from app.models.notification import Notification  # noqa: F401

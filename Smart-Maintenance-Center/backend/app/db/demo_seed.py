@@ -19,6 +19,8 @@ from sqlalchemy.orm import Session
 
 from app.core.security import hash_password, verify_password
 from app.db.database import SessionLocal
+from app.models.costs import CostKind, CostStatus, Part, TicketCostEntry
+from app.models.preventive import FrequencyKind, PreventivePlan
 from app.models.ticket import Ticket, TicketPriority, TicketSeverity, TicketStatus
 from app.models.user import TechnicianAvailability, User, UserRole
 
@@ -80,23 +82,100 @@ def seed_demo_data(db: Session | None = None) -> None:
             db.flush()
             users[role] = user
 
-        if db.query(Ticket).count() == 0:
+        demo_ticket = db.query(Ticket).first()
+        if demo_ticket is None:
+            demo_ticket = Ticket(
+                title="تسرب مياه في الحمام",
+                description="يوجد تسرب مياه أسفل المغسلة منذ الصباح، "
+                "ويزداد عند فتح الصنبور. (بلاغ تجريبي)",
+                maintenance_type="السباكة",
+                building_number="1",
+                apartment_number="101",
+                fault_location="الحمام",
+                started_since="منذ الصباح",
+                severity=TicketSeverity.MEDIUM,
+                priority=TicketPriority.NORMAL,
+                severity_floor=TicketSeverity.MEDIUM,
+                classification_source="system_rules",
+                status=TicketStatus.NEW,
+                customer_id=users[UserRole.CUSTOMER].id,
+                rules_category="السباكة",
+            )
+            # Persist the experimental ML suggestion on the demo
+            # ticket too (suggestion only; rules decided above).
+            try:
+                from app.ai.classifier import classify as ml_classify
+
+                ml = ml_classify(demo_ticket.description)
+            except Exception:
+                ml = None
+            if ml:
+                demo_ticket.ml_category = ml["category"]
+                demo_ticket.ml_category_ar = ml["category_ar"]
+                demo_ticket.ml_confidence = ml["confidence"]
+                demo_ticket.ml_low_confidence = ml["low_confidence"]
+                demo_ticket.ml_model_version = ml["model_version"]
+            db.add(demo_ticket)
+            db.flush()
+
+        # Phase 4 demo data (repairing, idempotent by title/name):
+        # one preventive plan, one catalog part, one draft cost entry.
+        from datetime import datetime, timedelta, timezone
+
+        if (
+            db.query(PreventivePlan)
+            .filter(PreventivePlan.title == "فحص التكييف الدوري (تجريبي)")
+            .first()
+            is None
+        ):
             db.add(
-                Ticket(
-                    title="تسرب مياه في الحمام",
-                    description="يوجد تسرب مياه أسفل المغسلة منذ الصباح، "
-                    "ويزداد عند فتح الصنبور. (بلاغ تجريبي)",
-                    maintenance_type="السباكة",
+                PreventivePlan(
+                    title="فحص التكييف الدوري (تجريبي)",
+                    maintenance_type="التكييف",
                     building_number="1",
                     apartment_number="101",
-                    fault_location="الحمام",
-                    started_since="منذ الصباح",
-                    severity=TicketSeverity.MEDIUM,
-                    priority=TicketPriority.NORMAL,
-                    severity_floor=TicketSeverity.MEDIUM,
-                    classification_source="system_rules",
-                    status=TicketStatus.NEW,
                     customer_id=users[UserRole.CUSTOMER].id,
+                    frequency_kind=FrequencyKind.QUARTERLY,
+                    interval_days=90,
+                    next_due_at=datetime.now(timezone.utc)
+                    + timedelta(days=7),
+                    preferred_technician_id=users[UserRole.TECHNICIAN].id,
+                    checklist="تنظيف الفلاتر، فحص التبريد والتسرب",
+                    notes="خطة تجريبية للعرض فقط",
+                    is_active=True,
+                    created_by=users[UserRole.ADMIN].id,
+                )
+            )
+        demo_part = (
+            db.query(Part).filter(Part.name == "وصلة سباكة (تجريبية)").first()
+        )
+        if demo_part is None:
+            demo_part = Part(
+                name="وصلة سباكة (تجريبية)",
+                default_price_halalas=2500,
+                stock_qty=10,
+                low_stock_threshold=2,
+                is_active=True,
+            )
+            db.add(demo_part)
+            db.flush()
+        if (
+            db.query(TicketCostEntry)
+            .filter(TicketCostEntry.ticket_id == demo_ticket.id)
+            .count()
+            == 0
+        ):
+            db.add(
+                TicketCostEntry(
+                    ticket_id=demo_ticket.id,
+                    kind=CostKind.PART,
+                    part_id=demo_part.id,
+                    description="وصلة سباكة (تجريبية)",
+                    quantity=1,
+                    unit_price_halalas=2500,
+                    total_halalas=2500,
+                    status=CostStatus.DRAFT,
+                    created_by=users[UserRole.ADMIN].id,
                 )
             )
         db.commit()

@@ -2,9 +2,11 @@
 import enum
 
 from sqlalchemy import (
+    Boolean,
     Column,
     DateTime,
     Enum,
+    Float,
     ForeignKey,
     Integer,
     String,
@@ -109,6 +111,42 @@ class Ticket(Base):
 
     cancellation_reason = Column(Text, nullable=True)
 
+    # Phase 4: origin of the ticket ("customer" | "preventive") and
+    # the preventive plan/occurrence that generated it, if any.
+    source = Column(String(20), nullable=False, default="customer")
+    preventive_plan_id = Column(
+        Integer, ForeignKey("preventive_plans.id", use_alter=True), nullable=True, index=True
+    )
+    preventive_occurrence_id = Column(
+        Integer,
+        ForeignKey("preventive_occurrences.id", use_alter=True),
+        nullable=True,
+        index=True,
+    )
+
+    # Phase 4: approved-cost total is hidden from the customer unless
+    # an admin explicitly marks it visible.
+    cost_visible_to_customer = Column(
+        Boolean, nullable=False, default=False
+    )
+
+    # Phase 4: persisted experimental ML suggestion at creation
+    # (suggestion only; rules decided type/severity/priority/safety)
+    # plus the admin-reviewed ground-truth label for real training
+    # data. Review never retroactively changes severity/priority.
+    rules_category = Column(String(50), nullable=True)
+    ml_category = Column(String(50), nullable=True)
+    ml_category_ar = Column(String(50), nullable=True)
+    ml_confidence = Column(Float, nullable=True)
+    ml_low_confidence = Column(Boolean, nullable=True)
+    ml_model_version = Column(String(80), nullable=True)
+    ml_final_label = Column(String(50), nullable=True)
+    ml_reviewed_by = Column(
+        Integer, ForeignKey("users.id"), nullable=True, index=True
+    )
+    ml_reviewed_at = Column(DateTime(timezone=True), nullable=True)
+    ml_review_note = Column(Text, nullable=True)
+
     # Why a NEW ticket is still waiting for assignment (Phase 3
     # matching): Arabic, admin-facing; cleared once assigned.
     waiting_reason = Column(Text, nullable=True)
@@ -170,6 +208,13 @@ class Ticket(Base):
         back_populates="ticket",
         cascade="all, delete-orphan",
         order_by="TicketAttachment.id",
+    )
+
+    cost_entries = relationship(
+        "TicketCostEntry",
+        back_populates="ticket",
+        cascade="all, delete-orphan",
+        order_by="TicketCostEntry.id",
     )
 
     ratings = relationship(

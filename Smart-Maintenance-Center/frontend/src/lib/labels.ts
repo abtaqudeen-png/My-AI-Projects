@@ -190,3 +190,67 @@ export const availabilityLabels: Record<Availability, string> = {
 export const workDayLabels: string[] = [
   'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت', 'الأحد',
 ];
+
+// ---- Phase 4 labels & money helpers ----
+
+export const frequencyLabels: Record<string, string> = {
+  weekly: 'أسبوعية',
+  monthly: 'شهرية',
+  quarterly: 'ربع سنوية',
+  custom: 'مخصصة (بالأيام)',
+};
+
+export const dueStateLabels: Record<string, string> = {
+  scheduled: 'مجدولة',
+  due: 'مستحقة الآن',
+  overdue: 'متأخرة',
+  paused: 'موقوفة مؤقتًا',
+};
+
+export const occurrenceStatusLabels: Record<string, string> = {
+  generated: 'وُلّد بلاغها',
+  completed: 'اكتملت',
+  skipped: 'تُخطّيت',
+  postponed: 'أُجّلت',
+};
+
+export const costKindLabels: Record<string, string> = {
+  part: 'قطعة غيار',
+  labor: 'أجور عمل',
+  other: 'أخرى',
+};
+
+export const costStatusLabels: Record<string, string> = {
+  draft: 'مسودة',
+  approved: 'معتمدة',
+};
+
+/** Money is stored/sent as integer halalas; display in SAR (ريال). */
+export function formatHalalas(halalas: number | null | undefined): string {
+  if (halalas === null || halalas === undefined) return '—';
+  return new Intl.NumberFormat('ar-SA-u-ca-gregory', {
+    style: 'currency',
+    currency: 'SAR',
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  }).format(halalas / 100);
+}
+
+/** Parse a SAR decimal typed by the user into integer halalas (never float). */
+export function sarToHalalas(value: string): number | null {
+  const cleaned = value.trim().replace(/,/g, '.');
+  if (!cleaned) return null;
+  const amount = Number(cleaned);
+  if (!Number.isFinite(amount) || amount < 0) return null;
+  return Math.round(amount * 100);
+}
+
+export function halalasToSarInput(halalas: number): string {
+  return (halalas / 100).toFixed(2);
+}
+
+export function formatPercent(rate: number | null | undefined): string {
+  if (rate === null || rate === undefined) return '—';
+  const pct = rate <= 1 ? rate * 100 : rate;
+  return `${pct.toFixed(1)}٪`;
+}

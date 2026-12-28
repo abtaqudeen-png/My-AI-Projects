@@ -31,6 +31,20 @@ import type {
   TicketStatus,
   AssignmentStatus,
   User,
+  CostEntry,
+  CostEntryInput,
+  CostReport,
+  GenerateResult,
+  MlReviewChoice,
+  MlReviewItem,
+  MlReviewMetrics,
+  Part,
+  PartInput,
+  PreventiveOccurrence,
+  PreventivePlan,
+  PreventivePlanInput,
+  PreventivePlanList,
+  TicketCosts,
 } from './types';
 
 export const TOKEN_KEY = 'smc_access_token';
@@ -189,6 +203,32 @@ async function fetchBlob(path: string): Promise<Blob> {
     );
   }
   return response.blob();
+}
+
+/** Authenticated file download (CSV/JSONL exports), same pattern as CSV helpers. */
+async function downloadFile(path: string, filename: string): Promise<void> {
+  const token = getToken();
+  let response: Response;
+  try {
+    response = await fetch(`${apiBase()}${path}`, {
+      headers: token ? { Authorization: `Bearer ${token}` } : {},
+    });
+  } catch {
+    throw new ApiError(
+      0,
+      'تعذّر الاتصال بالخادم. تحقق من اتصالك بالشبكة ثم حاول مرة أخرى.',
+    );
+  }
+  if (!response.ok) {
+    throw new ApiError(response.status, 'تعذّر تصدير الملف. حاول مرة أخرى.');
+  }
+  const blob = await response.blob();
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = filename;
+  link.click();
+  URL.revokeObjectURL(url);
 }
 
 export const api = {
@@ -564,6 +604,184 @@ export const api = {
   },
   technicianSchedule(): Promise<TechnicianSchedule> {
     return request<TechnicianSchedule>('/technician/schedule');
+  },
+
+  // ---- Phase 4: preventive maintenance ----
+  adminPreventivePlans(): Promise<PreventivePlanList> {
+    return request<PreventivePlanList>('/admin/preventive-plans');
+  },
+  adminCreatePreventivePlan(
+    input: PreventivePlanInput,
+  ): Promise<PreventivePlan> {
+    return request<PreventivePlan>('/admin/preventive-plans', {
+      method: 'POST',
+      body: input,
+    });
+  },
+  adminUpdatePreventivePlan(
+    id: number,
+    input: PreventivePlanInput,
+  ): Promise<PreventivePlan> {
+    return request<PreventivePlan>(`/admin/preventive-plans/${id}`, {
+      method: 'PATCH',
+      body: input,
+    });
+  },
+  adminGeneratePreventivePlan(id: number): Promise<GenerateResult> {
+    return request<GenerateResult>(`/admin/preventive-plans/${id}/generate`, {
+      method: 'POST',
+    });
+  },
+  adminSkipPreventivePlan(id: number, reason: string): Promise<PreventivePlan> {
+    return request<PreventivePlan>(`/admin/preventive-plans/${id}/skip`, {
+      method: 'POST',
+      body: { reason },
+    });
+  },
+  adminPostponePreventivePlan(
+    id: number,
+    nextDueAtIso: string,
+    reason: string,
+  ): Promise<PreventivePlan> {
+    return request<PreventivePlan>(`/admin/preventive-plans/${id}/postpone`, {
+      method: 'POST',
+      body: { next_due_at: nextDueAtIso, reason },
+    });
+  },
+  adminPausePreventivePlan(id: number): Promise<PreventivePlan> {
+    return request<PreventivePlan>(`/admin/preventive-plans/${id}/pause`, {
+      method: 'POST',
+    });
+  },
+  adminResumePreventivePlan(id: number): Promise<PreventivePlan> {
+    return request<PreventivePlan>(`/admin/preventive-plans/${id}/resume`, {
+      method: 'POST',
+    });
+  },
+  adminDeletePreventivePlan(id: number): Promise<unknown> {
+    return request<unknown>(`/admin/preventive-plans/${id}`, {
+      method: 'DELETE',
+    });
+  },
+  adminPreventiveOccurrences(
+    id: number,
+  ): Promise<PreventiveOccurrence[]> {
+    return request<PreventiveOccurrence[]>(
+      `/admin/preventive-plans/${id}/occurrences`,
+    );
+  },
+  adminPreventiveCheck(): Promise<{ generated: number }> {
+    return request<{ generated: number }>('/admin/preventive/check', {
+      method: 'POST',
+    });
+  },
+  preventiveUpcoming(): Promise<{ plans: PreventivePlan[] }> {
+    return request<{ plans: PreventivePlan[] }>('/preventive/upcoming');
+  },
+
+  // ---- Phase 4: ticket costs & parts ----
+  ticketCosts(ticketId: number): Promise<TicketCosts> {
+    return request<TicketCosts>(`/tickets/${ticketId}/costs`);
+  },
+  addTicketCost(
+    ticketId: number,
+    input: CostEntryInput,
+  ): Promise<CostEntry> {
+    return request<CostEntry>(`/tickets/${ticketId}/costs`, {
+      method: 'POST',
+      body: input,
+    });
+  },
+  updateTicketCost(
+    ticketId: number,
+    entryId: number,
+    input: Partial<CostEntryInput>,
+  ): Promise<CostEntry> {
+    return request<CostEntry>(`/tickets/${ticketId}/costs/${entryId}`, {
+      method: 'PATCH',
+      body: input,
+    });
+  },
+  deleteTicketCost(ticketId: number, entryId: number): Promise<unknown> {
+    return request<unknown>(`/tickets/${ticketId}/costs/${entryId}`, {
+      method: 'DELETE',
+    });
+  },
+  approveTicketCost(
+    ticketId: number,
+    entryId: number,
+  ): Promise<CostEntry> {
+    return request<CostEntry>(
+      `/tickets/${ticketId}/costs/${entryId}/approve`,
+      { method: 'POST' },
+    );
+  },
+  adminSetCostVisibility(
+    ticketId: number,
+    visible: boolean,
+  ): Promise<Ticket> {
+    return request<Ticket>(`/admin/tickets/${ticketId}/cost-visibility`, {
+      method: 'PATCH',
+      body: { visible },
+    });
+  },
+  listParts(): Promise<Part[]> {
+    return request<Part[]>('/parts');
+  },
+  adminCreatePart(input: PartInput): Promise<Part> {
+    return request<Part>('/admin/parts', { method: 'POST', body: input });
+  },
+  adminUpdatePart(id: number, input: PartInput): Promise<Part> {
+    return request<Part>(`/admin/parts/${id}`, {
+      method: 'PATCH',
+      body: input,
+    });
+  },
+  adminDeletePart(id: number): Promise<unknown> {
+    return request<unknown>(`/admin/parts/${id}`, { method: 'DELETE' });
+  },
+  adminCostReport(params: {
+    date_from?: string;
+    date_to?: string;
+  }): Promise<CostReport> {
+    return request<CostReport>(`/admin/reports/costs${query({ ...params })}`);
+  },
+  adminExportCostsCsv(params: {
+    date_from?: string;
+    date_to?: string;
+  }): Promise<void> {
+    return downloadFile(
+      `/admin/reports/costs.csv${query({ ...params })}`,
+      'costs-report.csv',
+    );
+  },
+
+  // ---- Phase 4: ML review (admin) ----
+  adminMlReviewQueue(
+    limit = 20,
+    offset = 0,
+  ): Promise<{ items: MlReviewItem[]; total: number }> {
+    return request<{ items: MlReviewItem[]; total: number }>(
+      `/admin/ml-review/queue${query({ limit, offset })}`,
+    );
+  },
+  adminMlReviewSubmit(
+    ticketId: number,
+    input: { choice: MlReviewChoice; category?: string; note?: string },
+  ): Promise<MlReviewItem> {
+    return request<MlReviewItem>(`/admin/ml-review/${ticketId}`, {
+      method: 'POST',
+      body: input,
+    });
+  },
+  adminMlReviewMetrics(): Promise<MlReviewMetrics> {
+    return request<MlReviewMetrics>('/admin/ml-review/metrics');
+  },
+  adminExportMlReview(format: 'jsonl' | 'csv'): Promise<void> {
+    return downloadFile(
+      `/admin/ml-review/export${query({ format })}`,
+      `ml-review-export.${format}`,
+    );
   },
 
   // AI assistant integration point. The backend currently reports

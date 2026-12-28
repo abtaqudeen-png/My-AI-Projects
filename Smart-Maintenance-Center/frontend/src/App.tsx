@@ -6,6 +6,8 @@ import { homePathForRole, useAuth } from './lib/auth';
 import type { Role } from './lib/types';
 import { AdminAssignmentsPage } from './pages/AdminAssignments';
 import { AdminBuildingsPage } from './pages/AdminBuildings';
+import { AdminMlReviewPage } from './pages/AdminMlReview';
+import { AdminPreventivePage } from './pages/AdminPreventive';
 import { AdminReportsPage } from './pages/AdminReports';
 import { TechnicianSchedulePage } from './pages/TechnicianSchedule';
 import { AdminAuditLogPage } from './pages/AdminAuditLog';
@@ -61,6 +63,8 @@ function roleRoutes(role: Role, path: string) {
           <Route path="users" element={<AdminUsersPage />} />
           <Route path="buildings" element={<AdminBuildingsPage />} />
           <Route path="reports" element={<AdminReportsPage />} />
+          <Route path="preventive" element={<AdminPreventivePage />} />
+          <Route path="ml-review" element={<AdminMlReviewPage />} />
           <Route path="assignments" element={<AdminAssignmentsPage />} />
           <Route path="audit" element={<AdminAuditLogPage />} />
         </>

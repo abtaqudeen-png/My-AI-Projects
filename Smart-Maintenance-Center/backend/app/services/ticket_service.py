@@ -464,6 +464,18 @@ def create_ticket(db: Session, customer_id: int, data: TicketCreate) -> Ticket:
         created_base = _now()
         ticket.created_at = created_base
         sla_service.apply_sla_deadlines(ticket, created_base)
+        # Persist the experimental ML suggestion for admin review /
+        # real training data. Suggestion only: rules above already
+        # decided type/severity/priority/safety; classify() returns
+        # None on any failure and never blocks creation.
+        ticket.rules_category = analysis.maintenance_type
+        ml = ml_classify(analysis.description)
+        if ml:
+            ticket.ml_category = ml["category"]
+            ticket.ml_category_ar = ml["category_ar"]
+            ticket.ml_confidence = ml["confidence"]
+            ticket.ml_low_confidence = ml["low_confidence"]
+            ticket.ml_model_version = ml["model_version"]
         db.add(ticket)
         db.flush()
 
@@ -769,6 +781,11 @@ def complete_ticket(db: Session, ticket_id: int, technician_id: int) -> Ticket:
         ticket.completed_at = _now()
         ticket.completion_count = (ticket.completion_count or 0) + 1
         db.flush()
+        if ticket.preventive_occurrence_id:
+            # Completing a preventive ticket advances its plan.
+            from app.services import preventive_service
+
+            preventive_service.on_ticket_completed(db, ticket)
 
         technician = db.get(User, technician_id)
         record_history(
