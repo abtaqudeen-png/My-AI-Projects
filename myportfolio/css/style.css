@@ -2421,3 +2421,37 @@ html[lang="en"] .eyebrow > span:last-child { display: none; }
 .timeline li:last-child::after { display: none; }
 /* Real project screenshots fill their frame from the top */
 .project .shot img { object-fit: cover; object-position: top; width: 100%; height: 100%; }
+
+/* Hero presentation + motion (2026-12-28): reference-inspired,
+   original code, Taqi identity/content unchanged, single page. */
+.hero{position:relative;isolation:isolate}
+.hero::before,.hero::after{content:"";position:absolute;z-index:-1;border-radius:50%;filter:blur(70px);opacity:.28;pointer-events:none}
+.hero::before{width:420px;height:420px;inset-inline-start:-140px;top:90px;background:radial-gradient(circle,rgba(242,183,5,.55),transparent 68%);animation:aurora-drift 14s ease-in-out infinite alternate}
+.hero::after{width:360px;height:360px;inset-inline-end:-120px;top:340px;background:radial-gradient(circle,rgba(37,99,235,.28),transparent 68%);animation:aurora-drift 18s ease-in-out infinite alternate-reverse}
+@keyframes aurora-drift{from{transform:translate3d(0,0,0) scale(1)}to{transform:translate3d(36px,28px,0) scale(1.12)}}
+.hero h1{animation:word-rise .9s cubic-bezier(.22,1,.36,1) both}
+.hero-badge{animation:word-rise .7s cubic-bezier(.22,1,.36,1) both}
+.hero-role,.hero-lead,.hero-ctas{animation:word-rise .9s cubic-bezier(.22,1,.36,1) .12s both}
+@keyframes word-rise{from{opacity:0;transform:translateY(26px);filter:blur(8px)}to{opacity:1;transform:none;filter:none}}
+.profile-card{--tilt-x:0deg;--tilt-y:0deg;--spot-x:50%;--spot-y:50%;position:relative;max-width:min(330px,88vw);padding:14px;border-radius:30px;transform:perspective(900px) rotateX(var(--tilt-x)) rotateY(var(--tilt-y));transition:transform .35s cubic-bezier(.22,1,.36,1),box-shadow .35s ease;box-shadow:0 34px 70px rgba(16,18,22,.28)}
+.profile-card::before{content:"";position:absolute;inset:-14px;z-index:-1;border-radius:38px;background:conic-gradient(from 120deg,transparent,rgba(242,183,5,.65),transparent 32%,rgba(37,99,235,.35),transparent 68%);filter:blur(18px);opacity:.75;animation:ring-spin 9s linear infinite}
+@keyframes ring-spin{to{transform:rotate(1turn)}}
+.profile-card::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:radial-gradient(320px circle at var(--spot-x) var(--spot-y),rgba(255,255,255,.22),transparent 55%)}
+.profile-media{border-radius:22px;aspect-ratio:4/5}
+.profile-media img{transform:scale(1.02);transition:transform .8s cubic-bezier(.22,1,.36,1)}
+.profile-card:hover .profile-media img{transform:scale(1.08)}
+.initials{bottom:14px;inset-inline-start:14px;padding:6px 14px;font-size:.85rem;box-shadow:0 8px 20px rgba(0,0,0,.25)}
+.btn{position:relative;overflow:hidden}
+.btn::after{content:"";position:absolute;top:0;bottom:0;width:45%;inset-inline-start:-60%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.45),transparent);transform:skewX(-18deg);transition:inset-inline-start .6s ease;pointer-events:none}
+.btn:hover::after{inset-inline-start:115%}
+.btn:active{transform:scale(.97)}
+.marquee-wrap:hover .marquee-track{animation-play-state:paused}
+.offer-card,.skill-group,.stat-card,.project{position:relative}
+.offer-card::after,.skill-group::after,.stat-card::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;opacity:0;transition:opacity .35s ease;background:radial-gradient(280px circle at var(--spot-x,50%) var(--spot-y,50%),rgba(242,183,5,.16),transparent 60%)}
+.offer-card:hover::after,.skill-group:hover::after,.stat-card:hover::after{opacity:1}
+#whatsappFloat{animation:wa-pulse 2.4s ease-in-out infinite}
+@keyframes wa-pulse{0%,100%{box-shadow:0 0 0 0 rgba(37,211,102,.45)}50%{box-shadow:0 0 0 14px rgba(37,211,102,0)}}
+@media(max-width:640px){.profile-card{max-width:min(300px,86vw)}.hero::before{width:260px;height:260px}.hero::after{width:230px;height:230px}#nav a,.pill-btn{min-height:44px}.pill-btn{min-width:44px;height:44px}}
+.motion-off .hero::before,.motion-off .hero::after,.motion-off .profile-card::before,.motion-off #whatsappFloat,.motion-off .hero h1,.motion-off .hero-badge,.motion-off .hero-role,.motion-off .hero-lead,.motion-off .hero-ctas{animation:none!important}
+@media(prefers-reduced-motion:reduce){.hero::before,.hero::after,.profile-card::before,#whatsappFloat,.hero h1,.hero-badge,.hero-role,.hero-lead,.hero-ctas{animation:none!important}.profile-card{transform:none}}
+html,body{overflow-x:clip}
