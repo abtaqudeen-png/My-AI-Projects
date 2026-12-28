@@ -38,6 +38,9 @@ class Settings(BaseSettings):
     ATTACHMENT_MAX_BYTES: int = 5 * 1024 * 1024
     ATTACHMENT_MAX_PER_TICKET: int = 20
 
+    # Technician work schedules are interpreted in this timezone.
+    SCHEDULE_TIMEZONE: str = "Asia/Riyadh"
+
     # Customer reopen window after completion (admins: anytime).
     REOPEN_WINDOW_DAYS: int = 14
 

@@ -4,7 +4,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
 from sqlalchemy.orm import Session
 
 from app.api.serializers import assignment_response, ticket_response
-from app.core.permissions import get_current_admin
+from app.core.permissions import get_current_admin, get_current_technician
 from app.db.database import get_db
 from app.models.ticket import TicketPriority, TicketSeverity, TicketStatus
 from app.models.ticket_assignment import AssignmentStatus
@@ -13,8 +13,12 @@ from app.schemas.admin import (
     AdminAlertsResponse,
     AdminCustomerCreate,
     AdminStatsResponse,
+    AdminTechnicianCreate,
     AdminUserCreate,
     AuditLogResponse,
+    AvailabilityUpdate,
+    ManualAssignRequest,
+    TechnicianProfileUpdate,
     BulkAssignRequest,
     BulkPriorityRequest,
     BulkResult,
@@ -28,6 +32,7 @@ from app.services import (
     admin_ticket_service,
     audit_service,
     emergency_service,
+    operations_service,
     sla_service,
     ticket_service,
 )
@@ -39,6 +44,8 @@ from app.services.admin_service import (
     get_users,
     list_assignments,
     reset_user_password,
+    set_availability,
+    update_technician_profile,
     update_user_status,
 )
 
@@ -56,7 +63,14 @@ def _create_user(db: Session, data, role: UserRole, admin: User):
             building_number=getattr(data, "building_number", None),
             apartment_number=getattr(data, "apartment_number", None),
             actor_id=admin.id,
+            profile=(
+                data.profile.model_dump()
+                if getattr(data, "profile", None) is not None
+                else None
+            ),
         )
+    except ServiceError as error:
+        raise HTTPException(status_code=error.status_code, detail=error.detail)
     except ValueError as error:
         raise HTTPException(status_code=409, detail=str(error))
 
@@ -86,7 +100,7 @@ def create_customer(
     status_code=status.HTTP_201_CREATED,
 )
 def create_technician(
-    data: AdminUserCreate,
+    data: AdminTechnicianCreate,
     db: Session = Depends(get_db),
     admin: User = Depends(get_current_admin),
 ):
@@ -368,3 +382,149 @@ def audit_log(
         )
         for entry in entries
     ]
+
+
+# ---------------------------------------------------------------------------
+# Phase 3: technician profile, buildings board, reports, manual assign
+# ---------------------------------------------------------------------------
+
+@router.patch("/users/{user_id}/technician-profile", response_model=UserResponse)
+def update_technician_profile_endpoint(
+    user_id: int,
+    data: TechnicianProfileUpdate,
+    db: Session = Depends(get_db),
+    admin: User = Depends(get_current_admin),
+):
+    user = get_user_by_id(db, user_id)
+    if not user:
+        raise HTTPException(status_code=404, detail="المستخدم غير موجود")
+    updated = _service_call(
+        update_technician_profile, db, user, data.model_dump(), admin.id
+    )
+    if updated.availability.value != "on_leave":
+        ticket_service.assign_waiting_tickets(db, actor_id=admin.id)
+        db.refresh(updated)
+    return updated
+
+
+@router.patch("/users/{user_id}/availability", response_model=UserResponse)
+def admin_set_availability(
+    user_id: int,
+    data: AvailabilityUpdate,
+    db: Session = Depends(get_db),
+    admin: User = Depends(get_current_admin),
+):
+    user = get_user_by_id(db, user_id)
+    if not user:
+        raise HTTPException(status_code=404, detail="المستخدم غير موجود")
+    return _service_call(
+        set_availability, db, user, data.availability, admin.id
+    )
+
+
+@router.post("/tickets/{ticket_id}/assign-technician")
+def manual_assign_technician(
+    ticket_id: int,
+    data: ManualAssignRequest,
+    db: Session = Depends(get_db),
+    admin: User = Depends(get_current_admin),
+):
+    ticket = _service_call(
+        ticket_service.admin_assign_specific_ticket,
+        db, ticket_id, admin.id, data.technician_id, data.reason,
+        data.confirm_mismatch,
+    )
+    return ticket_response(ticket)
+
+
+@router.get("/buildings")
+def buildings_board(
+    search: str | None = None,
+    db: Session = Depends(get_db),
+    admin: User = Depends(get_current_admin),
+):
+    return operations_service.buildings_board(db, search=search)
+
+
+@router.get("/reports/performance")
+def performance_report(
+    date_from: datetime | None = None,
+    date_to: datetime | None = None,
+    db: Session = Depends(get_db),
+    admin: User = Depends(get_current_admin),
+):
+    return operations_service.performance_report(db, date_from, date_to)
+
+
+@router.get("/reports/performance.csv")
+def performance_report_csv(
+    date_from: datetime | None = None,
+    date_to: datetime | None = None,
+    db: Session = Depends(get_db),
+    admin: User = Depends(get_current_admin),
+):
+    report = operations_service.performance_report(db, date_from, date_to)
+    return Response(
+        content=operations_service.report_to_csv(report),
+        media_type="text/csv; charset=utf-8",
+        headers={
+            "Content-Disposition":
+                'attachment; filename="performance-report.csv"'
+        },
+    )
+
+
+technician_router = APIRouter(prefix="/technician", tags=["Technician"])
+
+
+@technician_router.get("/profile", response_model=UserResponse)
+def my_technician_profile(
+    technician: User = Depends(get_current_technician),
+):
+    return technician
+
+
+@technician_router.patch("/availability", response_model=UserResponse)
+def my_availability(
+    data: AvailabilityUpdate,
+    db: Session = Depends(get_db),
+    technician: User = Depends(get_current_technician),
+):
+    return _service_call(
+        set_availability, db, technician, data.availability, technician.id
+    )
+
+
+@technician_router.get("/schedule")
+def my_schedule(
+    db: Session = Depends(get_db),
+    technician: User = Depends(get_current_technician),
+):
+    """Own upcoming commitments: accepted/in-progress tickets ordered
+    by promised arrival, plus pending assignments awaiting response."""
+    from app.models.ticket import Ticket as TicketModel
+    from app.models.ticket import TicketStatus as Status
+
+    tickets = (
+        db.query(TicketModel)
+        .filter(
+            TicketModel.technician_id == technician.id,
+            TicketModel.status.in_(
+                [Status.ASSIGNED, Status.ACCEPTED, Status.IN_PROGRESS]
+            ),
+        )
+        .all()
+    )
+    tickets.sort(
+        key=lambda t: (
+            t.arrival_at is None,
+            t.arrival_at.isoformat() if t.arrival_at else "",
+            t.id,
+        )
+    )
+    return {
+        "availability": technician.availability.value
+        if hasattr(technician.availability, "value")
+        else str(technician.availability),
+        "commitments": [ticket_response(t) for t in tickets],
+    }

@@ -20,7 +20,7 @@ from sqlalchemy.orm import Session
 from app.core.security import hash_password, verify_password
 from app.db.database import SessionLocal
 from app.models.ticket import Ticket, TicketPriority, TicketSeverity, TicketStatus
-from app.models.user import User, UserRole
+from app.models.user import TechnicianAvailability, User, UserRole
 
 # username, full name, role, documented demo password.
 # One easy shared password for all three demo roles so a portfolio
@@ -52,6 +52,21 @@ def seed_demo_data(db: Session | None = None) -> None:
             if role == UserRole.CUSTOMER:
                 user.building_number = "1"
                 user.apartment_number = "101"
+            if role == UserRole.TECHNICIAN:
+                # Demo profile so matching is visible: plumbing /
+                # electrical / HVAC specialist covering building 1,
+                # every day, effectively all hours.
+                import json
+
+                user.specialties = json.dumps(
+                    ["السباكة", "الكهرباء", "التكييف"], ensure_ascii=False
+                )
+                user.zones = json.dumps(["1"], ensure_ascii=False)
+                user.work_days = json.dumps([0, 1, 2, 3, 4, 5, 6])
+                user.work_start = "00:00"
+                user.work_end = "23:59"
+                user.availability = TechnicianAvailability.AVAILABLE
+                user.max_open_tickets = 10
             # Repair a drifted/changed demo password; verify first so a
             # healthy cold start does not pay for three Argon2 hashes.
             try:

@@ -1,6 +1,18 @@
 // Types mirror the FastAPI schemas in backend/app/schemas exactly.
 export type Role = 'admin' | 'technician' | 'customer';
 
+export type Availability = 'available' | 'busy' | 'on_leave';
+
+export interface TechnicianProfileInput {
+  specialties: string[];
+  zones: string[];
+  work_days: number[];
+  work_start: string | null;
+  work_end: string | null;
+  availability: Availability;
+  max_open_tickets: number | null;
+}
+
 export interface User {
   id: number;
   username: string;
@@ -9,6 +21,13 @@ export interface User {
   is_active: boolean;
   building_number: string | null;
   apartment_number: string | null;
+  specialties: string[];
+  zones: string[];
+  work_days: number[];
+  work_start: string | null;
+  work_end: string | null;
+  availability: Availability;
+  max_open_tickets: number | null;
   created_at: string;
 }
 
@@ -49,6 +68,7 @@ export interface Ticket {
   started_at: string | null;
   completed_at: string | null;
   cancellation_reason: string | null;
+  waiting_reason: string | null;
   cancelled_at: string | null;
   reopen_count: number;
   reopened_at: string | null;
@@ -311,4 +331,103 @@ export interface TicketRating {
   is_pre_reopen: boolean;
   created_at: string;
   updated_at: string;
+}
+
+
+// ---- Phase 3: buildings board, reports, technician schedule ----
+
+export interface BuildingUnit {
+  building_number: string;
+  apartment_number: string;
+  customers: {
+    id: number;
+    full_name: string;
+    username: string;
+    is_active: boolean;
+  }[];
+  open_tickets: number;
+  critical_open: number;
+  overdue: number;
+  completed_tickets: number;
+  total_tickets: number;
+  latest_ticket: {
+    id: number;
+    title: string;
+    status: TicketStatus;
+    severity: Severity;
+    maintenance_type: string;
+    created_at: string;
+  } | null;
+}
+
+export interface BuildingBoardEntry {
+  building_number: string;
+  units: BuildingUnit[];
+  open_tickets: number;
+  critical_open: number;
+  overdue: number;
+  completed_tickets: number;
+  total_tickets: number;
+}
+
+export interface TechnicianReportRow {
+  technician_id: number;
+  full_name: string;
+  username: string;
+  is_active: boolean;
+  assigned: number;
+  accepted: number;
+  rejected: number;
+  withdrawn: number;
+  completed: number;
+  open_now: number;
+  acceptance_rate: number | null;
+  avg_response_hours: number | null;
+  avg_repair_hours: number | null;
+  avg_work_hours: number | null;
+  sla_breaches: number;
+  sla_breach_rate: number | null;
+  rating_count: number;
+  rating_average: number | null;
+}
+
+export interface GroupReportRow {
+  name: string;
+  total: number;
+  open: number;
+  completed: number;
+  cancelled: number;
+  critical: number;
+  overdue: number;
+  overdue_rate: number | null;
+  avg_repair_hours: number | null;
+  avg_response_hours: number | null;
+}
+
+export interface PerformanceReport {
+  date_from: string | null;
+  date_to: string | null;
+  kpis: {
+    total_tickets: number;
+    open_tickets: number;
+    completed_tickets: number;
+    cancelled_tickets: number;
+    critical_tickets: number;
+    waiting_assignment: number;
+    reopened_tickets: number;
+    avg_response_hours: number | null;
+    avg_repair_hours: number | null;
+    sla_breaches: number;
+    sla_breach_rate: number | null;
+    rating_count: number;
+    rating_average: number | null;
+  };
+  technicians: TechnicianReportRow[];
+  by_type: GroupReportRow[];
+  by_building: GroupReportRow[];
+}
+
+export interface TechnicianSchedule {
+  availability: Availability;
+  commitments: Ticket[];
 }

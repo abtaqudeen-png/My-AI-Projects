@@ -5,9 +5,12 @@ from app.core.security import hash_password
 from app.models.ticket import Ticket, TicketStatus
 from app.models.ticket_assignment import AssignmentStatus, TicketAssignment
 from app.models.ticket_rating import TicketRating
-from app.models.user import User, UserRole
+from app.models.notification import NotificationType
+from app.models.user import TechnicianAvailability, User, UserRole
+from app.services import notification_service, technician_profile
 from app.services.assignment_service import OPEN_TICKET_STATUSES
 from app.services.audit_service import record_audit
+from app.services.errors import ServiceError
 
 
 def create_managed_user(
@@ -19,6 +22,7 @@ def create_managed_user(
     building_number: str | None = None,
     apartment_number: str | None = None,
     actor_id: int | None = None,
+    profile: dict | None = None,
 ) -> User:
     if role not in (UserRole.CUSTOMER, UserRole.TECHNICIAN, UserRole.ADMIN):
         raise ValueError("دور المستخدم غير صالح")
@@ -40,6 +44,8 @@ def create_managed_user(
         building_number=building_number if role == UserRole.CUSTOMER else None,
         apartment_number=apartment_number if role == UserRole.CUSTOMER else None,
     )
+    if role == UserRole.TECHNICIAN and profile:
+        _apply_profile(user, profile)
     db.add(user)
     db.flush()
     record_audit(
@@ -253,3 +259,108 @@ def get_admin_stats(db: Session) -> dict:
         "assignments_by_status": assignments_by_status,
         "technician_workloads": workloads,
     }
+
+
+def _apply_profile(user: User, profile: dict) -> None:
+    """Validate + apply a technician profile dict (no commit)."""
+    availability_raw = str(profile.get("availability") or "available")
+    try:
+        availability = TechnicianAvailability(availability_raw)
+    except ValueError:
+        raise ServiceError(422, "حالة التوفر يجب أن تكون: متاح/مشغول/إجازة")
+    cleaned = technician_profile.validate_profile(
+        specialties=profile.get("specialties"),
+        zones=profile.get("zones"),
+        work_days=profile.get("work_days"),
+        work_start=profile.get("work_start"),
+        work_end=profile.get("work_end"),
+        max_open_tickets=profile.get("max_open_tickets"),
+    )
+    for field, value in cleaned.items():
+        setattr(user, field, value)
+    user.availability = availability
+
+
+def update_technician_profile(
+    db: Session, user: User, profile: dict, actor_id: int
+) -> User:
+    if user.role != UserRole.TECHNICIAN:
+        raise ServiceError(422, "ملف التخصص والجدول للفنيين فقط")
+    before = technician_profile.profile_dict(user)
+    was_on_leave = (
+        technician_profile.availability_of(user)
+        == TechnicianAvailability.ON_LEAVE
+    )
+    _apply_profile(user, profile)
+    after = technician_profile.profile_dict(user)
+    record_audit(
+        db, actor_id=actor_id, action="technician.profile_updated",
+        entity_type="user", entity_id=user.id,
+        before=before, after=after,
+    )
+    db.commit()
+    db.refresh(user)
+    _after_availability_change(db, user, was_on_leave, actor_id)
+    return user
+
+
+def set_availability(
+    db: Session, user: User, availability_raw: str, actor_id: int
+) -> User:
+    """Availability only; admin for any technician, technician for self
+    (enforced by the API layer)."""
+    if user.role != UserRole.TECHNICIAN:
+        raise ServiceError(422, "حالة التوفر للفنيين فقط")
+    try:
+        availability = TechnicianAvailability(str(availability_raw))
+    except ValueError:
+        raise ServiceError(422, "حالة التوفر يجب أن تكون: متاح/مشغول/إجازة")
+    before = technician_profile.availability_of(user)
+    was_on_leave = before == TechnicianAvailability.ON_LEAVE
+    user.availability = availability
+    record_audit(
+        db, actor_id=actor_id, action="technician.availability_changed",
+        entity_type="user", entity_id=user.id,
+        before={"availability": before.value},
+        after={"availability": availability.value},
+    )
+    db.commit()
+    db.refresh(user)
+    _after_availability_change(db, user, was_on_leave, actor_id)
+    return user
+
+
+def _after_availability_change(
+    db: Session, user: User, was_on_leave: bool, actor_id: int
+) -> None:
+    """Leave with open tickets alerts admins (tickets stay assigned;
+    admin reassigns manually or in bulk — never silently dropped).
+    Returning from leave retries waiting tickets."""
+    now_on_leave = (
+        technician_profile.availability_of(user)
+        == TechnicianAvailability.ON_LEAVE
+    )
+    if now_on_leave and not was_on_leave:
+        open_count = (
+            db.query(func.count(Ticket.id))
+            .filter(
+                Ticket.technician_id == user.id,
+                Ticket.status.in_(OPEN_TICKET_STATUSES),
+            )
+            .scalar()
+            or 0
+        )
+        if open_count:
+            notification_service.notify_admins(
+                db, NotificationType.TICKET_WAITING,
+                "فني في إجازة ولديه بلاغات مفتوحة",
+                f"الفني {user.full_name} صار في إجازة ولديه "
+                f"{open_count} بلاغًا مفتوحًا؛ راجعها وأعد إسنادها "
+                "عند الحاجة.",
+                exclude_user_id=actor_id,
+            )
+            db.commit()
+    elif was_on_leave and not now_on_leave:
+        from app.services import ticket_service
+
+        ticket_service.assign_waiting_tickets(db, actor_id=actor_id)

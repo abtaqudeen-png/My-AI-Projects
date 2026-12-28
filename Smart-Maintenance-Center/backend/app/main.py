@@ -10,6 +10,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from app.ai.classifier import warm_up as warm_up_ml_classifier
 from app.ai.router import router as ai_router
 from app.api.admin import router as admin_router
+from app.api.admin import technician_router
 from app.api.auth import router as auth_router
 from app.api.notifications import router as notifications_router
 from app.api.tickets import router as tickets_router
@@ -71,6 +72,7 @@ async def http_exception_handler(request: Request, exc: StarletteHTTPException):
 
 app.include_router(auth_router, prefix="/api")
 app.include_router(admin_router, prefix="/api")
+app.include_router(technician_router, prefix="/api")
 app.include_router(tickets_router, prefix="/api")
 app.include_router(notifications_router, prefix="/api")
 app.include_router(ai_router, prefix="/api")

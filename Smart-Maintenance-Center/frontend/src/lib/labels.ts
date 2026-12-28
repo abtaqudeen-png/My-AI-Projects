@@ -1,5 +1,6 @@
 import type {
   AttachmentCategory,
+  Availability,
   AssignmentStatus,
   Priority,
   Role,
@@ -175,4 +176,17 @@ export const auditActionLabels: Record<string, string> = {
   'ticket.rated': 'تقييم عميل',
   'ticket.rating_updated': 'تعديل تقييم',
   'ticket.reopened': 'إعادة فتح بلاغ',
+  'ticket.assigned_manual': 'إسناد يدوي لفني بعينه',
+  'technician.profile_updated': 'تحديث ملف فني',
+  'technician.availability_changed': 'تغيير توفر فني',
 };
+
+export const availabilityLabels: Record<Availability, string> = {
+  available: 'متاح',
+  busy: 'مشغول',
+  on_leave: 'إجازة',
+};
+
+export const workDayLabels: string[] = [
+  'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت', 'الأحد',
+];

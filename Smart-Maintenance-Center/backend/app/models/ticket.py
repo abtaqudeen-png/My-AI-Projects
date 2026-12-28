@@ -109,6 +109,10 @@ class Ticket(Base):
 
     cancellation_reason = Column(Text, nullable=True)
 
+    # Why a NEW ticket is still waiting for assignment (Phase 3
+    # matching): Arabic, admin-facing; cleared once assigned.
+    waiting_reason = Column(Text, nullable=True)
+
     # Reopen bookkeeping: how many times the ticket was reopened after
     # completion, when/why last time, and how many completions it has
     # had (ratings attach to a completion number).

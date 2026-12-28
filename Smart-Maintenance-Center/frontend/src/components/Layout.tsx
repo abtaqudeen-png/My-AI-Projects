@@ -4,6 +4,8 @@ import {
   Bell,
   Bot,
   Building2,
+  BarChart3,
+  CalendarClock,
   ClipboardList,
   History,
   LayoutDashboard,
@@ -68,9 +70,26 @@ export function Layout() {
       },
     );
   }
+  if (user.role === 'technician') {
+    links.push({
+      to: `${home}/schedule`,
+      label: 'جدولي وتوفري',
+      icon: <CalendarClock size={19} />,
+    });
+  }
   if (user.role === 'admin') {
     links.push(
       { to: `${home}/users`, label: 'إدارة المستخدمين', icon: <Users size={19} /> },
+      {
+        to: `${home}/buildings`,
+        label: 'المباني والوحدات',
+        icon: <Building2 size={19} />,
+      },
+      {
+        to: `${home}/reports`,
+        label: 'تقارير الأداء',
+        icon: <BarChart3 size={19} />,
+      },
       {
         to: `${home}/assignments`,
         label: 'سجل الإسنادات',

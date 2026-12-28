@@ -21,6 +21,10 @@ import {
 } from 'lucide-react';
 import { PageHead } from '../components/Layout';
 import {
+  TechnicianProfileForm,
+  emptyTechnicianProfile,
+} from '../components/TechnicianProfileForm';
+import {
   ConfirmModal,
   EmptyState,
   ErrorBanner,
@@ -30,8 +34,8 @@ import {
 } from '../components/ui';
 import { api, errorMessage } from '../lib/api';
 import { useAuth } from '../lib/auth';
-import { formatDate, roleLabels } from '../lib/labels';
-import type { Role, User } from '../lib/types';
+import { availabilityLabels, formatDate, roleLabels } from '../lib/labels';
+import type { Role, TechnicianProfileInput, User } from '../lib/types';
 
 const roleTabs: { value: Role | ''; label: string }[] = [
   { value: '', label: 'الكل' },
@@ -67,6 +71,12 @@ export function AdminUsersPage() {
   const [createError, setCreateError] = useState('');
   const [creating, setCreating] = useState(false);
 
+  const [createProfile, setCreateProfile] =
+    useState<TechnicianProfileInput>(emptyTechnicianProfile);
+  const [profileTarget, setProfileTarget] = useState<User | null>(null);
+  const [editProfile, setEditProfile] =
+    useState<TechnicianProfileInput>(emptyTechnicianProfile);
+  const [profileError, setProfileError] = useState('');
   const [statusTarget, setStatusTarget] = useState<User | null>(null);
   const [passwordTarget, setPasswordTarget] = useState<User | null>(null);
   const [resetPassword, setResetPassword] = useState('');
@@ -124,6 +134,7 @@ export function AdminUsersPage() {
     setShowPassword(false);
     setBuildingNumber('');
     setApartmentNumber('');
+    setCreateProfile(emptyTechnicianProfile);
     setCreateError('');
   }, []);
 
@@ -175,6 +186,7 @@ export function AdminUsersPage() {
               apartment_number: apartmentNumber.trim(),
             }
           : {}),
+        ...(newRole === 'technician' ? { profile: createProfile } : {}),
       });
       toast(
         'success',
@@ -252,6 +264,42 @@ export function AdminUsersPage() {
       closePasswordReset();
     } catch (err) {
       setResetError(errorMessage(err));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const openProfile = (item: User) => {
+    setProfileError('');
+    setEditProfile({
+      specialties: item.specialties ?? [],
+      zones: item.zones ?? [],
+      work_days: item.work_days ?? [],
+      work_start: item.work_start,
+      work_end: item.work_end,
+      availability: item.availability ?? 'available',
+      max_open_tickets: item.max_open_tickets,
+    });
+    setProfileTarget(item);
+  };
+
+  const submitProfile = async (event: FormEvent) => {
+    event.preventDefault();
+    if (!profileTarget) return;
+    setProfileError('');
+    setBusy(true);
+    try {
+      const updated = await api.adminUpdateTechnicianProfile(
+        profileTarget.id,
+        editProfile,
+      );
+      setUsers((current) =>
+        current.map((item) => (item.id === updated.id ? updated : item)),
+      );
+      toast('success', `تم تحديث ملف الفني «${updated.full_name}».`);
+      setProfileTarget(null);
+    } catch (err) {
+      setProfileError(errorMessage(err));
     } finally {
       setBusy(false);
     }
@@ -337,6 +385,17 @@ export function AdminUsersPage() {
                         {item.role === 'customer'
                           ? ` · مبنى ${item.building_number ?? '—'} · شقة ${item.apartment_number ?? '—'}`
                           : ''}
+                        {item.role === 'technician'
+                          ? ` · ${availabilityLabels[item.availability ?? 'available']} · ${
+                              item.specialties?.length
+                                ? item.specialties.join('، ')
+                                : 'فني عام'
+                            }${
+                              item.zones?.length
+                                ? ` · يغطي: ${item.zones.join('، ')}`
+                                : ''
+                            }`
+                          : ''}
                       </small>
                     </td>
                     <td data-label="الدور">
@@ -367,6 +426,15 @@ export function AdminUsersPage() {
                         >
                           {item.is_active ? 'تعطيل' : 'تفعيل'}
                         </button>
+                        {item.role === 'technician' ? (
+                          <button
+                            type="button"
+                            className="btn btn-ghost btn-sm"
+                            onClick={() => openProfile(item)}
+                          >
+                            <Wrench size={15} /> التخصص والجدول
+                          </button>
+                        ) : null}
                         <button
                           type="button"
                           className="btn btn-ghost btn-sm"
@@ -494,6 +562,13 @@ export function AdminUsersPage() {
                 </label>
               </div>
             ) : null}
+            {newRole === 'technician' ? (
+              <TechnicianProfileForm
+                value={createProfile}
+                onChange={setCreateProfile}
+                disabled={creating}
+              />
+            ) : null}
             {createError ? (
               <div className="error-banner" role="alert">
                 {createError}
@@ -540,6 +615,41 @@ export function AdminUsersPage() {
           onCancel={() => setStatusTarget(null)}
           onConfirm={() => void toggleStatus()}
         />
+      ) : null}
+
+      {profileTarget ? (
+        <Modal
+          key={profileTarget.id}
+          title={`تخصص وجدول الفني ${profileTarget.full_name}`}
+          onClose={() => setProfileTarget(null)}
+        >
+          <form onSubmit={submitProfile} noValidate autoComplete="off">
+            <TechnicianProfileForm
+              value={editProfile}
+              onChange={setEditProfile}
+              disabled={busy}
+            />
+            {profileError ? (
+              <div className="error-banner" role="alert">
+                {profileError}
+              </div>
+            ) : null}
+            <div className="modal-actions">
+              <button
+                type="button"
+                className="btn btn-ghost"
+                onClick={() => setProfileTarget(null)}
+                disabled={busy}
+              >
+                تراجع
+              </button>
+              <button type="submit" className="btn btn-primary" disabled={busy}>
+                {busy ? <Loader2 className="spin" size={17} /> : null}
+                حفظ الملف
+              </button>
+            </div>
+          </form>
+        </Modal>
       ) : null}
 
       {passwordTarget ? (

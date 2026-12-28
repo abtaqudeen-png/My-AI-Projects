@@ -1,7 +1,7 @@
 
 import enum
 
-from sqlalchemy import Boolean, Column, DateTime, Enum, Integer, String
+from sqlalchemy import Boolean, Column, DateTime, Enum, Integer, String, Text
 from sqlalchemy.orm import relationship
 from sqlalchemy.sql import func
 
@@ -12,6 +12,12 @@ class UserRole(str, enum.Enum):
     ADMIN = "admin"
     TECHNICIAN = "technician"
     CUSTOMER = "customer"
+
+
+class TechnicianAvailability(str, enum.Enum):
+    AVAILABLE = "available"
+    BUSY = "busy"
+    ON_LEAVE = "on_leave"
 
 
 class User(Base):
@@ -43,6 +49,24 @@ class User(Base):
     # customer's request. Null for admins/technicians and legacy rows.
     building_number = Column(String(50), nullable=True)
     apartment_number = Column(String(50), nullable=True)
+
+    # Technician profile (Phase 3). JSON-encoded lists in Text columns
+    # keep this portable across SQLite/Postgres with no extra deps.
+    # Empty specialties = generalist (eligible for every type);
+    # empty zones = covers every building; empty work_days or null
+    # hours = no schedule restriction. Legacy/demo rows therefore
+    # keep working with no restriction.
+    specialties = Column(Text, nullable=True)
+    zones = Column(Text, nullable=True)
+    work_days = Column(Text, nullable=True)  # JSON list, Mon=0 .. Sun=6
+    work_start = Column(String(5), nullable=True)  # "HH:MM" local
+    work_end = Column(String(5), nullable=True)  # "HH:MM" local
+    availability = Column(
+        Enum(TechnicianAvailability, native_enum=False),
+        nullable=False,
+        default=TechnicianAvailability.AVAILABLE,
+    )
+    max_open_tickets = Column(Integer, nullable=True)
 
     created_at = Column(
         DateTime(timezone=True),

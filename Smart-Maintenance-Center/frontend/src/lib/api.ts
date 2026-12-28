@@ -16,6 +16,11 @@ import type {
   AiStatus,
   AppNotification,
   Assignment,
+  Availability,
+  BuildingBoardEntry,
+  PerformanceReport,
+  TechnicianProfileInput,
+  TechnicianSchedule,
   LoginResponse,
   Role,
   Ticket,
@@ -389,6 +394,7 @@ export const api = {
       password: string;
       building_number?: string;
       apartment_number?: string;
+      profile?: TechnicianProfileInput;
     },
   ): Promise<User> {
     const segment =
@@ -484,6 +490,80 @@ export const api = {
     link.download = 'tickets-export.csv';
     link.click();
     URL.revokeObjectURL(url);
+  },
+
+  adminUpdateTechnicianProfile(
+    id: number,
+    profile: TechnicianProfileInput,
+  ): Promise<User> {
+    return request<User>(`/admin/users/${id}/technician-profile`, {
+      method: 'PATCH',
+      body: profile,
+    });
+  },
+  adminSetAvailability(id: number, availability: Availability): Promise<User> {
+    return request<User>(`/admin/users/${id}/availability`, {
+      method: 'PATCH',
+      body: { availability },
+    });
+  },
+  adminAssignTechnician(
+    ticketId: number,
+    input: {
+      technician_id: number;
+      reason: string;
+      confirm_mismatch: boolean;
+    },
+  ): Promise<Ticket> {
+    return request<Ticket>(`/admin/tickets/${ticketId}/assign-technician`, {
+      method: 'POST',
+      body: input,
+    });
+  },
+  adminBuildings(search?: string): Promise<BuildingBoardEntry[]> {
+    return request<BuildingBoardEntry[]>(
+      `/admin/buildings${query({ search: search || undefined })}`,
+    );
+  },
+  adminPerformanceReport(params: {
+    date_from?: string;
+    date_to?: string;
+  }): Promise<PerformanceReport> {
+    return request<PerformanceReport>(
+      `/admin/reports/performance${query({ ...params })}`,
+    );
+  },
+  async adminExportPerformanceCsv(params: {
+    date_from?: string;
+    date_to?: string;
+  }): Promise<void> {
+    const token = getToken();
+    const response = await fetch(
+      `${apiBase()}/admin/reports/performance.csv${query({ ...params })}`,
+      { headers: token ? { Authorization: `Bearer ${token}` } : {} },
+    );
+    if (!response.ok) {
+      throw new ApiError(response.status, 'تعذّر تصدير التقرير.');
+    }
+    const blob = await response.blob();
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = 'performance-report.csv';
+    link.click();
+    URL.revokeObjectURL(url);
+  },
+  technicianProfile(): Promise<User> {
+    return request<User>('/technician/profile');
+  },
+  technicianSetAvailability(availability: Availability): Promise<User> {
+    return request<User>('/technician/availability', {
+      method: 'PATCH',
+      body: { availability },
+    });
+  },
+  technicianSchedule(): Promise<TechnicianSchedule> {
+    return request<TechnicianSchedule>('/technician/schedule');
   },
 
   // AI assistant integration point. The backend currently reports

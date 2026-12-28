@@ -129,3 +129,35 @@ class AuditLogResponse(BaseModel):
     after: str | None = None
     reason: str | None = None
     created_at: datetime
+
+
+class TechnicianProfileFields(BaseModel):
+    """Admin-set technician profile; empty lists mean no restriction."""
+
+    specialties: list[str] = Field(default_factory=list, max_length=8)
+    zones: list[str] = Field(default_factory=list, max_length=50)
+    work_days: list[int] = Field(default_factory=list, max_length=7)
+    work_start: str | None = Field(default=None, max_length=5)
+    work_end: str | None = Field(default=None, max_length=5)
+    availability: str = "available"
+    max_open_tickets: int | None = None
+
+
+class AdminTechnicianCreate(AdminUserCreate):
+    profile: TechnicianProfileFields | None = None
+
+
+class TechnicianProfileUpdate(TechnicianProfileFields):
+    pass
+
+
+class AvailabilityUpdate(BaseModel):
+    availability: str = Field(max_length=20)
+
+
+class ManualAssignRequest(BaseModel):
+    technician_id: int
+    reason: str = Field(min_length=3, max_length=1000)
+    confirm_mismatch: bool = False
+
+    _strip_reason = field_validator("reason", mode="before")(_strip)

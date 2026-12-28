@@ -102,6 +102,7 @@ class TicketResponse(BaseModel):
     started_at: datetime | None = None
     completed_at: datetime | None = None
     cancellation_reason: str | None = None
+    waiting_reason: str | None = None
     cancelled_at: datetime | None = None
     reopen_count: int = 0
     reopened_at: datetime | None = None

@@ -2,7 +2,7 @@ from datetime import datetime, timezone
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
-from app.models.user import UserRole
+from app.models.user import TechnicianAvailability, UserRole
 
 
 def _strip(value):
@@ -42,7 +42,31 @@ class UserResponse(UserBase):
     is_active: bool
     building_number: str | None = None
     apartment_number: str | None = None
+    # Technician profile (Phase 3); empty lists = generalist /
+    # all buildings / no schedule restriction.
+    specialties: list[str] = []
+    zones: list[str] = []
+    work_days: list[int] = []
+    work_start: str | None = None
+    work_end: str | None = None
+    availability: TechnicianAvailability = TechnicianAvailability.AVAILABLE
+    max_open_tickets: int | None = None
     created_at: datetime
+
+    @field_validator("specialties", "zones", "work_days", mode="before")
+    @classmethod
+    def _parse_json_list(cls, value):
+        if value is None:
+            return []
+        if isinstance(value, str):
+            import json
+
+            try:
+                parsed = json.loads(value)
+            except ValueError:
+                return []
+            return parsed if isinstance(parsed, list) else []
+        return value
 
     model_config = ConfigDict(from_attributes=True)
 

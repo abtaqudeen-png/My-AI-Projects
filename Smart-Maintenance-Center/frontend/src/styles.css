@@ -2145,3 +2145,143 @@ a.assistant-card:hover {
     justify-content: center;
   }
 }
+
+/* Phase 3: technician profile, buildings board, reports, schedule */
+.chip-checks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 6px 0 12px;
+}
+.chip-check {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border: 1px solid var(--border, #e2e8f0);
+  border-radius: 999px;
+  padding: 6px 12px;
+  cursor: pointer;
+  min-height: 36px;
+}
+.field-label {
+  display: block;
+  font-weight: 600;
+  margin: 10px 0 4px;
+}
+.stat-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 8px 0;
+}
+.badge-critical {
+  background: var(--red-bg, #fee2e2);
+  color: var(--red, #b91c1c);
+  font-weight: 700;
+}
+.badge-overdue {
+  background: var(--amber-bg, #fef3c7);
+  color: #92400e;
+  font-weight: 700;
+}
+.building-card { margin-bottom: 16px; }
+.building-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.building-head h2 {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+}
+.unit-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr));
+  gap: 12px;
+  margin-top: 12px;
+}
+.unit-card {
+  border: 1px solid var(--border, #e2e8f0);
+  border-radius: 12px;
+  padding: 12px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.unit-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.unit-latest { margin: 8px 0 0; }
+.kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(170px, 100%), 1fr));
+  gap: 12px;
+  margin-bottom: 16px;
+}
+.kpi-card small { display: block; opacity: 0.75; }
+.kpi-card strong { font-size: 1.35rem; }
+.css-bar {
+  display: block;
+  height: 6px;
+  background: var(--border, #e2e8f0);
+  border-radius: 999px;
+  margin-top: 6px;
+  overflow: hidden;
+  min-width: 60px;
+}
+.css-bar > span {
+  display: block;
+  height: 100%;
+  background: var(--accent, #0f766e);
+  border-radius: 999px;
+}
+.detail-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(220px, 100%), 1fr));
+  gap: 12px;
+  margin: 12px 0;
+}
+.detail-grid dt { font-weight: 600; opacity: 0.8; }
+.detail-grid dd { margin: 4px 0 0; overflow-wrap: anywhere; }
+.commitment-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 10px;
+}
+.commitment-list > li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+  border: 1px solid var(--border, #e2e8f0);
+  border-radius: 12px;
+  padding: 12px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 560px) {
+  .unit-grid, .kpi-grid, .detail-grid { grid-template-columns: 1fr; }
+  .building-head { flex-direction: column; align-items: flex-start; }
+}
+
+/* Phase 3: admin bottom nav now has 8 links — scroll instead of crush */
+@media (max-width: 860px) {
+  .bottom-nav {
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .bottom-nav::-webkit-scrollbar { display: none; }
+  .bottom-link {
+    flex: 0 0 auto;
+    min-width: 72px;
+  }
+}

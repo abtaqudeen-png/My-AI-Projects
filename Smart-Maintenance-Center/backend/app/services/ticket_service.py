@@ -40,10 +40,14 @@ from app.services.analysis_service import (
     analyze_description,
     merge_analyses,
 )
+from app.services import technician_profile
 from app.services.assignment_service import (
     ACTIVE_ASSIGNMENT_STATUSES,
     OPEN_TICKET_STATUSES,
+    assign_specific_technician_in_transaction,
     assign_ticket_in_transaction,
+    match_blockers,
+    refused_technician_ids,
 )
 from app.services.errors import ServiceError
 from app.services.history_service import record_history
@@ -304,7 +308,7 @@ def _reassign_after_refusal(
             actor_id=actor_id,
             from_status=TicketStatus.NEW,
             to_status=TicketStatus.NEW,
-            details="لا يوجد فني مؤهل متاح حاليًا؛ البلاغ بانتظار الإسناد",
+            details=ticket.waiting_reason or "لا يوجد فني مؤهل متاح حاليًا؛ البلاغ بانتظار الإسناد",
         )
         notification_service.notify(
             db,
@@ -474,6 +478,9 @@ def create_ticket(db: Session, customer_id: int, data: TicketCreate) -> Ticket:
         )
 
         if analysis.is_emergency:
+            ticket.waiting_reason = (
+                "حالة حرجة مصعّدة إلى الإدارة؛ بانتظار إسناد يدوي من المدير"
+            )
             emergency_service.link_event_to_ticket(
                 db, customer_id, analysis.description, ticket.id
             )
@@ -537,7 +544,7 @@ def create_ticket(db: Session, customer_id: int, data: TicketCreate) -> Ticket:
                 actor_id=customer_id,
                 from_status=TicketStatus.NEW,
                 to_status=TicketStatus.NEW,
-                details="لا يوجد فني مؤهل متاح حاليًا؛ البلاغ بانتظار الإسناد",
+                details=ticket.waiting_reason or "لا يوجد فني مؤهل متاح حاليًا؛ البلاغ بانتظار الإسناد",
             )
             notification_service.notify(
                 db,
@@ -861,7 +868,9 @@ def admin_assign_ticket(db: Session, ticket_id: int, admin_id: int) -> Ticket:
         assignment = assign_ticket_in_transaction(db, ticket, actor_id=admin_id)
         if assignment is None:
             raise ServiceError(
-                409, "لا يوجد فني مؤهل متاح حاليًا لإسناد هذا البلاغ"
+                409,
+                ticket.waiting_reason
+                or "لا يوجد فني مؤهل متاح حاليًا لإسناد هذا البلاغ",
             )
         if ticket.responded_at is None:
             ticket.responded_at = _now()
@@ -873,6 +882,70 @@ def admin_assign_ticket(db: Session, ticket_id: int, admin_id: int) -> Ticket:
                 "technician_id": assignment.technician_id,
                 "status": TicketStatus.ASSIGNED.value,
             },
+        )
+        db.flush()
+    return _get_ticket_or_404(db, ticket_id)
+
+
+def admin_assign_specific_ticket(
+    db: Session,
+    ticket_id: int,
+    admin_id: int,
+    technician_id: int,
+    reason: str,
+    confirm_mismatch: bool = False,
+) -> Ticket:
+    """Admin override: assign a named technician to a waiting ticket
+    (including critical tickets waiting on the admin). Mismatches
+    (specialty/zone/schedule/leave/cap/inactive/refused-before) are
+    warnings: without ``confirm_mismatch`` the call fails 409 listing
+    them; with it, the override proceeds and is audited with the
+    warnings recorded."""
+    reason = (reason or "").strip()
+    if len(reason) < 3:
+        raise ServiceError(422, "سبب الإسناد اليدوي إلزامي")
+    with write_transaction(db):
+        ticket = _get_ticket_or_404(db, ticket_id)
+        if ticket.status != TicketStatus.NEW or ticket.technician_id is not None:
+            raise ServiceError(409, "البلاغ ليس بانتظار الإسناد")
+        technician = db.get(User, technician_id)
+        if technician is None or technician.role != UserRole.TECHNICIAN:
+            raise ServiceError(404, "الفني غير موجود")
+        open_count = (
+            db.query(Ticket)
+            .filter(
+                Ticket.technician_id == technician.id,
+                Ticket.status.in_(OPEN_TICKET_STATUSES),
+            )
+            .count()
+        )
+        warnings = match_blockers(
+            technician, ticket, open_count=open_count
+        )
+        if technician.id in refused_technician_ids(db, ticket.id):
+            warnings.append("سبق أن رفض هذا البلاغ أو اعتذر عنه")
+        if warnings and not confirm_mismatch:
+            raise ServiceError(
+                409,
+                "تنبيه عدم تطابق: " + "؛ ".join(warnings)
+                + ". أكّد التجاوز للإسناد رغم ذلك.",
+            )
+        assignment = assign_specific_technician_in_transaction(
+            db, ticket, technician, admin_id, reason
+        )
+        if ticket.responded_at is None:
+            ticket.responded_at = _now()
+        record_audit(
+            db, actor_id=admin_id, action="ticket.assigned_manual",
+            entity_type="ticket", entity_id=ticket.id,
+            before={"technician_id": None, "status": TicketStatus.NEW.value},
+            after={
+                "technician_id": assignment.technician_id,
+                "status": TicketStatus.ASSIGNED.value,
+                "mismatch_warnings": warnings,
+                "override_confirmed": bool(warnings and confirm_mismatch),
+            },
+            reason=reason,
         )
         db.flush()
     return _get_ticket_or_404(db, ticket_id)
@@ -1131,6 +1204,9 @@ def reopen_ticket(
             )
 
         if ticket.severity == TicketSeverity.CRITICAL:
+            ticket.waiting_reason = (
+                "بلاغ حرج مصعّد إلى الإدارة؛ بانتظار إسناد يدوي من المدير"
+            )
             # Safety bypass preserved: critical tickets are never
             # auto-assigned, including on reopen.
             record_history(
@@ -1174,8 +1250,10 @@ def reopen_ticket(
                     actor_id=actor_id,
                     from_status=TicketStatus.NEW,
                     to_status=TicketStatus.NEW,
-                    details="لا يوجد فني مؤهل متاح حاليًا؛ البلاغ "
-                    "المعاد فتحه بانتظار الإسناد",
+                    details=ticket.waiting_reason or (
+                    "لا يوجد فني مؤهل متاح حاليًا؛ البلاغ "
+                    "المعاد فتحه بانتظار الإسناد"
+                ),
                 )
                 if actor.role == UserRole.CUSTOMER:
                     notification_service.notify(

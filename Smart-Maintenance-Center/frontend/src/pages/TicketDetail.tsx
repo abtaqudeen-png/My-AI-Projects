@@ -31,6 +31,7 @@ import {
 import { api, errorMessage } from '../lib/api';
 import { homePathForRole, useAuth } from '../lib/auth';
 import {
+  availabilityLabels,
   eventLabels,
   formatDateTime,
   maintenanceTypes,
@@ -47,6 +48,7 @@ import type {
   Severity,
   Ticket,
   TicketHistoryEntry,
+  User,
 } from '../lib/types';
 
 type Dialog =
@@ -58,6 +60,7 @@ type Dialog =
   | 'start'
   | 'complete'
   | 'assign'
+  | 'manual-assign'
   | 'arrival'
   | 'edit'
   | 'reopen'
@@ -87,6 +90,11 @@ export function TicketDetailPage() {
   const [editPriority, setEditPriority] = useState<Priority>('normal');
   const [editReason, setEditReason] = useState('');
   const [editError, setEditError] = useState('');
+  const [technicians, setTechnicians] = useState<User[]>([]);
+  const [manualTechId, setManualTechId] = useState('');
+  const [manualReason, setManualReason] = useState('');
+  const [manualWarning, setManualWarning] = useState('');
+  const [manualConfirm, setManualConfirm] = useState(false);
 
   const load = useCallback(async () => {
     if (!Number.isInteger(ticketId) || ticketId <= 0) {
@@ -273,6 +281,12 @@ export function TicketDetailPage() {
                   : 'لا يوجد فني مسند حاليًا')}
             </dd>
           </div>
+          {ticket.status === 'new' && ticket.waiting_reason ? (
+            <div>
+              <dt>سبب الانتظار</dt>
+              <dd>{ticket.waiting_reason}</dd>
+            </div>
+          ) : null}
           <div>
             <dt>موعد الوصول</dt>
             <dd>{formatDateTime(ticket.arrival_at)}</dd>
@@ -407,14 +421,34 @@ export function TicketDetailPage() {
           ) : null}
 
           {user.role === 'admin' && ticket.status === 'new' ? (
-            <button
-              type="button"
-              className="btn btn-primary"
-              disabled={busy}
-              onClick={() => setDialog('assign')}
-            >
-              <UserCheck size={17} /> إسناد إلى فني متاح الآن
-            </button>
+            <>
+              <button
+                type="button"
+                className="btn btn-primary"
+                disabled={busy}
+                onClick={() => setDialog('assign')}
+              >
+                <UserCheck size={17} /> إسناد تلقائي الآن
+              </button>
+              <button
+                type="button"
+                className="btn btn-secondary"
+                disabled={busy}
+                onClick={() => {
+                  setManualWarning('');
+                  setManualConfirm(false);
+                  setManualReason('');
+                  setManualTechId('');
+                  api
+                    .adminListUsers('technician')
+                    .then(setTechnicians)
+                    .catch(() => setTechnicians([]));
+                  setDialog('manual-assign');
+                }}
+              >
+                <UserCheck size={17} /> إسناد يدوي لفني بعينه
+              </button>
+            </>
           ) : null}
           {canReassign ? (
             <button
@@ -613,6 +647,121 @@ export function TicketDetailPage() {
             )
           }
         />
+      ) : null}
+      {dialog === 'manual-assign' ? (
+        <Modal title="إسناد يدوي لفني بعينه" onClose={() => setDialog(null)}>
+          <p className="modal-desc">
+            اختر الفني واذكر السبب. إن وُجد عدم تطابق (تخصص/منطقة/دوام/
+            إجازة/حد أقصى) سيظهر تحذير ولن يتم الإسناد إلا بتأكيدك
+            التجاوز، ويُسجَّل كل ذلك في سجل التدقيق.
+          </p>
+          <label className="field">
+            <span>الفني *</span>
+            <select
+              value={manualTechId}
+              disabled={busy}
+              onChange={(event) => {
+                setManualTechId(event.target.value);
+                setManualWarning('');
+                setManualConfirm(false);
+              }}
+            >
+              <option value="">اختر فنيًا…</option>
+              {technicians.map((tech) => (
+                <option key={tech.id} value={tech.id}>
+                  {tech.full_name} ({tech.username}) ·{' '}
+                  {availabilityLabels[tech.availability ?? 'available']}
+                  {tech.specialties?.length
+                    ? ` · ${tech.specialties.join('، ')}`
+                    : ' · فني عام'}
+                  {tech.is_active ? '' : ' · معطّل'}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="field">
+            <span>سبب الإسناد اليدوي *</span>
+            <textarea
+              value={manualReason}
+              rows={3}
+              maxLength={1000}
+              disabled={busy}
+              onChange={(event) => setManualReason(event.target.value)}
+              placeholder="مثال: لا يوجد متخصص متاح اليوم والعميل بلا ماء"
+            />
+          </label>
+          {manualWarning ? (
+            <>
+              <div className="error-banner" role="alert">
+                {manualWarning}
+              </div>
+              <label className="chip-check">
+                <input
+                  type="checkbox"
+                  checked={manualConfirm}
+                  disabled={busy}
+                  onChange={(event) =>
+                    setManualConfirm(event.target.checked)
+                  }
+                />
+                أؤكد الإسناد رغم عدم التطابق
+              </label>
+            </>
+          ) : null}
+          <div className="modal-actions">
+            <button
+              type="button"
+              className="btn btn-ghost"
+              disabled={busy}
+              onClick={() => setDialog(null)}
+            >
+              تراجع
+            </button>
+            <button
+              type="button"
+              className="btn btn-primary"
+              disabled={
+                busy ||
+                !manualTechId ||
+                manualReason.trim().length < 3 ||
+                (Boolean(manualWarning) && !manualConfirm)
+              }
+              onClick={() => {
+                setBusy(true);
+                api
+                  .adminAssignTechnician(ticketId, {
+                    technician_id: Number(manualTechId),
+                    reason: manualReason.trim(),
+                    confirm_mismatch: manualConfirm,
+                  })
+                  .then(async (updated) => {
+                    setTicket(updated);
+                    setDialog(null);
+                    toast(
+                      'success',
+                      `تم إسناد البلاغ يدويًا إلى ${updated.technician_name ?? 'الفني'}.`,
+                    );
+                    window.dispatchEvent(
+                      new Event('smc:notifications-changed'),
+                    );
+                    await refreshHistory();
+                  })
+                  .catch((err) => {
+                    const message = errorMessage(err);
+                    if (message.includes('عدم تطابق')) {
+                      setManualWarning(message);
+                    } else {
+                      toast('error', message);
+                    }
+                  })
+                  .finally(() => setBusy(false));
+              }}
+            >
+              {busy ? <Loader2 className="spin" size={17} /> : null}
+              إسناد يدوي
+            </button>
+          </div>
+        </Modal>
       ) : null}
       {dialog === 'reject' ? (
         <ReasonModal

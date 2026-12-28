@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Link, useLocation } from 'react-router-dom';
+import { Link, useLocation, useSearchParams } from 'react-router-dom';
 import { Download, PlusCircle, Printer, RefreshCw, Search } from 'lucide-react';
 import { PageHead } from '../components/Layout';
 import { TicketCard } from '../components/TicketCard';
@@ -37,6 +37,7 @@ export function TicketsPage() {
   const location = useLocation();
   const initialStatus = (location.state as { status?: TicketStatus } | null)
     ?.status;
+  const [searchParams] = useSearchParams();
   const isAdmin = user?.role === 'admin';
   const [tickets, setTickets] = useState<Ticket[]>([]);
   const [technicians, setTechnicians] = useState<User[]>([]);
@@ -45,8 +46,8 @@ export function TicketsPage() {
   const [priority, setPriority] = useState<Priority | ''>('');
   const [maintenanceType, setMaintenanceType] = useState('');
   const [technicianId, setTechnicianId] = useState('');
-  const [building, setBuilding] = useState('');
-  const [apartment, setApartment] = useState('');
+  const [building, setBuilding] = useState(searchParams.get('building') ?? '');
+  const [apartment, setApartment] = useState(searchParams.get('apartment') ?? '');
   const [dateFrom, setDateFrom] = useState('');
   const [dateTo, setDateTo] = useState('');
   const [criticalOnly, setCriticalOnly] = useState(false);
