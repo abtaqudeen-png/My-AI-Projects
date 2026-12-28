@@ -5,6 +5,7 @@ import {
   CalendarClock,
   CheckCircle2,
   Loader2,
+  MessageSquare,
   PencilLine,
   PlayCircle,
   Printer,
@@ -25,7 +26,7 @@ import {
   PriorityBadge,
   ReasonModal,
   SeverityBadge,
-  Spinner,
+  SkeletonDetail,
   TicketStatusBadge,
   useToast,
 } from '../components/ui';
@@ -34,6 +35,7 @@ import { homePathForRole, useAuth } from '../lib/auth';
 import {
   availabilityLabels,
   eventLabels,
+  formatClock,
   formatDateTime,
   formatPercent,
   maintenanceTypes,
@@ -43,6 +45,7 @@ import {
   severityLabels,
   slaStateLabels,
   ticketStatusLabels,
+  toLocalInputValue,
 } from '../lib/labels';
 import type {
   Assignment,
@@ -66,12 +69,8 @@ type Dialog =
   | 'arrival'
   | 'edit'
   | 'reopen'
+  | 'reschedule'
   | null;
-
-function toLocalInputValue(date: Date): string {
-  const pad = (n: number) => String(n).padStart(2, '0');
-  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
-}
 
 export function TicketDetailPage() {
   const { id } = useParams();
@@ -97,34 +96,53 @@ export function TicketDetailPage() {
   const [manualReason, setManualReason] = useState('');
   const [manualWarning, setManualWarning] = useState('');
   const [manualConfirm, setManualConfirm] = useState(false);
+  const [lastUpdated, setLastUpdated] = useState<Date | null>(null);
+  const [rescheduleAt, setRescheduleAt] = useState('');
+  const [rescheduleNote, setRescheduleNote] = useState('');
+  const [rescheduleError, setRescheduleError] = useState('');
 
-  const load = useCallback(async () => {
-    if (!Number.isInteger(ticketId) || ticketId <= 0) {
-      setError('رقم البلاغ غير صالح.');
-      setLoading(false);
-      return;
-    }
-    setLoading(true);
-    setError('');
-    try {
-      const [ticketData, historyData, assignmentData] = await Promise.all([
-        api.getTicket(ticketId),
-        api.ticketHistory(ticketId),
-        api.ticketAssignments(ticketId),
-      ]);
-      setTicket(ticketData);
-      setHistory(historyData);
-      setAssignments(assignmentData);
-    } catch (err) {
-      setError(errorMessage(err));
-    } finally {
-      setLoading(false);
-    }
-  }, [ticketId]);
+  const load = useCallback(
+    async (silent = false) => {
+      if (!Number.isInteger(ticketId) || ticketId <= 0) {
+        setError('رقم البلاغ غير صالح.');
+        setLoading(false);
+        return;
+      }
+      if (!silent) setLoading(true);
+      if (!silent) setError('');
+      try {
+        const [ticketData, historyData, assignmentData] = await Promise.all([
+          api.getTicket(ticketId),
+          api.ticketHistory(ticketId),
+          api.ticketAssignments(ticketId),
+        ]);
+        setTicket(ticketData);
+        setHistory(historyData);
+        setAssignments(assignmentData);
+        setLastUpdated(new Date());
+      } catch (err) {
+        if (!silent) setError(errorMessage(err));
+      } finally {
+        if (!silent) setLoading(false);
+      }
+    },
+    [ticketId],
+  );
 
   useEffect(() => {
     void load();
   }, [load]);
+
+
+  // Gentle auto-refresh for the customer view (visible tab only).
+  const isCustomer = user?.role === 'customer';
+  useEffect(() => {
+    if (!isCustomer) return;
+    const timer = window.setInterval(() => {
+      if (document.visibilityState === 'visible') void load(true);
+    }, 30000);
+    return () => window.clearInterval(timer);
+  }, [isCustomer, load]);
 
   if (!user) return null;
   const home = homePathForRole(user.role);
@@ -179,7 +197,7 @@ export function TicketDetailPage() {
     );
   };
 
-  if (loading) return <Spinner label="جارٍ تحميل تفاصيل البلاغ…" />;
+  if (loading) return <SkeletonDetail />;
   if (error || !ticket) {
     return (
       <>
@@ -218,7 +236,11 @@ export function TicketDetailPage() {
     <>
       <PageHead
         title={`بلاغ #${ticket.id}: ${ticket.title}`}
-        subtitle={`أُنشئ في ${formatDateTime(ticket.created_at)} · آخر تحديث ${formatDateTime(ticket.updated_at)}`}
+        subtitle={`أُنشئ في ${formatDateTime(ticket.created_at)} · آخر تحديث ${formatDateTime(ticket.updated_at)}${
+          user.role === 'customer' && lastUpdated
+            ? ` · آخر تحديث للصفحة ${formatClock(lastUpdated)}`
+            : ''
+        }`}
         actions={
           <>
             <button type="button" className="btn btn-ghost" onClick={() => void load()}>
@@ -245,7 +267,9 @@ export function TicketDetailPage() {
           <PriorityBadge priority={ticket.priority} />
           {ticket.is_overdue ? (
             <span className="badge badge-alert">
-              متأخر SLA (مستوى {ticket.escalation_level})
+              {user.role === 'customer'
+                ? 'تأخر عن الموعد المتوقع'
+                : `متأخر SLA (مستوى ${ticket.escalation_level})`}
             </span>
           ) : null}
           {ticket.source === 'preventive' ? (
@@ -253,6 +277,55 @@ export function TicketDetailPage() {
           ) : null}
         </div>
         <p className="detail-desc">{ticket.description}</p>
+
+        {user.role === 'customer' ? (
+          <>
+            <div className="expected-banner" role="status">
+              {ticket.status === 'completed'
+                ? 'اكتمل بلاغك. يمكنك تقييم الخدمة بالأسفل، وإعادة فتح البلاغ خلال 14 يومًا إن عادت المشكلة.'
+                : ticket.status === 'cancelled'
+                  ? 'هذا البلاغ ملغى. يمكنك إنشاء بلاغ جديد عند الحاجة.'
+                  : ticket.arrival_at
+                    ? `موعد وصول الفني المتوقع: ${formatDateTime(ticket.arrival_at)}${ticket.technician_name ? ` · الفني: ${ticket.technician_name}` : ''}`
+                    : ticket.response_due_at
+                      ? `سنرد عليك قبل: ${formatDateTime(ticket.response_due_at)}${ticket.technician_name ? ` · الفني المسند: ${ticket.technician_name}` : ' · نبحث لك عن فني متاح'}`
+                      : 'استلمنا بلاغك وسنحدّثك هنا عند أي جديد.'}
+            </div>
+            {ticket.status !== 'cancelled' ? (
+              <ol className="stage-progress" aria-label="مراحل البلاغ">
+                {(
+                  [
+                    ['new', 'تم الاستلام'],
+                    ['assigned', 'إسناد الفني'],
+                    ['accepted', 'قبول الفني'],
+                    ['in_progress', 'قيد التنفيذ'],
+                    ['completed', 'مكتمل'],
+                  ] as const
+                ).map(([stage, label], index, stages) => {
+                  const currentIndex = stages.findIndex(
+                    ([value]) => value === ticket.status,
+                  );
+                  return (
+                    <li
+                      key={stage}
+                      className={
+                        index < currentIndex
+                          ? 'stage-done'
+                          : index === currentIndex
+                            ? 'stage-current'
+                            : ''
+                      }
+                      aria-current={index === currentIndex ? 'step' : undefined}
+                    >
+                      <span className="stage-dot" aria-hidden="true" />
+                      <span>{label}</span>
+                    </li>
+                  );
+                })}
+              </ol>
+            ) : null}
+          </>
+        ) : null}
         <dl className="info-grid">
           <div>
             <dt>نوع الصيانة</dt>
@@ -286,6 +359,17 @@ export function TicketDetailPage() {
                   : 'لا يوجد فني مسند حاليًا')}
             </dd>
           </div>
+          {ticket.preferred_visit_at ? (
+            <div>
+              <dt>موعد الزيارة المفضل لديك</dt>
+              <dd>
+                {formatDateTime(ticket.preferred_visit_at)}
+                {ticket.preferred_visit_note
+                  ? ` — ${ticket.preferred_visit_note}`
+                  : ''}
+              </dd>
+            </div>
+          ) : null}
           {ticket.status === 'new' && ticket.waiting_reason ? (
             <div>
               <dt>سبب الانتظار</dt>
@@ -304,18 +388,27 @@ export function TicketDetailPage() {
             <dt>الإنهاء</dt>
             <dd>{formatDateTime(ticket.completed_at)}</dd>
           </div>
-          <div>
-            <dt>مهلة الاستجابة SLA</dt>
-            <dd>{formatDateTime(ticket.response_due_at)}</dd>
-          </div>
-          <div>
-            <dt>مهلة الإصلاح SLA</dt>
-            <dd>{formatDateTime(ticket.resolution_due_at)}</dd>
-          </div>
-          <div>
-            <dt>حالة SLA</dt>
-            <dd>{slaStateLabels[ticket.sla_state] ?? ticket.sla_state}</dd>
-          </div>
+          {user.role !== 'customer' ? (
+            <>
+              <div>
+                <dt>مهلة الاستجابة SLA</dt>
+                <dd>{formatDateTime(ticket.response_due_at)}</dd>
+              </div>
+              <div>
+                <dt>مهلة الإصلاح SLA</dt>
+                <dd>{formatDateTime(ticket.resolution_due_at)}</dd>
+              </div>
+              <div>
+                <dt>حالة SLA</dt>
+                <dd>{slaStateLabels[ticket.sla_state] ?? ticket.sla_state}</dd>
+              </div>
+            </>
+          ) : ticket.response_due_at && isOpen ? (
+            <div>
+              <dt>الرد المتوقع</dt>
+              <dd>سنرد عليك قبل: {formatDateTime(ticket.response_due_at)}</dd>
+            </div>
+          ) : null}
           {user.role === 'admin' ? (
             <div>
               <dt>حد السلامة / مصدر التصنيف</dt>
@@ -373,6 +466,42 @@ export function TicketDetailPage() {
 
         {/* ---- Actions by role and status (backend enforces the same) ---- */}
         <div className="action-bar">
+          {user.role === 'customer' && ticket.status !== 'cancelled' ? (
+            <>
+              <button
+                type="button"
+                className="btn btn-primary"
+                onClick={() =>
+                  document
+                    .getElementById('ticket-comments')
+                    ?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+                }
+              >
+                <MessageSquare size={17} /> مراسلة الفني/الإدارة
+              </button>
+              {isOpen ? (
+                <button
+                  type="button"
+                  className="btn btn-secondary"
+                  disabled={busy}
+                  onClick={() => {
+                    setRescheduleAt(
+                      ticket.preferred_visit_at
+                        ? toLocalInputValue(
+                            new Date(ticket.preferred_visit_at),
+                          )
+                        : '',
+                    );
+                    setRescheduleNote(ticket.preferred_visit_note ?? '');
+                    setRescheduleError('');
+                    setDialog('reschedule');
+                  }}
+                >
+                  <CalendarClock size={17} /> طلب تغيير موعد الزيارة
+                </button>
+              ) : null}
+            </>
+          ) : null}
           {user.role === 'technician' && ticket.status === 'assigned' ? (
             <>
               <button
@@ -533,6 +662,12 @@ export function TicketDetailPage() {
           {ticket.status === 'cancelled' ? (
             <p className="muted-note">
               هذا البلاغ ملغى ولا يمكن إعادة فتحه.
+            </p>
+          ) : null}
+          {user.role === 'customer' && isOpen ? (
+            <p className="muted-note">
+              بعد اكتمال البلاغ ستتمكن من تقييم الخدمة، وإن عادت المشكلة
+              يمكنك إعادة فتح البلاغ خلال 14 يومًا من الإنهاء.
             </p>
           ) : null}
         </div>
@@ -865,8 +1000,10 @@ export function TicketDetailPage() {
           description={
             'سيعود البلاغ إلى دورة العمل ويُعاد إسناده تلقائيًا وفق ' +
             'قواعد الإسناد المعتادة (قد يعود إلى الفني السابق أو غيره)، ' +
-            'وتُحسب مهل SLA من لحظة إعادة الفتح. تقييمك السابق يبقى ' +
-            'محفوظًا وموسومًا «قبل إعادة الفتح».' +
+            (user.role === 'customer'
+              ? 'وسنرد عليك بموعد جديد بعد إعادة الفتح. '
+              : 'وتُحسب مهل SLA من لحظة إعادة الفتح. ') +
+            'تقييمك السابق يبقى محفوظًا وموسومًا «قبل إعادة الفتح».' +
             (user.role === 'customer'
               ? ' إعادة الفتح متاحة خلال 14 يومًا من الإنهاء.'
               : '')
@@ -979,6 +1116,84 @@ export function TicketDetailPage() {
             >
               {busy ? <Loader2 className="spin" size={17} /> : null}
               حفظ التصنيف
+            </button>
+          </div>
+        </Modal>
+      ) : null}
+      {dialog === 'reschedule' ? (
+        <Modal title="طلب تغيير موعد الزيارة" onClose={() => setDialog(null)}>
+          <p className="modal-desc">
+            اختر الموعد الذي يناسبك؛ سيصل طلبك إلى الإدارة والفني المسند
+            كتعليق على البلاغ، وسنحاول مراعاته. هذا لا يغيّر أولوية البلاغ
+            أو موعد الرد المتوقع.
+          </p>
+          <label className="field">
+            <span>الموعد المفضل *</span>
+            <input
+              type="datetime-local"
+              value={rescheduleAt}
+              min={toLocalInputValue(new Date())}
+              disabled={busy}
+              onChange={(event) => {
+                setRescheduleAt(event.target.value);
+                setRescheduleError('');
+              }}
+            />
+          </label>
+          <label className="field">
+            <span>ملاحظة (اختياري)</span>
+            <textarea
+              rows={3}
+              value={rescheduleNote}
+              maxLength={500}
+              disabled={busy}
+              placeholder="مثال: أفضل الفترة المسائية"
+              onChange={(event) => setRescheduleNote(event.target.value)}
+            />
+          </label>
+          {rescheduleError ? (
+            <p className="field-error">{rescheduleError}</p>
+          ) : null}
+          <div className="modal-actions">
+            <button
+              type="button"
+              className="btn btn-ghost"
+              disabled={busy}
+              onClick={() => setDialog(null)}
+            >
+              تراجع
+            </button>
+            <button
+              type="button"
+              className="btn btn-primary"
+              disabled={busy}
+              onClick={() => {
+                if (!rescheduleAt) {
+                  setRescheduleError('اختر الموعد المفضل أولًا.');
+                  return;
+                }
+                const when = new Date(rescheduleAt);
+                if (
+                  Number.isNaN(when.getTime()) ||
+                  when.getTime() <= Date.now()
+                ) {
+                  setRescheduleError('الموعد المفضل يجب أن يكون في المستقبل.');
+                  return;
+                }
+                void run(
+                  () =>
+                    api.rescheduleTicket(
+                      ticketId,
+                      when.toISOString(),
+                      rescheduleNote,
+                    ),
+                  (updated) =>
+                    `وصل طلب تغيير الموعد إلى الإدارة والفني. موعدك المفضل الآن: ${formatDateTime(updated.preferred_visit_at)}.`,
+                );
+              }}
+            >
+              {busy ? <Loader2 className="spin" size={17} /> : null}
+              إرسال طلب تغيير الموعد
             </button>
           </div>
         </Modal>

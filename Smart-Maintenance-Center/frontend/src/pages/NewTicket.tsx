@@ -1,24 +1,30 @@
 import { useState, type FormEvent } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import { ArrowRight, Loader2, SearchCheck } from 'lucide-react';
 import { PageHead } from '../components/Layout';
+import {
+  CreationExtras,
+  CreationStatus,
+  IntakeChoice,
+  useTicketCreation,
+} from '../components/TicketCreation';
 import { TicketSummary } from '../components/TicketSummary';
-import { useToast } from '../components/ui';
 import { api, errorMessage } from '../lib/api';
 import type { TicketAnalysis } from '../lib/types';
 
 /**
- * Manual intake: one natural-language description field. The server
- * (system rules, not AI) classifies type/severity/priority and reads
+ * Direct intake: one natural-language description field. The server
+ * (system rules) classifies type/severity/priority and reads
  * building/apartment from the customer's account. The customer
- * reviews the summary and only then confirms sending.
+ * reviews the summary, may add a preferred visit time and photos,
+ * and only then confirms sending (duplicate warning first when a
+ * similar open ticket exists).
  */
 export function NewTicketPage() {
-  const navigate = useNavigate();
-  const toast = useToast();
+  const creation = useTicketCreation();
   const [description, setDescription] = useState('');
   const [summary, setSummary] = useState<TicketAnalysis | null>(null);
-  const [busy, setBusy] = useState(false);
+  const [analyzing, setAnalyzing] = useState(false);
   const [error, setError] = useState('');
 
   const analyze = async (event: FormEvent) => {
@@ -28,40 +34,22 @@ export function NewTicketPage() {
       setError('صف المشكلة بكلماتك (5 أحرف على الأقل).');
       return;
     }
-    setBusy(true);
+    setAnalyzing(true);
     try {
       setSummary(await api.analyzeTicket(description.trim()));
     } catch (err) {
       setError(errorMessage(err));
     } finally {
-      setBusy(false);
+      setAnalyzing(false);
     }
   };
 
-  const confirm = async () => {
-    if (!summary) return;
-    setBusy(true);
-    setError('');
-    try {
-      const ticket = await api.createTicket({
-        description: summary.description,
-        confirmed: true,
-      });
-      toast(
-        'success',
-        summary.is_emergency
-          ? `تم إرسال طلبك رقم ${ticket.id} وصُعّد فورًا إلى الإدارة كحالة حرجة.`
-          : ticket.technician_name
-            ? `تم إنشاء الطلب رقم ${ticket.id} وإسناده إلى الفني ${ticket.technician_name}.`
-            : `تم إنشاء الطلب رقم ${ticket.id} وهو بانتظار إسناد فني متاح.`,
-      );
-      navigate(`/customer/tickets/${ticket.id}`, { replace: true });
-    } catch (err) {
-      setError(errorMessage(err));
-    } finally {
-      setBusy(false);
-    }
-  };
+  const busyLabel =
+    creation.phase === 'checking'
+      ? 'جارٍ التحقق من بلاغات مشابهة…'
+      : creation.phase === 'uploading'
+        ? 'جارٍ رفع الصور…'
+        : 'جارٍ إرسال الطلب…';
 
   return (
     <>
@@ -75,6 +63,8 @@ export function NewTicketPage() {
         }
       />
 
+      <IntakeChoice active="direct" />
+
       {summary ? (
         <>
           {summary.clarifying_question ? (
@@ -85,13 +75,20 @@ export function NewTicketPage() {
           ) : null}
           <TicketSummary
             summary={summary}
-            busy={busy}
+            busy={creation.busy || creation.phase === 'partial'}
+            busyLabel={busyLabel}
             onEdit={() => setSummary(null)}
-            onConfirm={() => void confirm()}
-          />
-          {error ? (
+            onConfirm={() => void creation.submit(summary)}
+          >
+            <CreationExtras
+              creation={creation}
+              disabled={creation.busy || creation.phase === 'partial'}
+            />
+          </TicketSummary>
+          <CreationStatus creation={creation} />
+          {creation.error ? (
             <div className="error-banner" role="alert">
-              {error}
+              {creation.error}
             </div>
           ) : null}
         </>
@@ -105,14 +102,14 @@ export function NewTicketPage() {
               maxLength={5000}
               placeholder="مثال: يوجد تسرب ماء من سقف الحمام منذ الصباح…"
               onChange={(event) => setDescription(event.target.value)}
-              disabled={busy}
+              disabled={analyzing}
               autoFocus
             />
           </label>
           <p className="empty-hint">
             لا حاجة لاختيار نوع العطل أو الخطورة أو الأولوية، ولا لإدخال رقم
             المبنى أو الشقة؛ كلها تُستخرج تلقائيًا وتراجعها في الملخص قبل
-            الإرسال.
+            الإرسال. وفي الملخص يمكنك إضافة صور وموعد زيارة مفضل.
           </p>
 
           {error ? (
@@ -125,13 +122,17 @@ export function NewTicketPage() {
             <Link to="/customer/tickets" className="btn btn-ghost">
               إلغاء
             </Link>
-            <button type="submit" className="btn btn-primary" disabled={busy}>
-              {busy ? (
+            <button
+              type="submit"
+              className="btn btn-primary"
+              disabled={analyzing}
+            >
+              {analyzing ? (
                 <Loader2 className="spin" size={17} />
               ) : (
                 <SearchCheck size={17} />
               )}
-              {busy ? 'جارٍ تحليل الوصف…' : 'تحليل ومراجعة الطلب'}
+              {analyzing ? 'جارٍ تحليل الوصف…' : 'تحليل ومراجعة الطلب'}
             </button>
           </div>
         </form>

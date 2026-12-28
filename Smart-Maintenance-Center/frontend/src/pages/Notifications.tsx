@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Bell, CheckCheck, Loader2, RefreshCw } from 'lucide-react';
+import { Bell, CheckCheck, Loader2, PlusCircle, RefreshCw } from 'lucide-react';
 import { PageHead } from '../components/Layout';
 import { EmptyState, ErrorBanner, Spinner, useToast } from '../components/ui';
 import { api, errorMessage } from '../lib/api';
@@ -16,12 +16,18 @@ export function NotificationsPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [busyId, setBusyId] = useState<number | 'all' | null>(null);
+  const [serverUnread, setServerUnread] = useState<number | null>(null);
 
   const load = useCallback(async () => {
     setLoading(true);
     setError('');
     try {
-      setItems(await api.listNotifications(unreadOnly));
+      const [list, count] = await Promise.all([
+        api.listNotifications(unreadOnly),
+        api.unreadCount().catch(() => null),
+      ]);
+      setItems(list);
+      if (count) setServerUnread(count.unread_count);
     } catch (err) {
       setError(errorMessage(err));
     } finally {
@@ -36,6 +42,7 @@ export function NotificationsPage() {
   if (!user) return null;
   const home = homePathForRole(user.role);
   const unreadCount = items.filter((item) => !item.is_read).length;
+  const hasUnread = (serverUnread ?? unreadCount) > 0;
 
   const markRead = async (item: AppNotification) => {
     if (item.is_read) return;
@@ -46,6 +53,9 @@ export function NotificationsPage() {
         unreadOnly
           ? current.filter((entry) => entry.id !== item.id)
           : current.map((entry) => (entry.id === item.id ? updated : entry)),
+      );
+      setServerUnread((current) =>
+        current === null ? current : Math.max(0, current - 1),
       );
       window.dispatchEvent(new Event('smc:notifications-changed'));
     } catch (err) {
@@ -65,6 +75,7 @@ export function NotificationsPage() {
           ? `تم تحديد ${result.marked_read} إشعار كمقروء.`
           : 'لا توجد إشعارات غير مقروءة.',
       );
+      setServerUnread(0);
       window.dispatchEvent(new Event('smc:notifications-changed'));
       await load();
     } catch (err) {
@@ -88,7 +99,7 @@ export function NotificationsPage() {
               type="button"
               className="btn btn-secondary"
               onClick={() => void markAll()}
-              disabled={busyId !== null}
+              disabled={busyId !== null || loading || items.length === 0 || !hasUnread}
             >
               {busyId === 'all' ? (
                 <Loader2 className="spin" size={16} />
@@ -134,6 +145,13 @@ export function NotificationsPage() {
         <EmptyState
           title={unreadOnly ? 'لا توجد إشعارات غير مقروءة' : 'لا توجد إشعارات بعد'}
           hint="ستصلك هنا تنبيهات إنشاء البلاغات وإسنادها وتغيّر حالاتها."
+          action={
+            user.role === 'customer' ? (
+              <Link to={`${home}/tickets/new`} className="btn btn-primary">
+                <PlusCircle size={16} /> بلاغ جديد
+              </Link>
+            ) : undefined
+          }
         />
       ) : (
         <ul className="notification-list">

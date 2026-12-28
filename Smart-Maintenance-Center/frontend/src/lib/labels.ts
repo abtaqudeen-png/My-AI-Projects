@@ -67,6 +67,7 @@ export const eventLabels: Record<TicketEventType, string> = {
   attachment_deleted: 'حذف مرفق',
   rated: 'تقييم العميل',
   reopened: 'إعادة فتح البلاغ',
+  reschedule_requested: 'طلب تغيير موعد الزيارة',
 };
 
 export const attachmentCategoryLabels: Record<AttachmentCategory, string> = {
@@ -94,6 +95,9 @@ export const notificationTypeLabels: Record<string, string> = {
   ticket_attachment: 'مرفق جديد',
   ticket_rated: 'تقييم عميل',
   ticket_reopened: 'إعادة فتح بلاغ',
+  preventive_visit: 'زيارة صيانة دورية',
+  reschedule_request: 'طلب تغيير موعد زيارة',
+  human_handoff: 'طلب التحدث مع موظف',
 };
 
 export const ticketStatuses: TicketStatus[] = [
@@ -208,6 +212,7 @@ export const dueStateLabels: Record<string, string> = {
 };
 
 export const occurrenceStatusLabels: Record<string, string> = {
+  scheduled: 'مجدولة',
   generated: 'وُلّد بلاغها',
   completed: 'اكتملت',
   skipped: 'تُخطّيت',
@@ -253,4 +258,18 @@ export function formatPercent(rate: number | null | undefined): string {
   if (rate === null || rate === undefined) return '—';
   const pct = rate <= 1 ? rate * 100 : rate;
   return `${pct.toFixed(1)}٪`;
+}
+
+/** Value for <input type="datetime-local"> in the user's local time. */
+export function toLocalInputValue(date: Date): string {
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
+}
+
+/** Short HH:MM clock label for «آخر تحديث» indicators. */
+export function formatClock(date: Date): string {
+  return new Intl.DateTimeFormat('ar-SA-u-ca-gregory', {
+    hour: '2-digit',
+    minute: '2-digit',
+  }).format(date);
 }

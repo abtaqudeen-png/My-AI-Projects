@@ -21,6 +21,10 @@ export interface User {
   is_active: boolean;
   building_number: string | null;
   apartment_number: string | null;
+  phone: string | null;
+  notify_ticket_updates: boolean;
+  notify_comments: boolean;
+  notify_preventive: boolean;
   specialties: string[];
   zones: string[];
   work_days: number[];
@@ -64,6 +68,8 @@ export interface Ticket {
   customer_name: string | null;
   technician_id: number | null;
   technician_name: string | null;
+  preferred_visit_at: string | null;
+  preferred_visit_note: string | null;
   arrival_at: string | null;
   started_at: string | null;
   completed_at: string | null;
@@ -101,6 +107,42 @@ export interface Ticket {
 export interface TicketCreateInput {
   description: string;
   confirmed: boolean;
+  preferred_visit_at?: string | null;
+  preferred_visit_note?: string | null;
+}
+
+export interface DuplicateTicket {
+  id: number;
+  title: string;
+  status: TicketStatus;
+  maintenance_type: string;
+  created_at: string;
+  similarity: number;
+}
+
+export interface HumanHandoff {
+  id: number;
+  message: string;
+  ticket_id: number | null;
+  created_at: string | null;
+  deduplicated: boolean;
+}
+
+/** One of the customer's own preventive visits (plan + visit fields). */
+export interface CustomerPreventiveVisit extends PreventivePlan {
+  plan_id: number;
+  type: string;
+  building: string;
+  apartment: string | null;
+  technician_name: string | null;
+  occurrence_id: number | null;
+  occurrence_status: string;
+  ticket_id: number | null;
+  customer_confirmed_at: string | null;
+  customer_reschedule_at: string | null;
+  customer_reschedule_preferred_at: string | null;
+  customer_reschedule_note: string | null;
+  customer_reschedule_requested_at: string | null;
 }
 
 export interface TicketAnalysis {
@@ -169,7 +211,8 @@ export type TicketEventType =
   | 'attachment_added'
   | 'attachment_deleted'
   | 'rated'
-  | 'reopened';
+  | 'reopened'
+  | 'reschedule_requested';
 
 export interface TicketHistoryEntry {
   id: number;
@@ -287,7 +330,7 @@ export interface TicketFilters {
   critical_only?: boolean;
   overdue_only?: boolean;
   search?: string;
-  sort?: 'newest' | 'urgency';
+  sort?: 'newest' | 'priority' | 'urgency';
   limit?: number;
 }
 

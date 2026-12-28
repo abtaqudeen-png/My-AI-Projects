@@ -8,10 +8,13 @@ export function TicketCard({
   ticket,
   basePath,
   showCustomer = false,
+  plain = false,
 }: {
   ticket: Ticket;
   basePath: string;
   showCustomer?: boolean;
+  /** Customer wording: no SLA jargon. */
+  plain?: boolean;
 }) {
   return (
     <Link to={`${basePath}/tickets/${ticket.id}`} className="ticket-card">
@@ -47,7 +50,9 @@ export function TicketCard({
         <PriorityBadge priority={ticket.priority} />
         {ticket.is_overdue ? (
           <span className="badge badge-alert">
-            متأخر SLA (مستوى {ticket.escalation_level})
+            {plain
+              ? 'تأخر عن الموعد المتوقع'
+              : `متأخر SLA (مستوى ${ticket.escalation_level})`}
           </span>
         ) : null}
         {ticket.arrival_at ? (

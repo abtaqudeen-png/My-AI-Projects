@@ -5,9 +5,14 @@ import {
   useState,
   type FormEvent,
 } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { Bot, Loader2, SendHorizonal } from 'lucide-react';
+import { Bot, Headset, Loader2, SendHorizonal } from 'lucide-react';
 import { PageHead } from '../components/Layout';
+import {
+  CreationExtras,
+  CreationStatus,
+  IntakeChoice,
+  useTicketCreation,
+} from '../components/TicketCreation';
 import { TicketSummary } from '../components/TicketSummary';
 import { ErrorBanner, Spinner, useToast } from '../components/ui';
 import { api, errorMessage } from '../lib/api';
@@ -29,10 +34,12 @@ interface ChatMessage {
  * the fault type is unknown, shows the unified summary, and creates
  * the ticket only after the customer presses «إرسال طلب الصيانة».
  * Critical safety cases escalate immediately with fixed instructions.
+ * «التحدث مع موظف» records a real handoff request for the admin
+ * team (POST /ai/handoff); it is not a live chat.
  */
 export function AiAssistantPage() {
-  const navigate = useNavigate();
   const toast = useToast();
+  const creation = useTicketCreation();
   const [status, setStatus] = useState<AiStatus | null>(null);
   const [loadingStatus, setLoadingStatus] = useState(true);
   const [statusError, setStatusError] = useState('');
@@ -43,8 +50,10 @@ export function AiAssistantPage() {
   const [ready, setReady] = useState(false);
   const [draft, setDraft] = useState('');
   const [sending, setSending] = useState(false);
-  const [confirming, setConfirming] = useState(false);
   const [chatError, setChatError] = useState('');
+  const [handoffMessage, setHandoffMessage] = useState('');
+  const [handoffBusy, setHandoffBusy] = useState(false);
+  const [handoffResult, setHandoffResult] = useState('');
 
   const nextIdRef = useRef(1);
   const messagesEndRef = useRef<HTMLDivElement | null>(null);
@@ -98,26 +107,23 @@ export function AiAssistantPage() {
     }
   };
 
-  const confirm = async () => {
-    if (!summary || !ready) return;
-    setConfirming(true);
+  const requestHandoff = async () => {
+    setHandoffBusy(true);
     setChatError('');
     try {
-      const ticket = await api.createTicket({
-        description: summary.description,
-        confirmed: true,
-      });
+      const result = await api.aiHandoff(handoffMessage);
+      setHandoffResult(result.message);
+      setHandoffMessage('');
       toast(
         'success',
-        summary.is_emergency
-          ? `تم إرسال طلبك رقم ${ticket.id} وصُعّد فورًا إلى الإدارة كحالة حرجة.`
-          : `تم إنشاء الطلب رقم ${ticket.id} بنجاح.`,
+        result.deduplicated
+          ? 'طلبك السابق للتحدث مع موظف ما زال مسجلًا لدى الإدارة.'
+          : 'تم تسجيل طلبك للتحدث مع موظف لدى الإدارة.',
       );
-      navigate(`/customer/tickets/${ticket.id}`, { replace: true });
     } catch (err) {
       setChatError(errorMessage(err));
     } finally {
-      setConfirming(false);
+      setHandoffBusy(false);
     }
   };
 
@@ -137,6 +143,8 @@ export function AiAssistantPage() {
         subtitle="اشرح المشكلة بكلماتك، وستجمع المحادثة الموجهة المعلومات اللازمة وتعرض ملخصًا قبل الإرسال."
       />
 
+      <IntakeChoice active="guided" />
+
       {loadingStatus ? (
         <Spinner label="جارٍ التحقق من حالة المساعد الذكي…" />
       ) : statusError ? (
@@ -145,10 +153,9 @@ export function AiAssistantPage() {
         <>
           {status?.enabled !== true ? (
             <div className="notice-banner" role="status">
-              المحادثة أدناه موجهة بقواعد النظام، ويقترح نموذج ML تجريبي
-              تصنيف البلاغ ودرجة ثقته في ملخص المراجعة قبل الإرسال. قواعد
-              النظام هي التي تحسم النوع والخطورة والأولوية، ولا يوجد نموذج
-              لغوي (LLM) في هذه المرحلة.
+              هذه محادثة موجهة تساعدك على شرح المشكلة خطوة بخطوة، ثم يعرض
+              النظام ملخصًا بتصنيفه لنوع العطل والخطورة والأولوية لمراجعته
+              قبل الإرسال. لن يُرسل أي بلاغ قبل تأكيدك.
             </div>
           ) : null}
 
@@ -223,13 +230,79 @@ export function AiAssistantPage() {
           </section>
 
           {summary && ready ? (
-            <TicketSummary
-              summary={summary}
-              busy={confirming}
-              onEdit={restart}
-              onConfirm={() => void confirm()}
-            />
+            <>
+              <TicketSummary
+                summary={summary}
+                busy={creation.busy || creation.phase === 'partial'}
+                busyLabel={
+                  creation.phase === 'checking'
+                    ? 'جارٍ التحقق من بلاغات مشابهة…'
+                    : creation.phase === 'uploading'
+                      ? 'جارٍ رفع الصور…'
+                      : 'جارٍ إرسال الطلب…'
+                }
+                onEdit={restart}
+                onConfirm={() => void creation.submit(summary)}
+              >
+                <CreationExtras
+                  creation={creation}
+                  disabled={creation.busy || creation.phase === 'partial'}
+                />
+              </TicketSummary>
+              <CreationStatus creation={creation} />
+              {creation.error ? (
+                <div className="error-banner" role="alert">
+                  {creation.error}
+                </div>
+              ) : null}
+            </>
           ) : null}
+
+          <section className="card form-card" aria-label="التحدث مع موظف">
+            <h2 className="section-title">
+              <Headset size={19} /> التحدث مع موظف
+            </h2>
+            <p className="muted-note">
+              إن لم تساعدك المحادثة، اطلب أن يتواصل معك موظف من الإدارة.
+              هذا الطلب يُسجَّل لدى الإدارة للمتابعة، وليس محادثة مباشرة
+              فورية.
+            </p>
+            <label className="field">
+              <span>رسالة للموظف (اختياري)</span>
+              <textarea
+                rows={3}
+                value={handoffMessage}
+                maxLength={2000}
+                disabled={handoffBusy}
+                placeholder="اكتب باختصار ما تحتاج مساعدة فيه…"
+                onChange={(event) => setHandoffMessage(event.target.value)}
+              />
+            </label>
+            {handoffResult ? (
+              <div className="notice-banner" role="status">
+                {handoffResult}
+              </div>
+            ) : null}
+            <p className="muted-note">
+              ملاحظة خصوصية: محادثتك هنا محفوظة في حسابك، وطلب التحدث مع
+              موظف ورسالتك يطلع عليهما فريق الإدارة لمتابعتك.
+            </p>
+            <div className="form-actions">
+              <button
+                type="button"
+                className="btn btn-secondary"
+                disabled={handoffBusy}
+                onClick={() => void requestHandoff()}
+              >
+                {handoffBusy ? (
+                  <Loader2 className="spin" size={17} />
+                ) : (
+                  <Headset size={17} />
+                )}
+                التحدث مع موظف
+              </button>
+            </div>
+          </section>
         </>
       )}
     </>

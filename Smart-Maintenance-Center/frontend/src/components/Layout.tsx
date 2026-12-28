@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
-import { NavLink, Outlet } from 'react-router-dom';
+import { NavLink, Outlet, useLocation } from 'react-router-dom';
 import {
   Bell,
   Bot,
@@ -13,6 +13,7 @@ import {
   LogOut,
   PlusCircle,
   ScrollText,
+  UserRound,
   Users,
   Wrench,
 } from 'lucide-react';
@@ -22,9 +23,11 @@ import { roleLabels } from '../lib/labels';
 
 export function Layout() {
   const { user, logout } = useAuth();
+  const location = useLocation();
   const [unread, setUnread] = useState(0);
 
   const refreshUnread = useCallback(() => {
+    if (document.visibilityState !== 'visible') return;
     api
       .unreadCount()
       .then((result) => setUnread(result.unread_count))
@@ -32,7 +35,7 @@ export function Layout() {
   }, []);
 
   useEffect(() => {
-    refreshUnread();
+    api.unreadCount().then((r) => setUnread(r.unread_count)).catch(() => undefined);
     const timer = window.setInterval(refreshUnread, 30000);
     window.addEventListener('smc:notifications-changed', refreshUnread);
     return () => {
@@ -44,8 +47,8 @@ export function Layout() {
   if (!user) return null;
   const home = homePathForRole(user.role);
 
-  const links: { to: string; label: string; icon: ReactNode; end?: boolean }[] = [
-    { to: home, label: 'لوحة التحكم', icon: <LayoutDashboard size={19} />, end: true },
+  const links: { to: string; label: string; short?: string; icon: ReactNode; end?: boolean }[] = [
+    { to: home, label: 'لوحة التحكم', short: 'الرئيسية', icon: <LayoutDashboard size={19} />, end: true },
     {
       to: `${home}/tickets`,
       label:
@@ -67,7 +70,14 @@ export function Layout() {
       {
         to: `${home}/assistant`,
         label: 'المساعد الذكي',
+        short: 'المساعد',
         icon: <Bot size={19} />,
+      },
+      {
+        to: `${home}/preventive`,
+        label: 'زياراتي الدورية',
+        short: 'زياراتي',
+        icon: <CalendarClock size={19} />,
       },
     );
   }
@@ -113,11 +123,18 @@ export function Layout() {
       },
     );
   }
-  links.push({
-    to: `${home}/notifications`,
-    label: 'الإشعارات',
-    icon: <Bell size={19} />,
-  });
+  links.push(
+    {
+      to: `${home}/notifications`,
+      label: 'الإشعارات',
+      icon: <Bell size={19} />,
+    },
+    {
+      to: `${home}/account`,
+      label: 'حسابي',
+      icon: <UserRound size={19} />,
+    },
+  );
 
   return (
     <div className="shell">
@@ -139,7 +156,15 @@ export function Layout() {
               to={link.to}
               end={link.end}
               className={({ isActive }) =>
-                `side-link${isActive ? ' active' : ''}`
+                `side-link${
+                  isActive &&
+                  !(
+                    link.to.endsWith('/tickets') &&
+                    location.pathname.endsWith('/tickets/new')
+                  )
+                    ? ' active'
+                    : ''
+                }`
               }
             >
               {link.icon}
@@ -156,7 +181,7 @@ export function Layout() {
             {user.full_name.trim().charAt(0) || '؟'}
           </span>
           <span className="side-user-text">
-            <strong>{user.full_name}</strong>
+            <strong title={user.full_name}>{user.full_name}</strong>
             <small>
               {roleLabels[user.role]} · {user.username}
             </small>
@@ -179,7 +204,10 @@ export function Layout() {
             <Building2 size={19} />
             مركز الصيانة الذكي
           </span>
-          <span className="topbar-user">
+          <span
+            className="topbar-user"
+            title={`${user.full_name} (${roleLabels[user.role]})`}
+          >
             {user.full_name} ({roleLabels[user.role]})
           </span>
           <button type="button" className="btn btn-ghost btn-sm" onClick={logout}>
@@ -197,7 +225,15 @@ export function Layout() {
               to={link.to}
               end={link.end}
               className={({ isActive }) =>
-                `bottom-link${isActive ? ' active' : ''}`
+                `bottom-link${
+                  isActive &&
+                  !(
+                    link.to.endsWith('/tickets') &&
+                    location.pathname.endsWith('/tickets/new')
+                  )
+                    ? ' active'
+                    : ''
+                }`
               }
             >
               <span className="bottom-icon">
@@ -208,7 +244,7 @@ export function Layout() {
                   </span>
                 ) : null}
               </span>
-              <span>{link.label}</span>
+              <span>{link.short ?? link.label}</span>
             </NavLink>
           ))}
         </nav>

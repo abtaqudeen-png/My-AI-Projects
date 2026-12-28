@@ -598,7 +598,7 @@ export function TicketInteractions({
       </section>
 
       {/* ---------------- Comments ---------------- */}
-      <section className="card">
+      <section className="card" id="ticket-comments">
         <h2 className="section-title">
           <MessageSquare size={18} /> التعليقات داخل البلاغ
         </h2>

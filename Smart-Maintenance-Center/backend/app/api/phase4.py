@@ -11,7 +11,11 @@ from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
 from sqlalchemy.orm import Session
 
 from app.api.auth import get_current_user
-from app.core.permissions import get_current_admin, require_roles
+from app.core.permissions import (
+    get_current_admin,
+    get_current_customer,
+    require_roles,
+)
 from app.db.database import get_db
 from app.models.user import User, UserRole
 from app.schemas.phase4 import (
@@ -22,6 +26,7 @@ from app.schemas.phase4 import (
     PartCreate,
     PartUpdate,
     PostponeRequest,
+    PreventiveRescheduleRequest,
     PreventivePlanCreate,
     PreventivePlanUpdate,
     SkipRequest,
@@ -32,6 +37,9 @@ from app.services.errors import ServiceError
 admin_router = APIRouter(prefix="/admin", tags=["Phase 4 Admin"])
 ticket_router = APIRouter(prefix="/tickets", tags=["Ticket Costs"])
 preventive_router = APIRouter(prefix="/preventive", tags=["Preventive"])
+customer_router = APIRouter(
+    prefix="/customer", tags=["Customer Preventive Visits"]
+)
 parts_router = APIRouter(prefix="/parts", tags=["Parts"])
 
 
@@ -181,6 +189,58 @@ def upcoming_preventive(
     user: User = Depends(get_current_user),
 ):
     return preventive_service.upcoming_for_user(db, user)
+
+
+# Customer's own preventive visits (strict unit/link visibility).
+@customer_router.get("/preventive-visits")
+def customer_preventive_visits(
+    db: Session = Depends(get_db),
+    customer: User = Depends(get_current_customer),
+):
+    return {"visits": preventive_service.customer_visits(db, customer)}
+
+
+@customer_router.post("/preventive-visits/{plan_id}/confirm")
+def confirm_preventive_visit(
+    plan_id: int,
+    db: Session = Depends(get_db),
+    customer: User = Depends(get_current_customer),
+):
+    return _call(
+        preventive_service.confirm_customer_visit, db, customer, plan_id
+    )
+
+
+@customer_router.post("/preventive-visits/{plan_id}/reschedule-request")
+def reschedule_preventive_visit(
+    plan_id: int,
+    data: PreventiveRescheduleRequest,
+    db: Session = Depends(get_db),
+    customer: User = Depends(get_current_customer),
+):
+    """Stores the request for admin decision; next_due_at is unchanged."""
+    return _call(
+        preventive_service.request_customer_visit_reschedule,
+        db, customer, plan_id, data.preferred_at, data.note,
+    )
+
+
+@customer_router.get("/preventive-visits/{plan_id}/calendar.ics")
+def preventive_visit_calendar(
+    plan_id: int,
+    db: Session = Depends(get_db),
+    customer: User = Depends(get_current_customer),
+):
+    filename, content = _call(
+        preventive_service.customer_visit_ics, db, customer, plan_id
+    )
+    return Response(
+        content=content,
+        media_type="text/calendar; charset=utf-8",
+        headers={
+            "Content-Disposition": f'attachment; filename="{filename}"'
+        },
+    )
 
 
 # ---------------------------------------------------------------------------

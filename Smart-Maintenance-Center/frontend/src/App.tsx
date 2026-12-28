@@ -1,24 +1,76 @@
-import type { ReactNode } from 'react';
+import { lazy, Suspense, type ComponentType, type ReactNode } from 'react';
 import { Navigate, Route, Routes } from 'react-router-dom';
 import { Layout } from './components/Layout';
-import { Spinner } from './components/ui';
+import { SkeletonDetail, Spinner } from './components/ui';
 import { homePathForRole, useAuth } from './lib/auth';
 import type { Role } from './lib/types';
-import { AdminAssignmentsPage } from './pages/AdminAssignments';
-import { AdminBuildingsPage } from './pages/AdminBuildings';
-import { AdminMlReviewPage } from './pages/AdminMlReview';
-import { AdminPreventivePage } from './pages/AdminPreventive';
-import { AdminReportsPage } from './pages/AdminReports';
-import { TechnicianSchedulePage } from './pages/TechnicianSchedule';
-import { AdminAuditLogPage } from './pages/AdminAuditLog';
-import { AiAssistantPage } from './pages/AiAssistant';
-import { AdminUsersPage } from './pages/AdminUsers';
-import { DashboardPage } from './pages/Dashboard';
 import { LoginPage } from './pages/Login';
-import { NewTicketPage } from './pages/NewTicket';
-import { NotificationsPage } from './pages/Notifications';
-import { TicketDetailPage } from './pages/TicketDetail';
-import { TicketsPage } from './pages/Tickets';
+
+// Route-level code splitting: each page loads on demand, so customers
+// never download the admin screens (and vice versa).
+function lazyPage(
+  load: () => Promise<Record<string, ComponentType>>,
+  name: string,
+) {
+  return lazy(async () => ({ default: (await load())[name] }));
+}
+
+const DashboardPage = lazyPage(() => import('./pages/Dashboard'), 'DashboardPage');
+const TicketsPage = lazyPage(() => import('./pages/Tickets'), 'TicketsPage');
+const TicketDetailPage = lazyPage(
+  () => import('./pages/TicketDetail'),
+  'TicketDetailPage',
+);
+const NewTicketPage = lazyPage(() => import('./pages/NewTicket'), 'NewTicketPage');
+const AiAssistantPage = lazyPage(
+  () => import('./pages/AiAssistant'),
+  'AiAssistantPage',
+);
+const NotificationsPage = lazyPage(
+  () => import('./pages/Notifications'),
+  'NotificationsPage',
+);
+const AccountPage = lazyPage(() => import('./pages/Account'), 'AccountPage');
+const CustomerPreventivePage = lazyPage(
+  () => import('./pages/CustomerPreventive'),
+  'CustomerPreventivePage',
+);
+const AdminUsersPage = lazyPage(
+  () => import('./pages/AdminUsers'),
+  'AdminUsersPage',
+);
+const AdminBuildingsPage = lazyPage(
+  () => import('./pages/AdminBuildings'),
+  'AdminBuildingsPage',
+);
+const AdminReportsPage = lazyPage(
+  () => import('./pages/AdminReports'),
+  'AdminReportsPage',
+);
+const AdminPreventivePage = lazyPage(
+  () => import('./pages/AdminPreventive'),
+  'AdminPreventivePage',
+);
+const AdminMlReviewPage = lazyPage(
+  () => import('./pages/AdminMlReview'),
+  'AdminMlReviewPage',
+);
+const AdminAssignmentsPage = lazyPage(
+  () => import('./pages/AdminAssignments'),
+  'AdminAssignmentsPage',
+);
+const AdminAuditLogPage = lazyPage(
+  () => import('./pages/AdminAuditLog'),
+  'AdminAuditLogPage',
+);
+const TechnicianSchedulePage = lazyPage(
+  () => import('./pages/TechnicianSchedule'),
+  'TechnicianSchedulePage',
+);
+
+function Page({ children }: { children: ReactNode }) {
+  return <Suspense fallback={<SkeletonDetail />}>{children}</Suspense>;
+}
 
 function RequireRole({ role, children }: { role: Role; children: ReactNode }) {
   const { user, loading } = useAuth();
@@ -48,29 +100,143 @@ function roleRoutes(role: Role, path: string) {
         </RequireRole>
       }
     >
-      <Route index element={<DashboardPage />} />
-      <Route path="tickets" element={<TicketsPage />} />
+      <Route
+        index
+        element={
+          <Page>
+            <DashboardPage />
+          </Page>
+        }
+      />
+      <Route
+        path="tickets"
+        element={
+          <Page>
+            <TicketsPage />
+          </Page>
+        }
+      />
       {role === 'customer' ? (
         <>
-          <Route path="tickets/new" element={<NewTicketPage />} />
-          <Route path="assistant" element={<AiAssistantPage />} />
+          <Route
+            path="tickets/new"
+            element={
+              <Page>
+                <NewTicketPage />
+              </Page>
+            }
+          />
+          <Route
+            path="assistant"
+            element={
+              <Page>
+                <AiAssistantPage />
+              </Page>
+            }
+          />
+          <Route
+            path="preventive"
+            element={
+              <Page>
+                <CustomerPreventivePage />
+              </Page>
+            }
+          />
         </>
       ) : null}
-      <Route path="tickets/:id" element={<TicketDetailPage />} />
-      <Route path="notifications" element={<NotificationsPage />} />
+      <Route
+        path="tickets/:id"
+        element={
+          <Page>
+            <TicketDetailPage />
+          </Page>
+        }
+      />
+      <Route
+        path="notifications"
+        element={
+          <Page>
+            <NotificationsPage />
+          </Page>
+        }
+      />
+      <Route
+        path="account"
+        element={
+          <Page>
+            <AccountPage />
+          </Page>
+        }
+      />
       {role === 'admin' ? (
         <>
-          <Route path="users" element={<AdminUsersPage />} />
-          <Route path="buildings" element={<AdminBuildingsPage />} />
-          <Route path="reports" element={<AdminReportsPage />} />
-          <Route path="preventive" element={<AdminPreventivePage />} />
-          <Route path="ml-review" element={<AdminMlReviewPage />} />
-          <Route path="assignments" element={<AdminAssignmentsPage />} />
-          <Route path="audit" element={<AdminAuditLogPage />} />
+          <Route
+            path="users"
+            element={
+              <Page>
+                <AdminUsersPage />
+              </Page>
+            }
+          />
+          <Route
+            path="buildings"
+            element={
+              <Page>
+                <AdminBuildingsPage />
+              </Page>
+            }
+          />
+          <Route
+            path="reports"
+            element={
+              <Page>
+                <AdminReportsPage />
+              </Page>
+            }
+          />
+          <Route
+            path="preventive"
+            element={
+              <Page>
+                <AdminPreventivePage />
+              </Page>
+            }
+          />
+          <Route
+            path="ml-review"
+            element={
+              <Page>
+                <AdminMlReviewPage />
+              </Page>
+            }
+          />
+          <Route
+            path="assignments"
+            element={
+              <Page>
+                <AdminAssignmentsPage />
+              </Page>
+            }
+          />
+          <Route
+            path="audit"
+            element={
+              <Page>
+                <AdminAuditLogPage />
+              </Page>
+            }
+          />
         </>
       ) : null}
       {role === 'technician' ? (
-        <Route path="schedule" element={<TechnicianSchedulePage />} />
+        <Route
+          path="schedule"
+          element={
+            <Page>
+              <TechnicianSchedulePage />
+            </Page>
+          }
+        />
       ) : null}
       <Route path="*" element={<Navigate to={path} replace />} />
     </Route>

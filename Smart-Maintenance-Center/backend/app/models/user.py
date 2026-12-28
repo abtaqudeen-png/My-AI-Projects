@@ -50,6 +50,17 @@ class User(Base):
     building_number = Column(String(50), nullable=True)
     apartment_number = Column(String(50), nullable=True)
 
+    # Self-service profile (customer smoothness): phone is editable by
+    # the account owner; building/apartment above stay admin-set.
+    phone = Column(String(20), nullable=True)
+    # Notification preferences (columns, default on). They only ever
+    # suppress non-critical notifications to a *customer* recipient;
+    # see notification_service for the category mapping and the
+    # always-delivered critical/safety/SLA exceptions.
+    notify_ticket_updates = Column(Boolean, nullable=False, default=True)
+    notify_comments = Column(Boolean, nullable=False, default=True)
+    notify_preventive = Column(Boolean, nullable=False, default=True)
+
     # Technician profile (Phase 3). JSON-encoded lists in Text columns
     # keep this portable across SQLite/Postgres with no extra deps.
     # Empty specialties = generalist (eligible for every type);

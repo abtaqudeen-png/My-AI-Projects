@@ -14,7 +14,7 @@ from app.api.admin import technician_router
 from app.api.auth import router as auth_router
 from app.api.notifications import router as notifications_router
 from app.api.phase4 import admin_router as phase4_admin_router
-from app.api.phase4 import parts_router, preventive_router
+from app.api.phase4 import customer_router, parts_router, preventive_router
 from app.api.phase4 import ticket_router as ticket_cost_router
 from app.api.tickets import router as tickets_router
 from app.core.config import settings
@@ -82,6 +82,7 @@ app.include_router(ai_router, prefix="/api")
 app.include_router(phase4_admin_router, prefix="/api")
 app.include_router(ticket_cost_router, prefix="/api")
 app.include_router(preventive_router, prefix="/api")
+app.include_router(customer_router, prefix="/api")
 app.include_router(parts_router, prefix="/api")
 
 

@@ -69,6 +69,16 @@ class PreventivePlan(Base):
     checklist = Column(Text, nullable=True)
     notes = Column(Text, nullable=True)
     is_active = Column(Boolean, nullable=False, default=True)
+    # Customer confirmation of the upcoming visit (current cycle only;
+    # cleared when the cycle advances/postpones). A reschedule request
+    # is stored for the admin to decide -- it never moves next_due_at
+    # by itself.
+    customer_confirmed_at = Column(DateTime(timezone=True), nullable=True)
+    customer_reschedule_at = Column(DateTime(timezone=True), nullable=True)
+    customer_reschedule_note = Column(Text, nullable=True)
+    customer_reschedule_requested_at = Column(
+        DateTime(timezone=True), nullable=True
+    )
     deleted_at = Column(DateTime(timezone=True), nullable=True)
     last_generated_at = Column(DateTime(timezone=True), nullable=True)
     created_by = Column(Integer, ForeignKey("users.id"), nullable=True)

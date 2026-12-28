@@ -153,6 +153,12 @@ def plan_to_dict(plan: PreventivePlan) -> dict:
         "deleted_at": _aware(plan.deleted_at),
         "last_generated_at": _aware(plan.last_generated_at),
         "due_state": due_state(plan),
+        "customer_confirmed_at": _aware(plan.customer_confirmed_at),
+        "customer_reschedule_at": _aware(plan.customer_reschedule_at),
+        "customer_reschedule_note": plan.customer_reschedule_note,
+        "customer_reschedule_requested_at": _aware(
+            plan.customer_reschedule_requested_at
+        ),
         "occurrences_count": len(occurrences),
         "last_ticket_id": last_ticket_id,
         "created_at": _aware(plan.created_at),
@@ -202,8 +208,14 @@ def update_plan(
             "title": plan.title, "next_due_at": str(plan.next_due_at),
             "is_active": plan.is_active,
         }
+        due_changed = (
+            "next_due_at" in cleaned
+            and _aware(cleaned["next_due_at"]) != _aware(plan.next_due_at)
+        )
         for field, value in cleaned.items():
             setattr(plan, field, value)
+        if due_changed:
+            _clear_customer_confirmation(plan)
         db.flush()
         record_audit(
             db, actor_id=admin_id, action="preventive_plan_updated",
@@ -321,7 +333,7 @@ def _generate_in_transaction(
         )
     if plan.customer_id:
         notification_service.notify(
-            db, plan.customer_id, NotificationType.TICKET_CREATED,
+            db, plan.customer_id, NotificationType.PREVENTIVE_VISIT,
             "زيارة صيانة دورية مجدولة",
             f"أُنشئ بلاغ الصيانة الدورية رقم {ticket.id} «{plan.title}» "
             "لوحدتك، ويمكنك متابعته من بلاغاتك.",
@@ -442,6 +454,14 @@ def list_occurrences(db: Session, plan_id: int) -> list[dict]:
     ]
 
 
+def _clear_customer_confirmation(plan: PreventivePlan) -> None:
+    """Confirmation/reschedule state belongs to one cycle only."""
+    plan.customer_confirmed_at = None
+    plan.customer_reschedule_at = None
+    plan.customer_reschedule_note = None
+    plan.customer_reschedule_requested_at = None
+
+
 def _advance_plan(plan: PreventivePlan, from_due: datetime) -> None:
     """Move next due past the finished cycle; collapse missed cycles
     so a long-neglected plan does not spam catch-up tickets."""
@@ -452,6 +472,7 @@ def _advance_plan(plan: PreventivePlan, from_due: datetime) -> None:
         nxt = advance_due(plan, nxt)
         guard += 1
     plan.next_due_at = nxt
+    _clear_customer_confirmation(plan)
 
 
 def on_ticket_completed(db: Session, ticket: Ticket) -> None:
@@ -548,6 +569,7 @@ def postpone_cycle(
             occurrence.status = OccurrenceStatus.POSTPONED
             occurrence.skip_reason = reason
         plan.next_due_at = _aware(next_due_at)
+        _clear_customer_confirmation(plan)
         db.flush()
         record_audit(
             db, actor_id=admin_id, action="preventive_cycle_postponed",
@@ -585,3 +607,221 @@ def delete_plan(db: Session, plan_id: int, admin_id: int) -> None:
             db, actor_id=admin_id, action="preventive_plan_deleted",
             entity_type="preventive_plan", entity_id=plan.id,
         )
+
+
+# ---------------------------------------------------------------------------
+# Customer preventive visits (customer smoothness)
+#
+# Visibility is deliberately strict: a plan is the customer's only when
+# it is linked to them (customer_id) or matches both their building
+# AND apartment. Whole-building plans (apartment null) without a
+# customer link are NOT shown here, even if the building matches.
+# ---------------------------------------------------------------------------
+
+def _customer_visible(plan: PreventivePlan, customer: User) -> bool:
+    if plan.deleted_at is not None or not plan.is_active:
+        return False
+    if plan.customer_id == customer.id:
+        return True
+    return bool(
+        customer.building_number
+        and customer.apartment_number
+        and plan.building_number == customer.building_number
+        and plan.apartment_number == customer.apartment_number
+    )
+
+
+def _visit_to_dict(plan: PreventivePlan) -> dict:
+    data = plan_to_dict(plan)
+    due = _aware(plan.next_due_at)
+    current = next(
+        (o for o in (plan.occurrences or [])
+         if _aware(o.due_at) == due),
+        None,
+    )
+    data.update({
+        "plan_id": plan.id,
+        "type": plan.maintenance_type,
+        "building": plan.building_number,
+        "apartment": plan.apartment_number,
+        "technician_name": data["preferred_technician_name"],
+        "occurrence_id": current.id if current else None,
+        "occurrence_status": (
+            current.status.value
+            if current is not None and hasattr(current.status, "value")
+            else (str(current.status) if current is not None else "scheduled")
+        ),
+        "ticket_id": current.ticket_id if current else None,
+        # Alias naming the requested time explicitly.
+        "customer_reschedule_preferred_at": data["customer_reschedule_at"],
+    })
+    return data
+
+
+def customer_visits(db: Session, customer: User) -> list[dict]:
+    plans = (
+        _plans_query(db)
+        .filter(
+            PreventivePlan.deleted_at.is_(None),
+            PreventivePlan.is_active.is_(True),
+        )
+        .order_by(PreventivePlan.next_due_at.asc())
+        .all()
+    )
+    return [
+        _visit_to_dict(plan) for plan in plans
+        if _customer_visible(plan, customer)
+    ]
+
+
+def _get_customer_plan(
+    db: Session, customer: User, plan_id: int
+) -> PreventivePlan:
+    plan = _plans_query(db).filter(PreventivePlan.id == plan_id).first()
+    if plan is None or not _customer_visible(plan, customer):
+        raise ServiceError(404, "زيارة الصيانة الدورية غير موجودة")
+    return plan
+
+
+def confirm_customer_visit(
+    db: Session, customer: User, plan_id: int
+) -> dict:
+    """Confirm the upcoming visit. Idempotent: confirming again keeps
+    the first confirmation time and does not re-notify admins."""
+    with write_transaction(db):
+        actor = db.get(User, customer.id)
+        plan = _get_customer_plan(db, actor, plan_id)
+        if plan.customer_confirmed_at is None:
+            plan.customer_confirmed_at = _now()
+            db.flush()
+            record_audit(
+                db, actor_id=actor.id,
+                action="preventive_visit_confirmed",
+                entity_type="preventive_plan", entity_id=plan.id,
+                after={"next_due_at": str(plan.next_due_at)},
+            )
+            notification_service.notify_admins(
+                db, NotificationType.PREVENTIVE_VISIT,
+                "أكّد العميل زيارة صيانة دورية",
+                f"أكّد العميل {actor.full_name} زيارة «{plan.title}» "
+                f"المجدولة في {_aware(plan.next_due_at):%Y-%m-%d %H:%M UTC} "
+                f"(مبنى {plan.building_number}"
+                + (f" شقة {plan.apartment_number}" if plan.apartment_number else "")
+                + ").",
+            )
+        result_id = plan.id
+    plan = _plans_query(db).filter(PreventivePlan.id == result_id).first()
+    return _visit_to_dict(plan)
+
+
+def request_customer_visit_reschedule(
+    db: Session, customer: User, plan_id: int,
+    preferred_at: datetime, note: str | None,
+) -> dict:
+    """Store a reschedule request for the admin to decide. This never
+    changes the plan's next_due_at by itself."""
+    from app.services.ticket_service import validate_preferred_visit_at
+
+    preferred = validate_preferred_visit_at(preferred_at)
+    note = (note or "").strip() or None
+    with write_transaction(db):
+        actor = db.get(User, customer.id)
+        plan = _get_customer_plan(db, actor, plan_id)
+        before = {
+            "next_due_at": str(plan.next_due_at),
+            "customer_reschedule_at": str(plan.customer_reschedule_at),
+        }
+        plan.customer_reschedule_at = preferred
+        plan.customer_reschedule_note = note
+        plan.customer_reschedule_requested_at = _now()
+        # A reschedule request supersedes an earlier confirmation.
+        plan.customer_confirmed_at = None
+        db.flush()
+        record_audit(
+            db, actor_id=actor.id,
+            action="preventive_visit_reschedule_requested",
+            entity_type="preventive_plan", entity_id=plan.id,
+            before=before,
+            after={
+                "next_due_at": str(plan.next_due_at),
+                "customer_reschedule_at": str(preferred),
+                "note": note,
+            },
+        )
+        when_text = preferred.strftime("%Y-%m-%d %H:%M UTC")
+        notification_service.notify_admins(
+            db, NotificationType.PREVENTIVE_VISIT,
+            "طلب إعادة جدولة زيارة دورية",
+            f"طلب العميل {actor.full_name} إعادة جدولة زيارة "
+            f"«{plan.title}» إلى {when_text}؛ موعد الخطة الحالي لم "
+            "يتغير وبانتظار قرار الإدارة."
+            + (f" ملاحظة: {note}" if note else ""),
+        )
+        result_id = plan.id
+    plan = _plans_query(db).filter(PreventivePlan.id == result_id).first()
+    return _visit_to_dict(plan)
+
+
+def _ics_escape(text: str) -> str:
+    return (
+        (text or "")
+        .replace("\\", "\\\\")
+        .replace(";", "\\;")
+        .replace(",", "\\,")
+        .replace("\r\n", "\\n")
+        .replace("\n", "\\n")
+    )
+
+
+def _ics_fold(line: str) -> str:
+    """Fold at 73 octets without splitting a UTF-8 character."""
+    raw = line.encode("utf-8")
+    if len(raw) <= 73:
+        return line
+    parts, current = [], b""
+    for char in line:
+        encoded = char.encode("utf-8")
+        if len(current) + len(encoded) > 73:
+            parts.append(current.decode("utf-8"))
+            current = b" " + encoded
+        else:
+            current += encoded
+    parts.append(current.decode("utf-8"))
+    return "\r\n".join(parts)
+
+
+def customer_visit_ics(
+    db: Session, customer: User, plan_id: int
+) -> tuple[str, str]:
+    """(filename, iCalendar text) for the upcoming visit."""
+    plan = _get_customer_plan(db, customer, plan_id)
+    due = _aware(plan.next_due_at).astimezone(timezone.utc)
+    fmt = "%Y%m%dT%H%M%SZ"
+    location = f"مبنى {plan.building_number}" + (
+        f" شقة {plan.apartment_number}" if plan.apartment_number else ""
+    )
+    description = f"زيارة صيانة دورية: {plan.title} ({plan.maintenance_type})"
+    if plan.checklist:
+        description += f"\nقائمة الفحص: {plan.checklist}"
+    if plan.preferred_technician:
+        description += f"\nالفني: {plan.preferred_technician.full_name}"
+    lines = [
+        "BEGIN:VCALENDAR",
+        "VERSION:2.0",
+        "PRODID:-//Smart Maintenance Center//Preventive Visit//AR",
+        "CALSCALE:GREGORIAN",
+        "METHOD:PUBLISH",
+        "BEGIN:VEVENT",
+        f"UID:preventive-plan-{plan.id}-{due.strftime(fmt)}"
+        "@smart-maintenance-center",
+        f"DTSTAMP:{_now().strftime(fmt)}",
+        f"DTSTART:{due.strftime(fmt)}",
+        f"DTEND:{(due + timedelta(hours=1)).strftime(fmt)}",
+        f"SUMMARY:{_ics_escape('صيانة دورية: ' + plan.title)}",
+        f"DESCRIPTION:{_ics_escape(description)}",
+        f"LOCATION:{_ics_escape(location)}",
+        "END:VEVENT",
+        "END:VCALENDAR",
+    ]
+    content = "\r\n".join(_ics_fold(line) for line in lines) + "\r\n"
+    return f"preventive-visit-{plan.id}.ics", content

@@ -1,6 +1,8 @@
 """Contract for the reserved customer AI chat (see ``app/ai/__init__.py``)."""
 
-from pydantic import BaseModel, Field, field_validator
+from datetime import datetime
+
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 
 def _strip(value):
@@ -25,3 +27,22 @@ class AiChatRequest(BaseModel):
 class AiChatResponse(BaseModel):
     conversation_id: int
     reply: str
+
+
+class HandoffRequest(BaseModel):
+    """طلب تحدث مع موظف: optional message and own-ticket link."""
+
+    message: str | None = Field(default=None, max_length=2000)
+    ticket_id: int | None = None
+
+    model_config = ConfigDict(extra="forbid")
+
+    _strip_message = field_validator("message", mode="before")(_strip)
+
+
+class HandoffResponse(BaseModel):
+    id: int
+    message: str
+    ticket_id: int | None = None
+    created_at: datetime | None = None
+    deduplicated: bool = False

@@ -8,7 +8,7 @@ import {
   ErrorBanner,
   ConfirmModal,
   ReasonModal,
-  Spinner,
+  SkeletonList,
   useToast,
 } from '../components/ui';
 import { api, errorMessage } from '../lib/api';
@@ -52,7 +52,7 @@ export function TicketsPage() {
   const [dateTo, setDateTo] = useState('');
   const [criticalOnly, setCriticalOnly] = useState(false);
   const [overdueOnly, setOverdueOnly] = useState(false);
-  const [sort, setSort] = useState<'newest' | 'urgency'>('newest');
+  const [sort, setSort] = useState<'newest' | 'priority' | 'urgency'>('newest');
   const [search, setSearch] = useState('');
   const [selected, setSelected] = useState<Set<number>>(new Set());
   const [bulkPriority, setBulkPriority] = useState<Priority>('high');
@@ -72,8 +72,13 @@ export function TicketsPage() {
       technician_id: technicianId ? Number(technicianId) : undefined,
       building_number: building.trim() || undefined,
       apartment_number: apartment.trim() || undefined,
-      date_from: dateFrom ? new Date(dateFrom).toISOString() : undefined,
-      date_to: dateTo ? new Date(dateTo).toISOString() : undefined,
+      date_from: dateFrom
+        ? new Date(`${dateFrom}T00:00:00`).toISOString()
+        : undefined,
+      // End of the chosen day, so tickets created that day are included.
+      date_to: dateTo
+        ? new Date(`${dateTo}T23:59:59.999`).toISOString()
+        : undefined,
       critical_only: criticalOnly || undefined,
       overdue_only: overdueOnly || undefined,
       search: search.trim() || undefined,
@@ -230,6 +235,49 @@ export function TicketsPage() {
             ))}
           </select>
         </label>
+        <label className="field field-inline">
+          <span>النوع</span>
+          <select
+            value={maintenanceType}
+            onChange={(e) => setMaintenanceType(e.target.value)}
+          >
+            <option value="">كل الأنواع</option>
+            {maintenanceTypes.map((value) => (
+              <option key={value} value={value}>
+                {value}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className="field field-inline">
+          <span>الترتيب</span>
+          <select
+            value={sort}
+            onChange={(e) =>
+              setSort(e.target.value as 'newest' | 'priority' | 'urgency')
+            }
+          >
+            <option value="newest">الأحدث</option>
+            <option value="priority">الأولوية</option>
+            <option value="urgency">الأكثر إلحاحًا</option>
+          </select>
+        </label>
+        <label className="field field-inline">
+          <span>من تاريخ</span>
+          <input
+            type="date"
+            value={dateFrom}
+            onChange={(e) => setDateFrom(e.target.value)}
+          />
+        </label>
+        <label className="field field-inline">
+          <span>إلى تاريخ</span>
+          <input
+            type="date"
+            value={dateTo}
+            onChange={(e) => setDateTo(e.target.value)}
+          />
+        </label>
         {isAdmin ? (
           <>
             <label className="field field-inline">
@@ -256,20 +304,6 @@ export function TicketsPage() {
                 {priorities.map((value) => (
                   <option key={value} value={value}>
                     {priorityLabels[value]}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label className="field field-inline">
-              <span>النوع</span>
-              <select
-                value={maintenanceType}
-                onChange={(e) => setMaintenanceType(e.target.value)}
-              >
-                <option value="">كل الأنواع</option>
-                {maintenanceTypes.map((value) => (
-                  <option key={value} value={value}>
-                    {value}
                   </option>
                 ))}
               </select>
@@ -303,34 +337,6 @@ export function TicketsPage() {
                 onChange={(e) => setApartment(e.target.value)}
                 inputMode="numeric"
               />
-            </label>
-            <label className="field field-inline">
-              <span>من تاريخ</span>
-              <input
-                type="date"
-                value={dateFrom}
-                onChange={(e) => setDateFrom(e.target.value)}
-              />
-            </label>
-            <label className="field field-inline">
-              <span>إلى تاريخ</span>
-              <input
-                type="date"
-                value={dateTo}
-                onChange={(e) => setDateTo(e.target.value)}
-              />
-            </label>
-            <label className="field field-inline">
-              <span>الترتيب</span>
-              <select
-                value={sort}
-                onChange={(e) =>
-                  setSort(e.target.value as 'newest' | 'urgency')
-                }
-              >
-                <option value="newest">الأحدث أولًا</option>
-                <option value="urgency">الأهمية: الحرجة والمتأخرة أولًا</option>
-              </select>
             </label>
             <label className="check-field">
               <input
@@ -395,7 +401,7 @@ export function TicketsPage() {
       ) : null}
 
       {loading ? (
-        <Spinner label="جارٍ تحميل البلاغات…" />
+        <SkeletonList />
       ) : error ? (
         <ErrorBanner message={error} onRetry={() => void load()} />
       ) : tickets.length === 0 ? (
@@ -403,8 +409,15 @@ export function TicketsPage() {
           title="لا توجد بلاغات مطابقة"
           hint={
             user.role === 'customer'
-              ? 'أنشئ بلاغ صيانة جديدًا وسيظهر هنا فور إنشائه.'
+              ? 'أنشئ بلاغ صيانة جديدًا وسيظهر هنا فور إنشائه، أو غيّر عوامل التصفية.'
               : 'ستظهر البلاغات هنا عند توفرها أو عند تغيير عوامل التصفية.'
+          }
+          action={
+            user.role === 'customer' ? (
+              <Link to={`${home}/tickets/new`} className="btn btn-primary">
+                بلاغ جديد
+              </Link>
+            ) : undefined
           }
         />
       ) : (
@@ -435,6 +448,7 @@ export function TicketsPage() {
                   ticket={ticket}
                   basePath={home}
                   showCustomer={user.role !== 'customer'}
+                  plain={user.role === 'customer'}
                 />
               ),
             )}

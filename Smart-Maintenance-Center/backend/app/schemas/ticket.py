@@ -36,10 +36,15 @@ class TicketCreate(BaseModel):
 
     description: str = Field(min_length=5, max_length=5000)
     confirmed: bool = False
+    # Optional preferred visit time/note (informational only; never
+    # affects SLA/matching/safety). Future times only (small grace).
+    preferred_visit_at: datetime | None = None
+    preferred_visit_note: str | None = Field(default=None, max_length=500)
 
     model_config = ConfigDict(extra="forbid")
 
     _strip_description = field_validator("description", mode="before")(_strip)
+    _strip_note = field_validator("preferred_visit_note", mode="before")(_strip)
 
 
 class TicketAnalysisResponse(BaseModel):
@@ -98,6 +103,8 @@ class TicketResponse(BaseModel):
     customer_name: str | None = None
     technician_id: int | None = None
     technician_name: str | None = None
+    preferred_visit_at: datetime | None = None
+    preferred_visit_note: str | None = None
     arrival_at: datetime | None = None
     started_at: datetime | None = None
     completed_at: datetime | None = None
@@ -133,6 +140,7 @@ class TicketResponse(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
     _utc_times = field_validator(
+        "preferred_visit_at",
         "arrival_at", "started_at", "completed_at", "cancelled_at",
         "reopened_at",
         "response_due_at", "resolution_due_at", "responded_at",
@@ -208,3 +216,40 @@ class TicketHistoryResponse(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
     _utc_times = field_validator("created_at", mode="after")(_as_utc)
+
+
+class DuplicateCheckRequest(BaseModel):
+    description: str = Field(min_length=5, max_length=5000)
+    maintenance_type: str | None = Field(default=None, max_length=50)
+
+    model_config = ConfigDict(extra="forbid")
+
+    _strip_description = field_validator("description", mode="before")(_strip)
+
+
+class DuplicateTicketItem(BaseModel):
+    id: int
+    title: str
+    status: TicketStatus
+    maintenance_type: str
+    created_at: datetime
+    similarity: float
+
+    _utc_times = field_validator("created_at", mode="after")(_as_utc)
+
+
+class DuplicateCheckResponse(BaseModel):
+    duplicates: list[DuplicateTicketItem] = []
+
+
+class RescheduleRequest(BaseModel):
+    preferred_visit_at: datetime
+    note: str | None = Field(default=None, max_length=500)
+    # Accepted alias for note.
+    preferred_visit_note: str | None = Field(default=None, max_length=500)
+
+    model_config = ConfigDict(extra="forbid")
+
+    _strip_notes = field_validator(
+        "note", "preferred_visit_note", mode="before"
+    )(_strip)

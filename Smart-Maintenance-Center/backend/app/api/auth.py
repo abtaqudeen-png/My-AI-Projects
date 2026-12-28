@@ -6,7 +6,14 @@ from sqlalchemy.orm import Session
 from app.core.config import settings
 from app.db.database import get_db
 from app.models.user import User
-from app.schemas.user import UserLogin, UserResponse
+from app.schemas.user import (
+    NotificationPreferencesUpdate,
+    PasswordChange,
+    ProfileUpdate,
+    UserLogin,
+    UserResponse,
+)
+from app.services import auth_service
 from app.services.auth_service import login_user
 from app.services.errors import ServiceError
 
@@ -98,6 +105,47 @@ def get_current_user(
 @router.get("/me", response_model=UserResponse)
 def get_my_profile(current_user: User = Depends(get_current_user)):
     return current_user
+
+
+def _call(func, *args):
+    try:
+        return func(*args)
+    except ServiceError as error:
+        raise HTTPException(
+            status_code=error.status_code, detail=error.detail
+        )
+
+
+@router.patch("/me/profile", response_model=UserResponse)
+def update_my_profile(
+    data: ProfileUpdate,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    """Own full_name/phone only; building/apartment are admin-set."""
+    return _call(auth_service.update_profile, db, current_user.id, data)
+
+
+@router.post("/me/password")
+def change_my_password(
+    data: PasswordChange,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    _call(auth_service.change_password, db, current_user.id, data)
+    return {"message": "تم تغيير كلمة المرور بنجاح"}
+
+
+@router.patch("/me/notification-preferences", response_model=UserResponse)
+def update_my_notification_preferences(
+    data: NotificationPreferencesUpdate,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    return _call(
+        auth_service.update_notification_preferences,
+        db, current_user.id, data,
+    )
 
 
 @router.get("/demo-accounts")

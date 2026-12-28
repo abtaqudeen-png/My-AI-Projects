@@ -1,5 +1,7 @@
 from datetime import datetime, timezone
 
+import re
+
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from app.models.user import TechnicianAvailability, UserRole
@@ -42,6 +44,10 @@ class UserResponse(UserBase):
     is_active: bool
     building_number: str | None = None
     apartment_number: str | None = None
+    phone: str | None = None
+    notify_ticket_updates: bool = True
+    notify_comments: bool = True
+    notify_preventive: bool = True
     # Technician profile (Phase 3); empty lists = generalist /
     # all buildings / no schedule restriction.
     specialties: list[str] = []
@@ -84,3 +90,54 @@ class UserUpdate(BaseModel):
     password: str | None = Field(default=None, min_length=8, max_length=128)
     role: UserRole | None = None
     is_active: bool | None = None
+
+
+_PHONE_RE = re.compile(r"^\+?[0-9][0-9 \-]{5,18}[0-9]$")
+
+
+def validate_phone(value):
+    """Lenient phone check: digits/+/-/spaces, 7-20 chars, >=7 digits.
+    Empty string clears the phone (returns None)."""
+    if value is None:
+        return None
+    if isinstance(value, str):
+        value = value.strip()
+        if not value:
+            return None
+    if (
+        not isinstance(value, str)
+        or not 7 <= len(value) <= 20
+        or not _PHONE_RE.match(value)
+        or sum(ch.isdigit() for ch in value) < 7
+    ):
+        raise ValueError("رقم الهاتف غير صالح")
+    return value
+
+
+class ProfileUpdate(BaseModel):
+    """Self-service profile. Building/apartment are admin-set and are
+    rejected here (extra="forbid"), never silently applied."""
+
+    full_name: str | None = Field(default=None, min_length=2, max_length=150)
+    phone: str | None = Field(default=None, max_length=20)
+
+    model_config = ConfigDict(extra="forbid")
+
+    _strip_name = field_validator("full_name", mode="before")(_strip)
+    _check_phone = field_validator("phone", mode="before")(validate_phone)
+
+
+class PasswordChange(BaseModel):
+    current_password: str = Field(min_length=1, max_length=128)
+    # Same minimum as the admin reset policy (schemas/admin.py).
+    new_password: str = Field(min_length=12, max_length=128)
+
+    model_config = ConfigDict(extra="forbid")
+
+
+class NotificationPreferencesUpdate(BaseModel):
+    notify_ticket_updates: bool | None = None
+    notify_comments: bool | None = None
+    notify_preventive: bool | None = None
+
+    model_config = ConfigDict(extra="forbid")

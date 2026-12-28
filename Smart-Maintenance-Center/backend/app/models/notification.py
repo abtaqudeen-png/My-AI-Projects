@@ -26,6 +26,12 @@ class NotificationType(str, enum.Enum):
     TICKET_ATTACHMENT = "ticket_attachment"
     TICKET_RATED = "ticket_rated"
     TICKET_REOPENED = "ticket_reopened"
+    # Customer smoothness: preventive-visit notices to the customer
+    # (notify_preventive), reschedule requests and human-handoff
+    # requests to admins/technician (operational, never suppressed).
+    PREVENTIVE_VISIT = "preventive_visit"
+    RESCHEDULE_REQUEST = "reschedule_request"
+    HUMAN_HANDOFF = "human_handoff"
 
 
 class Notification(Base):

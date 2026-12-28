@@ -111,6 +111,11 @@ class Ticket(Base):
 
     cancellation_reason = Column(Text, nullable=True)
 
+    # Customer's preferred visit time/note (optional, informational
+    # only: never affects SLA, matching, severity or safety).
+    preferred_visit_at = Column(DateTime(timezone=True), nullable=True)
+    preferred_visit_note = Column(String(500), nullable=True)
+
     # Phase 4: origin of the ticket ("customer" | "preventive") and
     # the preventive plan/occurrence that generated it, if any.
     source = Column(String(20), nullable=False, default="customer")

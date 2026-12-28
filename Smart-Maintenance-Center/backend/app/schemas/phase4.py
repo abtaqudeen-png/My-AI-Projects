@@ -113,3 +113,11 @@ class MlReviewRequest(BaseModel):
     choice: str = Field(pattern="^(accept_rules|accept_ml|other)$")
     category: str | None = Field(default=None, max_length=50)
     note: str | None = Field(default=None, max_length=1000)
+
+
+class PreventiveRescheduleRequest(BaseModel):
+    preferred_at: datetime
+    note: str | None = Field(default=None, max_length=500)
+
+    model_config = ConfigDict(extra="forbid")
+    _s = field_validator("note", mode="before")(_strip)

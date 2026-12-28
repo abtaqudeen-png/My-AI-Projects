@@ -113,3 +113,91 @@ def login_user(
         "token_type": "bearer",
         "user": user,
     }
+
+
+# ---------------------------------------------------------------------------
+# Self-service account (customer smoothness): profile, password,
+# notification preferences. Any role may manage its own account;
+# building/apartment stay admin-set and are not accepted here.
+# ---------------------------------------------------------------------------
+
+def update_profile(db: Session, user_id: int, data) -> User:
+    from app.services.audit_service import record_audit
+    from app.services.transactions import write_transaction
+
+    fields = data.model_dump(exclude_unset=True)
+    if not fields:
+        raise ServiceError(422, "لا توجد بيانات لتحديثها")
+    if "full_name" in fields and not fields["full_name"]:
+        raise ServiceError(422, "الاسم الكامل مطلوب")
+    with write_transaction(db):
+        user = db.get(User, user_id)
+        if user is None:
+            raise ServiceError(404, "الحساب غير موجود")
+        before = {"full_name": user.full_name, "phone": user.phone}
+        if "full_name" in fields:
+            user.full_name = fields["full_name"]
+        if "phone" in fields:
+            user.phone = fields["phone"]
+        db.flush()
+        record_audit(
+            db, actor_id=user.id, action="user.profile_updated",
+            entity_type="user", entity_id=user.id,
+            before=before,
+            after={"full_name": user.full_name, "phone": user.phone},
+        )
+        updated_id = user.id
+    return db.get(User, updated_id)
+
+
+def change_password(db: Session, user_id: int, data) -> None:
+    from app.services.audit_service import record_audit
+    from app.services.transactions import write_transaction
+
+    with write_transaction(db):
+        user = db.get(User, user_id)
+        if user is None:
+            raise ServiceError(404, "الحساب غير موجود")
+        if not verify_password(data.current_password, user.hashed_password):
+            raise ServiceError(400, "كلمة المرور الحالية غير صحيحة")
+        if data.new_password == data.current_password:
+            raise ServiceError(
+                400, "كلمة المرور الجديدة مطابقة للحالية؛ اختر كلمة مختلفة"
+            )
+        user.hashed_password = hash_password(data.new_password)
+        db.flush()
+        # Event only: password values are never audited.
+        record_audit(
+            db, actor_id=user.id, action="user.password_changed",
+            entity_type="user", entity_id=user.id,
+        )
+
+
+def update_notification_preferences(db: Session, user_id: int, data) -> User:
+    from app.services.audit_service import record_audit
+    from app.services.transactions import write_transaction
+
+    fields = data.model_dump(exclude_unset=True)
+    if not fields:
+        raise ServiceError(422, "لا توجد تفضيلات لتحديثها")
+    keys = (
+        "notify_ticket_updates", "notify_comments", "notify_preventive",
+    )
+    with write_transaction(db):
+        user = db.get(User, user_id)
+        if user is None:
+            raise ServiceError(404, "الحساب غير موجود")
+        before = {key: bool(getattr(user, key)) for key in keys}
+        for key, value in fields.items():
+            if value is not None:
+                setattr(user, key, bool(value))
+        db.flush()
+        record_audit(
+            db, actor_id=user.id,
+            action="user.notification_preferences_updated",
+            entity_type="user", entity_id=user.id,
+            before=before,
+            after={key: bool(getattr(user, key)) for key in keys},
+        )
+        updated_id = user.id
+    return db.get(User, updated_id)

@@ -2,6 +2,7 @@
 even when a script imports a single model module."""
 
 from app.models.audit_log import AuditLog
+from app.models.human_handoff import HumanHandoffRequest
 from app.models.costs import CostKind, CostStatus, Part, TicketCostEntry
 from app.models.preventive import (
     FrequencyKind,
@@ -34,6 +35,7 @@ __all__ = [
     "PreventivePlan",
     "TicketCostEntry",
     "AuditLog",
+    "HumanHandoffRequest",
     "CommentVisibility",
     "AiConversation",
     "AiMessage",

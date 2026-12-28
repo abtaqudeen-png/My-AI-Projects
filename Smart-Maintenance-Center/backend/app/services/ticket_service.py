@@ -99,7 +99,9 @@ def list_tickets(
     """Visibility-scoped list. Advanced filters apply within the
     caller's visibility (admin sees all; customer/technician isolation
     is unchanged). ``sort="urgency"`` puts critical, then overdue,
-    then highest priority / nearest resolution deadline first."""
+    then highest priority / nearest resolution deadline first;
+    ``sort="priority"`` orders by priority (urgent first), then
+    severity, then nearest resolution deadline."""
     query = _visible_query(db, user)
     if status is not None:
         query = query.filter(Ticket.status == status)
@@ -142,7 +144,7 @@ def list_tickets(
                 Ticket.apartment_number.ilike(like),
             )
         )
-    if sort == "urgency":
+    if sort in ("urgency", "priority"):
         now = _now()
         severity_rank = case(
             (Ticket.severity == TicketSeverity.CRITICAL, 0),
@@ -170,13 +172,21 @@ def list_tickets(
             (Ticket.priority == TicketPriority.NORMAL, 2),
             else_=3,
         )
-        query = query.order_by(
-            severity_rank,
-            overdue_rank,
-            priority_rank,
-            Ticket.resolution_due_at.asc().nullslast(),
-            Ticket.id.desc(),
-        )
+        if sort == "priority":
+            query = query.order_by(
+                priority_rank,
+                severity_rank,
+                Ticket.resolution_due_at.asc().nullslast(),
+                Ticket.id.desc(),
+            )
+        else:
+            query = query.order_by(
+                severity_rank,
+                overdue_rank,
+                priority_rank,
+                Ticket.resolution_due_at.asc().nullslast(),
+                Ticket.id.desc(),
+            )
     else:
         query = query.order_by(Ticket.id.desc())
     return query.offset(offset).limit(limit).all()
@@ -423,6 +433,28 @@ def _auto_title(analysis: AnalysisResult) -> str:
     return title[:150]
 
 
+# Small grace so a time picked moments ago in the UI is not rejected
+# for clock/typing lag; anything older is a past time.
+PREFERRED_VISIT_GRACE = timedelta(minutes=5)
+
+
+def validate_preferred_visit_at(value):
+    """Normalize a preferred visit time; future only (400 Arabic).
+
+    Informational only: the result never feeds SLA, matching,
+    severity or safety decisions.
+    """
+    if value is None:
+        return None
+    aware = value if value.tzinfo else value.replace(tzinfo=timezone.utc)
+    aware = aware.astimezone(timezone.utc)
+    if aware < _now() - PREFERRED_VISIT_GRACE:
+        raise ServiceError(
+            400, "موعد الزيارة المفضل يجب أن يكون في المستقبل"
+        )
+    return aware
+
+
 def create_ticket(db: Session, customer_id: int, data: TicketCreate) -> Ticket:
     """Create only after the customer reviewed the summary and confirmed.
 
@@ -436,6 +468,13 @@ def create_ticket(db: Session, customer_id: int, data: TicketCreate) -> Ticket:
         raise ServiceError(
             422, "راجع ملخص الطلب ثم أكّد الإرسال لإنشاء الطلب"
         )
+    # Validate before any escalation side effect.
+    preferred_visit_at = validate_preferred_visit_at(
+        getattr(data, "preferred_visit_at", None)
+    )
+    preferred_visit_note = (
+        (getattr(data, "preferred_visit_note", None) or "").strip() or None
+    )
     analysis = analyze_description(data.description)
     # Escalate before creating anything, even on the confirm path.
     customer = _require_customer(db, customer_id)
@@ -460,6 +499,8 @@ def create_ticket(db: Session, customer_id: int, data: TicketCreate) -> Ticket:
             started_since=analysis.started_since,
             status=TicketStatus.NEW,
             customer_id=customer_id,
+            preferred_visit_at=preferred_visit_at,
+            preferred_visit_note=preferred_visit_note,
         )
         created_base = _now()
         ticket.created_at = created_base
@@ -1291,3 +1332,167 @@ def reopen_ticket(
                     ticket_id=ticket.id,
                 )
     return _get_ticket_or_404(db, ticket_id)
+
+
+# ---------------------------------------------------------------------------
+# Customer smoothness: duplicate check + reschedule request
+# ---------------------------------------------------------------------------
+
+# Normalized-Arabic token overlap (Jaccard) against the customer's own
+# open tickets. Thresholds: similarity >= 0.35 always flags; >= 0.25
+# flags when the maintenance type also matches (the type sent by the
+# client, or the rules-inferred type when none is sent). Advisory
+# only: it never blocks creation and has no side effects.
+DUPLICATE_SIMILARITY_THRESHOLD = 0.35
+DUPLICATE_SAME_TYPE_THRESHOLD = 0.25
+
+_ARABIC_STOPWORDS = {
+    "في", "من", "الي", "علي", "عند", "يوجد", "هناك", "هذا", "هذه",
+    "مع", "ما", "لا", "لم", "لن", "منذ", "جدا", "ارجو", "يرجي",
+    "بعد", "قبل", "بين", "كل", "اي", "هو", "هي", "ان", "كان",
+    "لدي", "لدينا", "عندي", "تم", "يتم", "غير", "ذو", "ذات",
+}
+
+
+def _duplicate_tokens(text: str) -> set[str]:
+    import re
+
+    from app.services.analysis_service import _normalize
+
+    tokens = set()
+    for token in re.findall(r"[0-9a-z\u0600-\u06ff]+", _normalize(text)):
+        if len(token) < 2 or token in _ARABIC_STOPWORDS:
+            continue
+        # Fold the definite article so «المغسلة» ~ «مغسلة».
+        if token.startswith("ال") and len(token) > 4:
+            token = token[2:]
+        tokens.add(token)
+    return tokens
+
+
+def check_duplicates(
+    db: Session, customer_id: int, description: str,
+    maintenance_type: str | None = None,
+) -> list[dict]:
+    """Possible duplicates among the customer's own open tickets."""
+    tokens = _duplicate_tokens(description)
+    if not tokens:
+        return []
+    wanted_type = (maintenance_type or "").strip() or analyze_description(
+        description
+    ).maintenance_type
+    open_statuses = [
+        TicketStatus.NEW, TicketStatus.ASSIGNED,
+        TicketStatus.ACCEPTED, TicketStatus.IN_PROGRESS,
+    ]
+    tickets = (
+        db.query(Ticket)
+        .filter(
+            Ticket.customer_id == customer_id,
+            Ticket.status.in_(open_statuses),
+        )
+        .order_by(Ticket.id.desc())
+        .limit(100)
+        .all()
+    )
+    results = []
+    for ticket in tickets:
+        other = _duplicate_tokens(ticket.description)
+        if not other:
+            continue
+        similarity = len(tokens & other) / len(tokens | other)
+        same_type = ticket.maintenance_type == wanted_type
+        if similarity >= DUPLICATE_SIMILARITY_THRESHOLD or (
+            same_type and similarity >= DUPLICATE_SAME_TYPE_THRESHOLD
+        ):
+            results.append({
+                "id": ticket.id,
+                "title": ticket.title,
+                "status": ticket.status,
+                "maintenance_type": ticket.maintenance_type,
+                "created_at": ticket.created_at,
+                "similarity": round(similarity, 3),
+            })
+    results.sort(key=lambda item: (-item["similarity"], -item["id"]))
+    return results[:3]
+
+
+def request_reschedule(
+    db: Session, customer_id: int, ticket_id: int, data
+) -> Ticket:
+    """Customer owner asks for a different visit time on an open ticket.
+
+    Updates the preferred-visit fields, posts a shared comment (so the
+    request is visible in the thread), records history + audit, and
+    notifies admins and the assigned technician. It does not change
+    SLA, assignment, severity or status.
+    """
+    from app.models.ticket_comment import CommentVisibility, TicketComment
+
+    preferred_at = validate_preferred_visit_at(data.preferred_visit_at)
+    note = ((data.note or data.preferred_visit_note) or "").strip() or None
+    with write_transaction(db):
+        ticket = db.get(Ticket, ticket_id)
+        if ticket is None or ticket.customer_id != customer_id:
+            raise ServiceError(404, NOT_FOUND)
+        if ticket.status in (TicketStatus.COMPLETED, TicketStatus.CANCELLED):
+            raise ServiceError(
+                409, "البلاغ مغلق؛ لا يمكن طلب إعادة جدولة الزيارة"
+            )
+        customer = db.get(User, customer_id)
+        before = {
+            "preferred_visit_at": str(ticket.preferred_visit_at),
+            "preferred_visit_note": ticket.preferred_visit_note,
+        }
+        ticket.preferred_visit_at = preferred_at
+        ticket.preferred_visit_note = note
+        db.flush()
+        when_text = preferred_at.strftime("%Y-%m-%d %H:%M UTC")
+        body = (
+            f"طلب إعادة جدولة الزيارة: أفضّل أن تكون الزيارة في "
+            f"{when_text}."
+        )
+        if note:
+            body += f" ملاحظة: {note}"
+        comment = TicketComment(
+            ticket_id=ticket.id,
+            author_id=customer_id,
+            visibility=CommentVisibility.SHARED,
+            body=body,
+        )
+        db.add(comment)
+        db.flush()
+        record_history(
+            db, ticket, TicketEventType.RESCHEDULE_REQUESTED,
+            actor_id=customer_id,
+            details=f"طلب العميل إعادة جدولة الزيارة إلى {when_text}",
+        )
+        record_audit(
+            db, actor_id=customer_id,
+            action="ticket.reschedule_requested",
+            entity_type="ticket", entity_id=ticket.id,
+            before=before,
+            after={
+                "preferred_visit_at": str(preferred_at),
+                "preferred_visit_note": note,
+                "comment_id": comment.id,
+            },
+        )
+        message = (
+            f"طلب العميل {customer.full_name if customer else ''} "
+            f"إعادة جدولة زيارة البلاغ رقم {ticket.id} "
+            f"«{ticket.title}» إلى {when_text}."
+            + (f" ملاحظة: {note}" if note else "")
+        )
+        notification_service.notify_admins(
+            db, NotificationType.RESCHEDULE_REQUEST,
+            "طلب إعادة جدولة زيارة", message, ticket_id=ticket.id,
+        )
+        if ticket.technician_id is not None:
+            notification_service.notify(
+                db, ticket.technician_id,
+                NotificationType.RESCHEDULE_REQUEST,
+                "طلب إعادة جدولة زيارة", message, ticket_id=ticket.id,
+            )
+        result_id = ticket.id
+    return _get_ticket_or_404(db, result_id)

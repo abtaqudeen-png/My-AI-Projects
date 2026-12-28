@@ -124,6 +124,27 @@ python -m pytest -q
 - **العميل:** لوحة، إنشاء بلاغ، قائمة بلاغاته وتفاصيلها وسجل حالاتها
   وإسناداتها، معرفة الفني المسند، إلغاء مع سبب (لا إلغاء للمكتمل
   أو الملغى)، إشعارات مع تحديد مقروء.
+- **سلاسة تجربة العميل (واجهة):** صفحة «حسابي» لكل الأدوار
+  (`/<role>/account`): تعديل الاسم والهاتف، المبنى/الشقة للعرض فقط
+  (تسجّلهما الإدارة)، تغيير كلمة المرور (12 حرفًا على الأقل)،
+  تفضيلات إشعارات مع تنبيه أن إشعارات السلامة الحرجة تصل دائمًا،
+  وقسم دعم/طوارئ ثابت (911 عند الخطر الفوري). عند إنشاء البلاغ
+  (مباشر أو محادثة موجهة، والاختيار ظاهر في الصفحتين): موعد زيارة
+  مفضل اختياري وحتى 5 صور (صور فقط، 5 ميغابايت لكل صورة) تُرفع
+  تلقائيًا بعد الإنشاء مع تقدم لكل صورة وإعادة محاولة للفاشل دون
+  فقدان البلاغ، وتحذير استشاري من بلاغ مشابه مفتوح قبل الإرسال
+  النهائي (لا يؤخّر الحالات الحرجة). لا تظهر مصطلحات ML/الثقة
+  للعميل؛ الملخص يعرض «تصنيف النظام» فقط، وصفحة البلاغ تعرض
+  «سنرد عليك قبل…» ومؤشر مراحل وزر مراسلة وطلب تغيير موعد الزيارة
+  دون مصطلحات SLA. صفحة «زياراتي الدورية»
+  (`/customer/preventive`): تأكيد حضور، طلب تغيير موعد (لا يتغير
+  الموعد حتى تقرر الإدارة)، وتنزيل تقويم `.ics`. زر «التحدث مع
+  موظف» في المساعد يسجّل طلبًا حقيقيًا لدى الإدارة (ليس محادثة
+  فورية). قائمة البلاغات: فرز (الأحدث/الأولوية/الأكثر إلحاحًا)
+  وتصفية بالنوع والتاريخ لكل الأدوار. جوال/أداء: هياكل تحميل،
+  تحديث تلقائي هادئ كل 30 ثانية للوحة العميل وتفاصيل البلاغ مع
+  «آخر تحديث»، تقسيم الحزمة حسب المسار (`React.lazy`)، وبطاقات
+  مدمجة وحشوة آمنة فوق الشريط السفلي.
 - **الفني:** لوحة، بلاغاته المسندة وتفاصيلها، قبول/رفض بسبب، تحديد
   موعد وصول مستقبلي، بدء/إنهاء، اعتذار بسبب حتى بعد بدء العمل،
   سجل بلاغاته، إشعارات.
@@ -172,7 +193,9 @@ python -m pytest -q
 ## Main API (all under `/api`)
 
 - Auth: `POST /auth/login` (optional `role` selected in the UI; verified
-  against the account), `GET /auth/me`
+  against the account), `GET /auth/me`, `PATCH /auth/me/profile`
+  (full_name/phone only), `POST /auth/me/password`,
+  `PATCH /auth/me/notification-preferences`
 - Tickets: `POST /tickets/analyze` (review summary, no ticket created;
   critical cases escalate immediately), `POST /tickets/conversation`
   (guided rule-based conversation), `POST /tickets` (description +
@@ -185,7 +208,9 @@ python -m pytest -q
   `GET /tickets/{id}/attachments/{attachment_id}/download`,
   `DELETE /tickets/{id}/attachments/{attachment_id}`,
   `GET /tickets/{id}/ratings`, `POST /tickets/{id}/rating`,
-  `POST /tickets/{id}/reopen`
+  `POST /tickets/{id}/reopen`, customer-only
+  `POST /tickets/duplicate-check`,
+  `POST /tickets/{id}/reschedule-request`
 - Notifications: `GET /notifications`, `GET /notifications/unread-count`,
   `PATCH /notifications/{id}/read`, `POST /notifications/read-all`
 - Admin: `POST /admin/users/customers` (requires building/apartment),
@@ -205,8 +230,13 @@ python -m pytest -q
 - Technician: `GET /technician/profile`,
   `PATCH /technician/availability` (self only),
   `GET /technician/schedule`
+- Customer preventive visits: `GET /customer/preventive-visits`,
+  `POST /customer/preventive-visits/{plan_id}/confirm`,
+  `POST /customer/preventive-visits/{plan_id}/reschedule-request`,
+  `GET /customer/preventive-visits/{plan_id}/calendar.ics`
 - AI (reserved, disabled): `GET /ai/status`, customer-only
-  `POST /ai/chat` (currently `501` until a provider is enabled)
+  `POST /ai/chat` (currently `501` until a provider is enabled),
+  customer-only `POST /ai/handoff` (طلب تحدث مع موظف)
 
 Ticket status `new` means waiting for assignment (no eligible technician
 yet); it is assigned automatically when a technician becomes available.
@@ -475,6 +505,55 @@ ML لبناء بيانات تدريب حقيقية. حدود صادقة باقي
 خلفي ففحوص SLA والصيانة الدورية انتهازية عند فتح المدير أو عبر
 نقطة فحص محمية لمجدول خارجي؛ ونموذج ML تجريبي مدرّب على بيانات
 اصطناعية (86.25% على اختبار اصطناعي فقط) واقتراحه لا يقرر شيئًا.
+
+## سلاسة تجربة العميل (باك إند)
+
+- **الملف الشخصي:** العميل (وأي دور لحسابه) يعدّل اسمه وهاتفه
+  (`PATCH /api/auth/me/profile`؛ تحقق متساهل: أرقام/+/-/مسافات،
+  7–20 حرفًا) ويغيّر كلمة مروره بعد إثبات الحالية
+  (`POST /api/auth/me/password`؛ الحد الأدنى 12 حرفًا كسياسة إعادة
+  تعيين المدير، والتدقيق حدث بلا قيم). المبنى/الشقة يبقيان بيد
+  المدير: إرسالهما في الملف الشخصي يُرفض (422) ولا يُطبق.
+  `UserResponse` يعرض `phone` وتفضيلات الإشعارات الثلاثة.
+- **تفضيلات الإشعارات:** `notify_comments` لتعليقات البلاغ،
+  `notify_preventive` لإشعارات الزيارات الدورية،
+  `notify_ticket_updates` لبقية إشعارات البلاغ. تُكتم الإشعارات
+  غير الحرجة للعميل فقط؛ إشعارات الطوارئ/السلامة وتصعيد SLA وأي
+  إشعار عن بلاغ حرج تصل دائمًا، وإشعارات المدير/الفني التشغيلية
+  لا تُكتم بتفضيلات العميل أبدًا.
+- **موعد الزيارة المفضل:** `preferred_visit_at`/`preferred_visit_note`
+  اختيارية عند إنشاء البلاغ (مستقبل فقط مع سماحية 5 دقائق، وإلا
+  400 بالعربية) وتظهر لكل من يرى البلاغ؛ معلوماتية فقط ولا تؤثر
+  في SLA أو المطابقة أو الخطورة أو السلامة.
+  `POST /api/tickets/{id}/reschedule-request` للمالك على بلاغ
+  مفتوح: يحدّث الحقلين، وينشر تعليقًا مشتركًا واضحًا، ويسجل
+  التاريخ والتدقيق، ويُشعر المديرين والفني المسند.
+- **فحص التكرار:** `POST /api/tickets/duplicate-check` استشاري
+  بلا آثار جانبية: تشابه Jaccard على كلمات عربية مطبّعة مقابل
+  بلاغات العميل المفتوحة وحدها؛ يُعلَّم عند تشابه ≥ 0.35، أو
+  ≥ 0.25 مع تطابق نوع الصيانة، وأعلى 3 نتائج. لا يمنع الإنشاء.
+- **زيارات العميل الدورية:** `GET /api/customer/preventive-visits`
+  يعرض فقط الخطط المرتبطة بالعميل أو المطابقة لمبناه وشقته معًا؛
+  خطط المبنى كله بلا عميل مرتبط لا تظهر هنا. التأكيد
+  (`.../confirm`) ثابت عند التكرار ويُشعر المديرين مرة واحدة؛
+  طلب إعادة الجدولة (`.../reschedule-request`) يُحفظ لقرار
+  المدير و**لا يغيّر موعد الخطة** بنفسه. `.../calendar.ics`
+  ملف تقويم بموعد الاستحقاق القادم ومعرّف ثابت لكل دورة.
+  حالة التأكيد/الطلب تخص الدورة الحالية وتُصفَّر عند تقدمها
+  أو تأجيلها.
+- **طلب تحدث مع موظف:** `POST /api/ai/handoff` تصعيد حقيقي لا
+  محادثة حية مختلقة: سجل `human_handoff_requests` + إشعار
+  للمديرين + تدقيق، والرد «تم إرسال طلبك للإدارة وسيتواصلون
+  معك عبر بلاغك أو الإشعارات». تكرار الطلب خلال 10 دقائق يعيد
+  الطلب القائم (`deduplicated: true`) دون إشعارات جديدة؛ ربط
+  بلاغ عميل آخر مرفوض (404).
+- **قائمة البلاغات:** `GET /api/tickets` يدعم
+  `sort=newest|priority|urgency` وفلاتر `maintenance_type` و
+  `date_from`/`date_to` ضمن عزل الرؤية القائم.
+- قاعدة البيانات: مايغريشن Alembic `c5d9e2a7b814`، مختبرة
+  ترقيةً على فارغة وممتلئة من المرحلة الرابعة وخفضًا وإعادة
+  ترقية. البذر التجريبي متوافق (هاتف فارغ وتفضيلات مفعّلة
+  افتراضيًا).
 
 ## النشر على Vercel (عرض تجريبي)
 

@@ -45,6 +45,9 @@ import type {
   PreventivePlanInput,
   PreventivePlanList,
   TicketCosts,
+  CustomerPreventiveVisit,
+  DuplicateTicket,
+  HumanHandoff,
 } from './types';
 
 export const TOKEN_KEY = 'smc_access_token';
@@ -243,6 +246,31 @@ export const api = {
   me(): Promise<User> {
     return request<User>('/auth/me');
   },
+  updateProfile(input: {
+    full_name?: string;
+    phone?: string | null;
+  }): Promise<User> {
+    return request<User>('/auth/me/profile', { method: 'PATCH', body: input });
+  },
+  changePassword(
+    currentPassword: string,
+    newPassword: string,
+  ): Promise<{ message: string }> {
+    return request<{ message: string }>('/auth/me/password', {
+      method: 'POST',
+      body: { current_password: currentPassword, new_password: newPassword },
+    });
+  },
+  updateNotificationPreferences(input: {
+    notify_ticket_updates?: boolean;
+    notify_comments?: boolean;
+    notify_preventive?: boolean;
+  }): Promise<User> {
+    return request<User>('/auth/me/notification-preferences', {
+      method: 'PATCH',
+      body: input,
+    });
+  },
   demoAccounts(): Promise<{
     enabled: boolean;
     accounts: {
@@ -285,6 +313,34 @@ export const api = {
   },
   createTicket(input: TicketCreateInput): Promise<Ticket> {
     return request<Ticket>('/tickets', { method: 'POST', body: input });
+  },
+  duplicateCheck(
+    description: string,
+    maintenanceType?: string,
+  ): Promise<{ duplicates: DuplicateTicket[] }> {
+    return request<{ duplicates: DuplicateTicket[] }>(
+      '/tickets/duplicate-check',
+      {
+        method: 'POST',
+        body: {
+          description,
+          ...(maintenanceType ? { maintenance_type: maintenanceType } : {}),
+        },
+      },
+    );
+  },
+  rescheduleTicket(
+    id: number,
+    preferredVisitAtIso: string,
+    note: string,
+  ): Promise<Ticket> {
+    return request<Ticket>(`/tickets/${id}/reschedule-request`, {
+      method: 'POST',
+      body: {
+        preferred_visit_at: preferredVisitAtIso,
+        note: note.trim() || null,
+      },
+    });
   },
   ticketHistory(id: number): Promise<TicketHistoryEntry[]> {
     return request<TicketHistoryEntry[]>(`/tickets/${id}/history`);
@@ -678,6 +734,38 @@ export const api = {
   preventiveUpcoming(): Promise<{ plans: PreventivePlan[] }> {
     return request<{ plans: PreventivePlan[] }>('/preventive/upcoming');
   },
+  customerPreventiveVisits(): Promise<{ visits: CustomerPreventiveVisit[] }> {
+    return request<{ visits: CustomerPreventiveVisit[] }>(
+      '/customer/preventive-visits',
+    );
+  },
+  confirmPreventiveVisit(
+    planId: number,
+  ): Promise<CustomerPreventiveVisit> {
+    return request<CustomerPreventiveVisit>(
+      `/customer/preventive-visits/${planId}/confirm`,
+      { method: 'POST' },
+    );
+  },
+  reschedulePreventiveVisit(
+    planId: number,
+    preferredAtIso: string,
+    note: string,
+  ): Promise<CustomerPreventiveVisit> {
+    return request<CustomerPreventiveVisit>(
+      `/customer/preventive-visits/${planId}/reschedule-request`,
+      {
+        method: 'POST',
+        body: { preferred_at: preferredAtIso, note: note.trim() || null },
+      },
+    );
+  },
+  downloadPreventiveVisitIcs(planId: number): Promise<void> {
+    return downloadFile(
+      `/customer/preventive-visits/${planId}/calendar.ics`,
+      `preventive-visit-${planId}.ics`,
+    );
+  },
 
   // ---- Phase 4: ticket costs & parts ----
   ticketCosts(ticketId: number): Promise<TicketCosts> {
@@ -789,6 +877,15 @@ export const api = {
   // assistant is configured; the UI must not call aiChat while disabled.
   aiStatus(): Promise<AiStatus> {
     return request<AiStatus>('/ai/status');
+  },
+  aiHandoff(message?: string, ticketId?: number): Promise<HumanHandoff> {
+    return request<HumanHandoff>('/ai/handoff', {
+      method: 'POST',
+      body: {
+        ...(message?.trim() ? { message: message.trim() } : {}),
+        ...(ticketId !== undefined ? { ticket_id: ticketId } : {}),
+      },
+    });
   },
   aiChat(message: string, ticketId?: number): Promise<AiChatResponse> {
     return request<AiChatResponse>('/ai/chat', {

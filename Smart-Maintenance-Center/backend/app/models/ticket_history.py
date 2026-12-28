@@ -27,6 +27,7 @@ class TicketEventType(str, enum.Enum):
     ATTACHMENT_DELETED = "attachment_deleted"
     RATED = "rated"
     REOPENED = "reopened"
+    RESCHEDULE_REQUESTED = "reschedule_requested"
 
 
 class TicketHistory(Base):

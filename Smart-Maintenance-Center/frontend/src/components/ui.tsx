@@ -89,14 +89,53 @@ export function Spinner({ label = 'جارٍ التحميل…' }: { label?: stri
 export function EmptyState({
   title,
   hint,
+  action,
 }: {
   title: string;
   hint?: string;
+  action?: ReactNode;
 }) {
   return (
     <div className="empty-state">
       <p className="empty-title">{title}</p>
       {hint ? <p className="empty-hint">{hint}</p> : null}
+      {action ? <div className="empty-action">{action}</div> : null}
+    </div>
+  );
+}
+
+/* ---------------- Skeleton loading ---------------- */
+
+export function SkeletonCards({ count = 4 }: { count?: number }) {
+  return (
+    <div className="skeleton-wrap" role="status" aria-label="جارٍ التحميل">
+      <div className="stats-grid skeleton-stats">
+        {Array.from({ length: count }, (_, index) => (
+          <div key={index} className="skeleton skeleton-stat" />
+        ))}
+      </div>
+      <div className="skeleton skeleton-block" />
+      <div className="skeleton skeleton-block skeleton-block-short" />
+    </div>
+  );
+}
+
+export function SkeletonList({ count = 3 }: { count?: number }) {
+  return (
+    <div className="skeleton-wrap" role="status" aria-label="جارٍ التحميل">
+      {Array.from({ length: count }, (_, index) => (
+        <div key={index} className="skeleton skeleton-row" />
+      ))}
+    </div>
+  );
+}
+
+export function SkeletonDetail() {
+  return (
+    <div className="skeleton-wrap" role="status" aria-label="جارٍ التحميل">
+      <div className="skeleton skeleton-title" />
+      <div className="skeleton skeleton-block" />
+      <div className="skeleton skeleton-block skeleton-block-short" />
     </div>
   );
 }

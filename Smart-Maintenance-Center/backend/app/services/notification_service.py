@@ -2,6 +2,24 @@
 
 Creation helpers only ``add`` rows; the caller owns the transaction so a
 notification is committed atomically with the change it describes.
+
+Notification preferences (customer smoothness): a *customer* recipient
+may opt out of non-critical categories via the ``notify_*`` columns on
+their account. Mapping of notification types to preference categories:
+
+- ``notify_comments``: ticket_comment.
+- ``notify_preventive``: preventive_visit.
+- ``notify_ticket_updates``: every other ticket notification
+  (created/assigned/accepted/started/completed/cancelled/reopened/
+  attachment/rating/classification/arrival/...).
+
+Always delivered regardless of preferences: emergency_escalated and
+sla_escalated, and any notification about a critical-severity ticket.
+Preferences never suppress notifications to admins or technicians
+(operational recipients), so a customer's settings can never silence
+an admin escalation, and an admin's own stored preferences do not
+silence operational alerts either. ``notify`` returns ``None`` when a
+notification is suppressed by preferences.
 """
 
 from datetime import datetime, timezone
@@ -13,6 +31,36 @@ from app.models.user import User, UserRole
 from app.services.errors import ServiceError
 
 
+# Types that bypass notification preferences unconditionally.
+_ALWAYS_DELIVER = {
+    NotificationType.EMERGENCY_ESCALATED,
+    NotificationType.SLA_ESCALATED,
+}
+_CATEGORY_BY_TYPE = {
+    NotificationType.TICKET_COMMENT: "notify_comments",
+    NotificationType.PREVENTIVE_VISIT: "notify_preventive",
+}
+
+
+def _suppressed_by_preferences(
+    db: Session, user_id: int, type: NotificationType,
+    ticket_id: int | None,
+) -> bool:
+    if type in _ALWAYS_DELIVER:
+        return False
+    recipient = db.get(User, user_id)
+    if recipient is None or recipient.role != UserRole.CUSTOMER:
+        return False
+    if ticket_id is not None:
+        from app.models.ticket import Ticket, TicketSeverity
+
+        ticket = db.get(Ticket, ticket_id)
+        if ticket is not None and ticket.severity == TicketSeverity.CRITICAL:
+            return False
+    category = _CATEGORY_BY_TYPE.get(type, "notify_ticket_updates")
+    return not bool(getattr(recipient, category, True))
+
+
 def notify(
     db: Session,
     user_id: int,
@@ -20,7 +68,9 @@ def notify(
     title: str,
     message: str,
     ticket_id: int | None = None,
-) -> Notification:
+) -> Notification | None:
+    if _suppressed_by_preferences(db, user_id, type, ticket_id):
+        return None
     notification = Notification(
         user_id=user_id,
         ticket_id=ticket_id,
@@ -51,7 +101,9 @@ def notify_admins(
     for admin in admins:
         if exclude_user_id is not None and admin.id == exclude_user_id:
             continue
-        created.append(notify(db, admin.id, type, title, message, ticket_id))
+        note = notify(db, admin.id, type, title, message, ticket_id)
+        if note is not None:
+            created.append(note)
     return created
 
 

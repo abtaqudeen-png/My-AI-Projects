@@ -38,6 +38,9 @@ from app.schemas.ticket import (
     AssignmentResponse,
     ConversationRequest,
     ConversationResponse,
+    DuplicateCheckRequest,
+    DuplicateCheckResponse,
+    RescheduleRequest,
     TicketAnalysisResponse,
     TicketAnalyzeRequest,
     TicketCancel,
@@ -83,6 +86,20 @@ def create_ticket(
     return ticket_response(ticket)
 
 
+@router.post("/duplicate-check", response_model=DuplicateCheckResponse)
+def duplicate_check(
+    data: DuplicateCheckRequest,
+    db: Session = Depends(get_db),
+    customer: User = Depends(get_current_customer),
+):
+    """Advisory possible-duplicate check over the customer's own open
+    tickets; creates nothing."""
+    duplicates = ticket_service.check_duplicates(
+        db, customer.id, data.description, data.maintenance_type
+    )
+    return DuplicateCheckResponse(duplicates=duplicates)
+
+
 @router.post("/analyze", response_model=TicketAnalysisResponse)
 def analyze_ticket(
     data: TicketAnalyzeRequest,
@@ -122,7 +139,7 @@ def list_tickets(
     critical_only: bool = False,
     overdue_only: bool = False,
     search: str | None = None,
-    sort: str = Query(default="newest", pattern="^(newest|urgency)$"),
+    sort: str = Query(default="newest", pattern="^(newest|priority|urgency)$"),
     limit: int = Query(default=50, ge=1, le=200),
     offset: int = Query(default=0, ge=0),
     db: Session = Depends(get_db),
@@ -174,6 +191,21 @@ def get_ticket_assignments(
         ticket_service.get_ticket_assignments, db, current_user, ticket_id
     )
     return [assignment_response(item) for item in assignments]
+
+
+@router.post(
+    "/{ticket_id}/reschedule-request", response_model=TicketResponse
+)
+def reschedule_request(
+    ticket_id: int,
+    data: RescheduleRequest,
+    db: Session = Depends(get_db),
+    customer: User = Depends(get_current_customer),
+):
+    ticket = _call(
+        ticket_service.request_reschedule, db, customer.id, ticket_id, data
+    )
+    return ticket_response(ticket)
 
 
 @router.post("/{ticket_id}/accept", response_model=TicketResponse)

@@ -25,6 +25,7 @@ interface AuthState {
   loading: boolean;
   login: (username: string, password: string, role: Role) => Promise<User>;
   logout: () => void;
+  updateUser: (user: User) => void;
 }
 
 const AuthContext = createContext<AuthState | null>(null);
@@ -108,8 +109,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     navigateRef.current('/login', { replace: true });
   }, []);
 
+  const updateUser = useCallback((fresh: User) => {
+    const token = getToken();
+    if (token) storeSession(token, fresh);
+    setUser(fresh);
+  }, []);
+
   return (
-    <AuthContext.Provider value={{ user, loading, login, logout }}>
+    <AuthContext.Provider value={{ user, loading, login, logout, updateUser }}>
       {children}
     </AuthContext.Provider>
   );

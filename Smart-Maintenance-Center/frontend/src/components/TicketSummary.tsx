@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { AlertTriangle, Loader2, Pencil, SendHorizonal } from 'lucide-react';
 import { priorityLabels, severityLabels } from '../lib/labels';
 import type { TicketAnalysis } from '../lib/types';
@@ -10,19 +11,23 @@ import type { TicketAnalysis } from '../lib/types';
 export function TicketSummary({
   summary,
   busy,
+  busyLabel,
   onEdit,
   onConfirm,
+  children,
 }: {
   summary: TicketAnalysis;
   busy: boolean;
+  busyLabel?: string;
   onEdit: () => void;
   onConfirm: () => void;
+  children?: ReactNode;
 }) {
   return (
     <section className="card form-card" aria-label="ملخص طلب الصيانة">
       <h2>ملخص طلب الصيانة</h2>
       <p className="empty-hint">
-        حدّد النظام نوع العطل والخطورة والأولوية من وصفك بقواعد النظام.
+        هذا تصنيف النظام لنوع العطل والخطورة والأولوية بناءً على وصفك.
         راجع الملخص قبل الإرسال.
       </p>
 
@@ -46,21 +51,9 @@ export function TicketSummary({
           <dd>{summary.description}</dd>
         </div>
         <div>
-          <dt>نوع العطل</dt>
+          <dt>نوع العطل (تصنيف النظام)</dt>
           <dd>{summary.maintenance_type}</dd>
         </div>
-        {summary.ml_category_ar && summary.ml_confidence !== null ? (
-          <div>
-            <dt>تصنيف النموذج التجريبي (ML)</dt>
-            <dd>
-              {summary.ml_category_ar} — ثقة{' '}
-              {Math.round(summary.ml_confidence * 100)}%
-              {summary.ml_low_confidence
-                ? ' (ثقة منخفضة، يُعتمد على قواعد النظام)'
-                : ''}
-            </dd>
-          </div>
-        ) : null}
         <div>
           <dt>موقع العطل</dt>
           <dd>{summary.fault_location ?? 'غير مذكور'}</dd>
@@ -89,6 +82,8 @@ export function TicketSummary({
         </div>
       </dl>
 
+      {children}
+
       <div className="form-actions">
         <button
           type="button"
@@ -109,7 +104,7 @@ export function TicketSummary({
           ) : (
             <SendHorizonal size={17} />
           )}
-          {busy ? 'جارٍ إرسال الطلب…' : 'إرسال طلب الصيانة'}
+          {busy ? (busyLabel ?? 'جارٍ إرسال الطلب…') : 'إرسال طلب الصيانة'}
         </button>
       </div>
     </section>

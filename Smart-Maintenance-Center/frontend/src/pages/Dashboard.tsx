@@ -21,7 +21,7 @@ import {
 } from 'lucide-react';
 import { PageHead } from '../components/Layout';
 import { TicketCard } from '../components/TicketCard';
-import { EmptyState, ErrorBanner, Spinner } from '../components/ui';
+import { EmptyState, ErrorBanner, SkeletonCards } from '../components/ui';
 import { api, errorMessage } from '../lib/api';
 import { homePathForRole, useAuth } from '../lib/auth';
 import {
@@ -29,6 +29,7 @@ import {
   dueStateLabels,
   frequencyLabels,
   assignmentStatuses,
+  formatClock,
   formatDateTime,
   notificationTypeLabels,
   ticketStatusLabels,
@@ -38,6 +39,7 @@ import type {
   AdminAlerts,
   AdminStats,
   AppNotification,
+  CustomerPreventiveVisit,
   PreventivePlan,
   Ticket,
   TicketStatus,
@@ -85,15 +87,17 @@ export function DashboardPage() {
   const [alerts, setAlerts] = useState<AdminAlerts | null>(null);
   const [notifications, setNotifications] = useState<AppNotification[]>([]);
   const [upcoming, setUpcoming] = useState<PreventivePlan[]>([]);
+  const [visits, setVisits] = useState<CustomerPreventiveVisit[]>([]);
+  const [lastUpdated, setLastUpdated] = useState<Date | null>(null);
   const [preventiveDue, setPreventiveDue] = useState<number | null>(null);
   const [mlQueue, setMlQueue] = useState<number | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
-  const load = useCallback(async () => {
+  const load = useCallback(async (silent = false) => {
     if (!user) return;
-    setLoading(true);
-    setError('');
+    if (!silent) setLoading(true);
+    if (!silent) setError('');
     try {
       const [
         ticketData,
@@ -101,6 +105,7 @@ export function DashboardPage() {
         statsData,
         alertsData,
         upcomingData,
+        visitsData,
         preventiveData,
         mlData,
       ] = await Promise.all([
@@ -110,12 +115,18 @@ export function DashboardPage() {
         user.role === 'admin'
           ? api.adminAlerts(10).catch(() => null)
           : Promise.resolve(null),
-        user.role !== 'admin'
+        user.role === 'technician'
           ? api
               .preventiveUpcoming()
               .then((result) => result.plans)
               .catch(() => [] as PreventivePlan[])
           : Promise.resolve([] as PreventivePlan[]),
+        user.role === 'customer'
+          ? api
+              .customerPreventiveVisits()
+              .then((result) => result.visits)
+              .catch(() => [] as CustomerPreventiveVisit[])
+          : Promise.resolve([] as CustomerPreventiveVisit[]),
         user.role === 'admin'
           ? api.adminPreventivePlans().catch(() => null)
           : Promise.resolve(null),
@@ -128,6 +139,8 @@ export function DashboardPage() {
       setStats(statsData);
       setAlerts(alertsData);
       setUpcoming(upcomingData);
+      setVisits(visitsData);
+      setLastUpdated(new Date());
       setPreventiveDue(
         preventiveData
           ? preventiveData.due_count + preventiveData.overdue_count
@@ -135,15 +148,24 @@ export function DashboardPage() {
       );
       setMlQueue(mlData ? mlData.queue_count : null);
     } catch (err) {
-      setError(errorMessage(err));
+      if (!silent) setError(errorMessage(err));
     } finally {
-      setLoading(false);
+      if (!silent) setLoading(false);
     }
   }, [user]);
 
   useEffect(() => {
     void load();
   }, [load]);
+
+  // Gentle auto-refresh for the customer dashboard (visible tab only).
+  useEffect(() => {
+    if (user?.role !== 'customer') return;
+    const timer = window.setInterval(() => {
+      if (document.visibilityState === 'visible') void load(true);
+    }, 30000);
+    return () => window.clearInterval(timer);
+  }, [load, user?.role]);
 
   if (!user) return null;
   const home = homePathForRole(user.role);
@@ -178,8 +200,12 @@ export function DashboardPage() {
         }
       />
 
+      {user.role === 'customer' && lastUpdated ? (
+        <p className="last-updated">آخر تحديث {formatClock(lastUpdated)}</p>
+      ) : null}
+
       {loading ? (
-        <Spinner label="جارٍ تحميل لوحة التحكم…" />
+        <SkeletonCards />
       ) : error ? (
         <ErrorBanner message={error} onRetry={() => void load()} />
       ) : (
@@ -199,14 +225,28 @@ export function DashboardPage() {
                 <Bot size={22} />
               </span>
               <span className="assistant-card-text">
-                <strong>
-                  المساعد الذكي
-                  <span className="badge badge-plain">ML تجريبي</span>
-                </strong>
+                <strong>المساعد الذكي</strong>
                 <small>
-                  أنشئ بلاغك بالمحادثة الموجهة، وسيقترح نموذج ML تجريبي
-                  التصنيف ودرجة الثقة في ملخص المراجعة، وقواعد النظام تحسم
-                  النوع والخطورة والأولوية.
+                  أنشئ بلاغك بالمحادثة الموجهة خطوة بخطوة، وراجع ملخص
+                  تصنيف النظام قبل الإرسال. أو استخدم «بلاغ جديد» للإرسال
+                  المباشر.
+                </small>
+              </span>
+              <ChevronLeft size={20} className="assistant-card-arrow" />
+            </Link>
+          ) : null}
+
+          {user.role === 'customer' ? (
+            <Link to={`${home}/preventive`} className="assistant-card card preventive-link-card">
+              <span className="stat-icon tone-blue">
+                <CalendarClock size={22} />
+              </span>
+              <span className="assistant-card-text">
+                <strong>زياراتي الدورية</strong>
+                <small>
+                  {visits.length === 0
+                    ? 'لا زيارات دورية مجدولة لوحدتك حاليًا. اضغط للاطلاع.'
+                    : `لديك ${visits.length} زيارة دورية؛ القادمة: ${formatDateTime(visits[0].next_due_at)}. أكّد حضورك أو اطلب تغيير الموعد.`}
                 </small>
               </span>
               <ChevronLeft size={20} className="assistant-card-arrow" />
@@ -484,6 +524,7 @@ export function DashboardPage() {
                       ticket={ticket}
                       basePath={home}
                       showCustomer={user.role !== 'customer'}
+                      plain={user.role === 'customer'}
                     />
                   ))}
                 </div>
