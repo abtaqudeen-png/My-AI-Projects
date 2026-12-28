@@ -2491,3 +2491,5 @@ body.page-leaving main{opacity:0;transform:translateY(14px);filter:blur(6px);tra
  .page-enter main{animation:none}
 }
 .motion-off body::before,.motion-off .profile-card{animation:none!important}
+body::before,body::after{opacity:.08}
+.projects-panel,.contact-panel{background-color:#0B0D10}
