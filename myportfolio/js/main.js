@@ -916,14 +916,14 @@
     }, { passive: true });
   }
 
-  /* ---------- CV video: load only on click ---------- */
-  var cvPlay = $('cvVideoPlay');
-  if (cvPlay) {
-    cvPlay.addEventListener('click', function () {
-      var wrap = $('cvVideo');
+  /* ---------- Videos (CV + AI ad): load only on click ---------- */
+  document.querySelectorAll('.cv-video-play[data-video-src]').forEach(function (playBtn) {
+    playBtn.addEventListener('click', function () {
+      var wrap = playBtn.closest('.cv-video');
+      if (!wrap) return;
       var video = document.createElement('video');
-      video.src = 'assets/cv-video.mp4';
-      video.poster = 'assets/cv-video-poster.jpg';
+      video.src = playBtn.getAttribute('data-video-src');
+      video.poster = playBtn.getAttribute('data-video-poster') || '';
       video.controls = true;
       video.autoplay = true;
       video.playsInline = true;
@@ -932,7 +932,7 @@
       wrap.appendChild(video);
       video.play().catch(function () { /* user can press play */ });
     });
-  }
+  });
 
   /* ---------- Init ---------- */
   applyTheme();
