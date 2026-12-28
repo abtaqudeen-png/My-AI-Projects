@@ -137,8 +137,8 @@ window.SITE = {
         },
         {
           title: "مركز بلاغات الصيانة الذكي | Smart Maintenance Center",
-          desc: "نظام بلاغات صيانة للمباني السكنية بواجهات عربية للعميل والفني والمدير، فيه إسناد تلقائي للفني المؤهل الأقل بلاغات مفتوحة، ومتابعة حالة البلاغ والإشعارات، مع أماكن محجوزة للذكاء الاصطناعي لاحقًا.",
-          meta: { sector: "إدارة المباني السكنية", type: "نظام بلاغات صيانة", value: "إسناد البلاغ للفني المؤهل الأقل حملًا ومتابعة حالته" },
+          desc: "نظام بلاغات صيانة للمباني السكنية بواجهات عربية للعميل والفني والمدير، فيه إسناد تلقائي للفني المؤهل الأقل حملًا، وتنبيهات مهلة استجابة SLA للبلاغات الحرجة والمتأخرة، وسجل تدقيق، ونموذج تعلم آلي تجريبي يقترح تصنيف البلاغ بينما تحسم قواعد النظام النوع والخطورة. حسابات عرض جاهزة للتجربة الفورية.",
+          meta: { sector: "إدارة المباني السكنية", type: "نظام بلاغات صيانة", value: "إسناد ومتابعة بمهل استجابة وسجل تدقيق، وتصنيف مقترح بالتعلم الآلي" },
           tags: ["React", "TypeScript", "FastAPI", "SQLite"],
           image: "assets/projects/smart-maintenance-center.png",
           link: "https://github.com/abtaqudeen-png/My-AI-Projects/tree/main/Smart-Maintenance-Center",
@@ -346,8 +346,8 @@ window.SITE = {
         },
         {
           title: "Smart Maintenance Center",
-          desc: "A residential-building maintenance-ticket system with Arabic dashboards for customers, technicians and admin, automatic assignment to the least-loaded qualified technician, ticket tracking and notifications, with reserved places for AI later.",
-          meta: { sector: "Residential building management", type: "Maintenance-ticket system", value: "Assigns tickets to the least-loaded qualified technician and tracks them" },
+          desc: "A residential-building maintenance-ticket system with Arabic dashboards for customers, technicians and admin: automatic assignment to the least-loaded qualified technician, SLA alerts for critical and overdue tickets, an audit log, and an experimental machine-learning model that suggests ticket classification while system rules decide type and severity. Ready demo accounts for instant trial.",
+          meta: { sector: "Residential building management", type: "Maintenance-ticket system", value: "Assignment and tracking with SLA deadlines and an audit log, plus ML-suggested classification" },
           tags: ["React", "TypeScript", "FastAPI", "SQLite"],
           image: "assets/projects/smart-maintenance-center.png",
           link: "https://github.com/abtaqudeen-png/My-AI-Projects/tree/main/Smart-Maintenance-Center",
