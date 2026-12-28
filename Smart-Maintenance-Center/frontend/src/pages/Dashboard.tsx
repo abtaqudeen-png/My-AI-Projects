@@ -158,11 +158,12 @@ export function DashboardPage() {
               <span className="assistant-card-text">
                 <strong>
                   المساعد الذكي
-                  <span className="badge badge-plain">قيد الإعداد</span>
+                  <span className="badge badge-plain">ML تجريبي</span>
                 </strong>
                 <small>
-                  مساعد قادم للإجابة عن أسئلتك ومساعدتك في بلاغات الصيانة. لم
-                  يُفعّل بعد، ويمكنك فتح صفحته لمعرفة حالته.
+                  أنشئ بلاغك بالمحادثة الموجهة، وسيقترح نموذج ML تجريبي
+                  التصنيف ودرجة الثقة في ملخص المراجعة، وقواعد النظام تحسم
+                  النوع والخطورة والأولوية.
                 </small>
               </span>
               <ChevronLeft size={20} className="assistant-card-arrow" />

@@ -18,7 +18,7 @@ def test_ai_status_requires_login_and_reports_disabled(client, db_session):
     body = response.json()
     assert body["enabled"] is False
     assert body["feature"] == "customer_chat"
-    assert "قيد الإعداد" in body["message"]
+    assert "ML" in body["message"] and "LLM" in body["message"]
 
 
 def test_ai_chat_is_customer_only_and_never_fakes_a_reply(
@@ -36,7 +36,7 @@ def test_ai_chat_is_customer_only_and_never_fakes_a_reply(
     )
     # 501 with an honest Arabic message -- not an invented assistant reply.
     assert response.status_code == 501
-    assert "لم يُفعّل بعد" in response.json()["detail"]
+    assert "غير مفعّلة" in response.json()["detail"]
 
     for username, role in [("tech1", "technician"), ("admin1", "admin")]:
         headers = login(client, username, role)
