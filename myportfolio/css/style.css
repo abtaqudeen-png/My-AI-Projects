@@ -2421,3 +2421,73 @@ html[lang="en"] .eyebrow > span:last-child { display: none; }
 .timeline li:last-child::after { display: none; }
 /* Real project screenshots fill their frame from the top */
 .project .shot img { object-fit: cover; object-position: top; width: 100%; height: 100%; }
+
+/* ===== Motion + multipage layer (inspired by reference UX, own code) ===== */
+:root{--ease-soft:cubic-bezier(.22,1,.36,1)}
+body{overflow-x:hidden}
+body::before,body::after{content:"";position:fixed;width:55vmax;height:55vmax;border-radius:50%;pointer-events:none;z-index:-1;filter:blur(90px);opacity:.16}
+body::before{background:radial-gradient(circle,#7c6cff,transparent 65%);top:-25vmax;inset-inline-start:-18vmax;animation:aurora1 16s ease-in-out infinite alternate}
+body::after{background:radial-gradient(circle,#ffb347,transparent 65%);bottom:-28vmax;inset-inline-end:-18vmax;animation:aurora2 19s ease-in-out infinite alternate}
+@keyframes aurora1{to{transform:translate(14%,10%) scale(1.12)}}
+@keyframes aurora2{to{transform:translate(-12%,-10%) scale(.9)}}
+@keyframes fadeMount{from{opacity:0;transform:translateY(18px);filter:blur(6px)}to{opacity:1;transform:none;filter:none}}
+.page-enter main{animation:fadeMount .9s var(--ease-soft) both}
+body.page-leaving main{opacity:0;transform:translateY(14px);filter:blur(6px);transition:opacity .28s var(--ease-soft),transform .28s var(--ease-soft),filter .28s}
+.js-reveal .reveal{transform:translateY(18px);filter:blur(5px);transition:opacity .75s var(--ease-soft),transform .75s var(--ease-soft),filter .75s var(--ease-soft)}
+.js-reveal .reveal.in{transform:none;filter:none}
+.hero h1 .hl{display:inline-block;animation:wordRise .8s var(--ease-soft) both}
+@keyframes wordRise{from{transform:translateY(45%);opacity:0}to{transform:none;opacity:1}}
+.profile-card{animation:artFloat 5s ease-in-out infinite alternate}
+@keyframes artFloat{from{translate:0 -3px}to{translate:0 4px}}
+.marquee-wrap:hover .marquee-track{animation-play-state:paused}
+#nav a{position:relative;transition:color .3s var(--ease-soft),transform .3s var(--ease-soft);min-height:44px;display:inline-flex;align-items:center}
+#nav a::after{content:"";position:absolute;bottom:4px;inset-inline:12px;height:2px;border-radius:2px;background:currentColor;transform:scaleX(0);transition:transform .35s var(--ease-soft)}
+#nav a:hover{transform:translateY(-1px)} #nav a:hover::after,#nav a.active::after{transform:scaleX(1)}
+.btn,.package-cta,.tool-btn,.expand-btn{position:relative;overflow:hidden;transition:transform .35s var(--ease-soft),box-shadow .35s var(--ease-soft),background-color .3s}
+.btn::after,.package-cta::after{content:"";position:absolute;inset:0;background:linear-gradient(105deg,transparent 35%,rgba(255,255,255,.45) 50%,transparent 65%);transform:translateX(-140%) skewX(-12deg);pointer-events:none}
+.btn:hover::after,.package-cta:hover::after{animation:shine .8s var(--ease-soft)}
+@keyframes shine{to{transform:translateX(260%) skewX(-12deg)}}
+.btn:active,.pill-btn:active{transform:scale(.96)}
+.spot-card{position:relative}
+.spot-card::before{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;opacity:0;transition:opacity .4s;background:radial-gradient(320px circle at var(--mx,50%) var(--my,50%),rgba(124,108,255,.16),transparent 65%)}
+.spot-card:hover::before{opacity:1}
+@media(hover:hover) and (pointer:fine){
+ .skills-grid:hover .skill-group:not(:hover),.offer-grid:hover .offer-card:not(:hover){filter:blur(2px) saturate(.85);opacity:.75}
+ .skill-group,.offer-card{transition:filter .45s var(--ease-soft),opacity .45s var(--ease-soft),transform .45s var(--ease-soft),box-shadow .45s var(--ease-soft)}
+ .offer-card:hover,.skill-group:hover,.stat-card:hover{transform:translateY(-6px) scale(1.015)}
+ .chip{transition:transform .3s var(--ease-soft),background-color .3s}.chip:hover{transform:translateY(-2px) scale(1.04)}
+ .timeline li{transition:transform .45s var(--ease-soft),box-shadow .45s}.timeline li:hover{transform:translateX(-4px)}
+ [dir="ltr"] .timeline li:hover{transform:translateX(4px)}
+}
+.project .shot img{transition:transform .75s var(--ease-soft),filter .75s}
+.project:hover .shot img{transform:scale(1.07)}
+#whatsappFloat{animation:waBounce 2.4s ease-in-out infinite}
+#whatsappFloat::after{content:"";position:absolute;inset:0;border-radius:50%;border:2px solid currentColor;animation:soonPing 1.8s cubic-bezier(0,0,.2,1) infinite;pointer-events:none}
+@keyframes waBounce{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}
+@keyframes soonPing{75%,100%{opacity:0;transform:scale(1.55)}}
+.cursor-ripple{position:fixed;width:44px;height:44px;margin:-22px;border:2px solid rgba(124,108,255,.7);border-radius:50%;pointer-events:none;z-index:9999;animation:ripple .6s var(--ease-soft) forwards}
+@keyframes ripple{from{opacity:.9;transform:scale(.2)}to{opacity:0;transform:scale(1.6)}}
+.intro-overlay{position:fixed;inset:0;z-index:10000;display:flex;align-items:center;justify-content:center;gap:14px;background:var(--bg,#fff);font-size:2.4rem;font-weight:800;transition:opacity .45s var(--ease-soft),visibility .45s}
+.intro-overlay.done{opacity:0;visibility:hidden}
+.intro-wave{display:inline-block;transform-origin:70% 80%;animation:introWave .6s ease-in-out 3}
+@keyframes introWave{0%,100%{rotate:0}30%{rotate:18deg}70%{rotate:-10deg}}
+.hero{position:relative}
+.hero::after{content:"";position:absolute;bottom:18px;inset-inline-start:50%;width:7px;height:7px;border-radius:50%;background:currentColor;opacity:.55;animation:scrollDot 1.8s cubic-bezier(.65,0,.35,1) infinite}
+@keyframes scrollDot{0%{opacity:1;transform:translateY(0)}70%{opacity:0;transform:translateY(14px)}100%{opacity:0}}
+.pill-btn,.tool-btn,.expand-btn,.package-cta,.contact-links a{min-height:44px}
+@media(max-width:760px){
+ #nav{position:fixed;left:8px;right:8px;bottom:10px;z-index:60;display:flex;justify-content:flex-start;gap:2px;overflow-x:auto;padding:6px;border-radius:999px;background:color-mix(in srgb,var(--surface,#fff) 88%,transparent);backdrop-filter:blur(14px);box-shadow:0 12px 34px rgba(0,0,0,.16);scrollbar-width:none}
+ #nav::-webkit-scrollbar{display:none}
+ #nav a{flex:0 0 auto;padding:10px 13px;font-size:.86rem;border-radius:999px}
+ #nav a.active{background:var(--ink,#111);color:var(--bg,#fff)}
+ #nav a::after{display:none}
+ body{padding-bottom:78px}
+ #whatsappFloat{bottom:86px!important}
+ #toTop{bottom:150px!important}
+ .pill-btn{min-width:44px;height:44px}
+}
+@media(prefers-reduced-motion:reduce){
+ body::before,body::after,.profile-card,#whatsappFloat,#whatsappFloat::after,.hero::after,.hero h1 .hl{animation:none!important}
+ .page-enter main{animation:none}
+}
+.motion-off body::before,.motion-off .profile-card{animation:none!important}

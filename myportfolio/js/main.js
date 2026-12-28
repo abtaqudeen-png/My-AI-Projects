@@ -113,6 +113,7 @@
   /* Wrap the last word of a heading in a gold marker span.
      Text itself is untouched: textContent stays identical. */
   function setHighlighted(node, text) {
+    if (!node) return;
     clear(node);
     var value = String(text == null ? '' : text);
     var trimmed = value.trim();
@@ -128,6 +129,7 @@
   }
 
   function setCta(anchor, text) {
+    if (!anchor) return;
     clear(anchor);
     anchor.appendChild(document.createTextNode(String(text == null ? '' : text)));
     var arrow = el('span', 'arrow', '↗');
@@ -303,6 +305,7 @@
   }
 
   function renderJson(json) {
+    if (!els.jsonCard) return;
     clear(els.jsonCard);
     var data = json || {};
     var keys = ['location', 'focus', 'languages', 'open_to'];
@@ -320,6 +323,7 @@
 
   /* ---------- Marquee: approved service areas ---------- */
   function renderMarquee(t) {
+    if (!els.marqueeTrack) return;
     clear(els.marqueeTrack);
     var items = ((t.services && t.services.items) || []).map(function (item) { return item.name; }).filter(Boolean);
     var wrap = els.marqueeTrack.closest('.marquee-wrap');
@@ -396,7 +400,7 @@
     if (!('IntersectionObserver' in window)) return;
     var links = {};
     els.nav.querySelectorAll('a').forEach(function (a) {
-      links[a.getAttribute('href').slice(1)] = a;
+      var href=a.getAttribute('href')||''; if(href.charAt(0)==='#') links[href.slice(1)] = a;
     });
     spyObserver = new IntersectionObserver(function (entries) {
       entries.forEach(function (entry) {
@@ -494,32 +498,42 @@
     /* Nav */
     clear(els.nav);
     var nav = t.nav || {};
-    Object.keys(nav).forEach(function (key) {
-      var a = el('a', '', nav[key]);
-      a.href = '#' + key;
+    var page = document.documentElement.dataset.page || 'home';
+    var pages = [
+      ['home', lang === 'ar' ? 'الرئيسية' : 'Home', 'index.html'],
+      ['about', nav.about, 'about.html'],
+      ['services', nav.services, 'services.html'],
+      ['projects', nav.projects, 'projects.html'],
+      ['tools', nav.tools, 'tools.html'],
+      ['contact', nav.contact, 'contact.html']
+    ];
+    pages.forEach(function (item) {
+      var a = el('a', item[0] === page ? 'active' : '', item[1] || item[0]);
+      a.href = item[2];
+      if (item[0] === page) a.setAttribute('aria-current', 'page');
       els.nav.appendChild(a);
     });
 
     /* Eyebrows reuse the current nav labels (no new text) */
-    els.aboutEyebrow.textContent = nav.about || '';
-    els.skillsEyebrow.textContent = nav.skills || '';
+    if (els.aboutEyebrow) els.aboutEyebrow.textContent = nav.about || '';
+    if (els.skillsEyebrow) els.skillsEyebrow.textContent = nav.skills || '';
     if (els.servicesEyebrow) els.servicesEyebrow.textContent = nav.services || '';
     if (els.packagesEyebrow) els.packagesEyebrow.textContent = nav.packages || '';
     if (els.toolsEyebrow) els.toolsEyebrow.textContent = nav.tools || '';
-    els.projectsEyebrow.textContent = nav.projects || '';
-    els.expEyebrow.textContent = nav.experience || '';
-    els.contactEyebrow.textContent = nav.contact || '';
+    if (els.projectsEyebrow) els.projectsEyebrow.textContent = nav.projects || '';
+    if (els.expEyebrow) els.expEyebrow.textContent = nav.experience || '';
+    if (els.contactEyebrow) els.contactEyebrow.textContent = nav.contact || '';
 
     /* Hero */
-    els.brandName.textContent = t.name || '';
-    els.heroHello.textContent = t.hello || '';
+    if (els.brandName) els.brandName.textContent = t.name || '';
+    if (els.heroHello) els.heroHello.textContent = t.hello || '';
     setHighlighted(els.heroName, t.name || '');
-    els.heroRole.textContent = t.role || '';
-    els.heroLead.textContent = t.lead || '';
+    if (els.heroRole) els.heroRole.textContent = t.role || '';
+    if (els.heroLead) els.heroLead.textContent = t.lead || '';
     setCta(els.ctaWork, t.ctaWork || '');
     setCta(els.ctaCv, t.ctaCv || '');
-    els.profileImg.alt = t.name || '';
-    els.initials.textContent = SITE.initials || '';
+    if (els.profileImg) els.profileImg.alt = t.name || '';
+    if (els.initials) els.initials.textContent = SITE.initials || '';
     renderJson(t.json);
     renderMarquee(t);
 
@@ -527,7 +541,7 @@
     setHighlighted(els.aboutTitle, (t.about && t.about.title) || '');
     clear(els.aboutBody);
     ((t.about && t.about.paragraphs) || []).forEach(function (paragraph) {
-      els.aboutBody.appendChild(el('p', 'reveal', paragraph));
+      if (els.aboutBody) els.aboutBody.appendChild(el('p', 'reveal', paragraph));
     });
     if (els.heroAvailability) els.heroAvailability.textContent = t.availability || '';
     if (els.aboutAvailability) els.aboutAvailability.textContent = t.availability || '';
@@ -541,7 +555,7 @@
       });
     }
     if (els.dailyToolsList) {
-      els.dailyToolsTitle.textContent = (t.dailyTools && t.dailyTools.title) || '';
+      if (els.dailyToolsTitle) els.dailyToolsTitle.textContent = (t.dailyTools && t.dailyTools.title) || '';
       clear(els.dailyToolsList);
       ((t.dailyTools && t.dailyTools.items) || []).forEach(function (tool) {
         els.dailyToolsList.appendChild(el('span', 'chip', tool));
@@ -558,7 +572,7 @@
       card.appendChild(cardNum(groupIndex));
       card.appendChild(el('h3', '', group.name));
       card.appendChild(chips(group.items));
-      els.skillsGrid.appendChild(card);
+      if (els.skillsGrid) els.skillsGrid.appendChild(card);
     });
     clear(els.skillsMore);
     var hiddenSkills = skillGroups.length - SKILLS_VISIBLE;
@@ -577,7 +591,7 @@
         var nextBtn = els.skillsMore.querySelector('.expand-btn');
         if (nextBtn) nextBtn.focus();
       });
-      els.skillsMore.appendChild(expandBtn);
+      if (els.skillsMore) els.skillsMore.appendChild(expandBtn);
     }
 
     /* Projects */
@@ -684,7 +698,7 @@
           card.querySelectorAll('a, button'),
           function (focusable) { focusable.setAttribute('tabindex', '-1'); });
       }
-      els.projectsGrid.appendChild(card);
+      if (els.projectsGrid) els.projectsGrid.appendChild(card);
     });
     clear(els.projectsMore);
     var hiddenProjects = projectItems.length - PROJECTS_VISIBLE;
@@ -703,7 +717,7 @@
         var nextBtn = els.projectsMore.querySelector('.expand-btn');
         if (nextBtn) nextBtn.focus();
       });
-      els.projectsMore.appendChild(projectsBtn);
+      if (els.projectsMore) els.projectsMore.appendChild(projectsBtn);
     }
 
 
@@ -723,7 +737,7 @@
     /* Packages: clear boundaries, no prices, request via WhatsApp */
     if (els.packagesGrid) {
       setHighlighted(els.packagesTitle, (t.packages && t.packages.title) || '');
-      els.packagesLead.textContent = (t.packages && t.packages.lead) || '';
+      if (els.packagesLead) els.packagesLead.textContent = (t.packages && t.packages.lead) || '';
       clear(els.packagesGrid);
       ((t.packages && t.packages.items) || []).forEach(function (item, index) {
         var card = el('article', 'offer-card package-card reveal' + (index === 1 ? ' is-featured' : ''));
@@ -749,7 +763,7 @@
     /* Free tools: everything runs locally in the browser */
     if (els.toolsGrid) {
       setHighlighted(els.toolsTitle, (t.tools && t.tools.title) || '');
-      els.toolsLead.textContent = (t.tools && t.tools.lead) || '';
+      if (els.toolsLead) els.toolsLead.textContent = (t.tools && t.tools.lead) || '';
       clear(els.toolsGrid);
       renderTools(t);
     }
@@ -763,12 +777,12 @@
       li.appendChild(el('h3', '', item.title));
       li.appendChild(el('span', 'meta', (item.org || '') + ' | ' + (item.period || '')));
       li.appendChild(el('p', '', item.text));
-      els.timeline.appendChild(li);
+      if (els.timeline) els.timeline.appendChild(li);
     });
 
     /* Contact */
     setHighlighted(els.contactTitle, (t.contact && t.contact.title) || '');
-    els.contactText.textContent = (t.contact && t.contact.text) || '';
+    if (els.contactText) els.contactText.textContent = (t.contact && t.contact.text) || '';
     clear(els.contactLinks);
     var labels = (t.contact && t.contact.labels) || {};
     (SITE.links || []).forEach(function (link) {
@@ -788,11 +802,11 @@
       var arrow = el('span', 'link-arrow', '↗');
       arrow.setAttribute('aria-hidden', 'true');
       a.appendChild(arrow);
-      els.contactLinks.appendChild(a);
+      if (els.contactLinks) els.contactLinks.appendChild(a);
     });
 
     /* Footer */
-    els.footer.textContent = t.footer || '';
+    if (els.footer) els.footer.textContent = t.footer || '';
 
     /* Fixed WhatsApp corner button: same existing link as Contact */
     if (els.whatsappFloat) {
@@ -819,6 +833,7 @@
      Panels stay in the DOM and reachable; on small screens CSS
      stacks every project fully open. */
   function setupAccordion() {
+    if (!els.projectsGrid) return;
     var cards = Array.prototype.slice.call(
       els.projectsGrid.querySelectorAll('.project:not(.expand-hidden)'));
     function open(card) {
@@ -887,9 +902,58 @@
     window.scrollTo({ top: 0, behavior: reducedMotion ? 'auto' : 'smooth' });
   });
 
+  /* ---------- Motion layer (reference-inspired, own implementation) ---------- */
+  function setupMotion() {
+    document.body.classList.add('page-enter');
+    if (reducedMotion) return;
+    var fine = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
+    /* Short intro only on home, once per session */
+    if (document.documentElement.dataset.page === 'home' && !sessionStorage.getItem('introSeen')) {
+      try { sessionStorage.setItem('introSeen','1'); } catch(e) {}
+      var intro = el('div','intro-overlay'); intro.setAttribute('aria-hidden','true');
+      intro.innerHTML = '<span class="intro-mark">tq.</span><span class="intro-wave">👋</span>';
+      document.body.appendChild(intro);
+      setTimeout(function(){ intro.classList.add('done'); setTimeout(function(){ intro.remove(); },450); },900);
+    }
+    /* Page transition on internal page links */
+    document.addEventListener('click', function(ev){
+      var a = ev.target.closest && ev.target.closest('a[href$=".html"]');
+      if (!a || a.target === '_blank' || ev.metaKey || ev.ctrlKey) return;
+      var url = a.getAttribute('href');
+      if (!url || url === location.pathname.split('/').pop()) return;
+      ev.preventDefault();
+      document.body.classList.add('page-leaving');
+      setTimeout(function(){ location.href = url; }, 280);
+    });
+    if (!fine) return;
+    /* Cursor ripple */
+    document.addEventListener('pointerdown', function(ev){
+      var r = el('span','cursor-ripple'); r.style.left = ev.clientX+'px'; r.style.top = ev.clientY+'px';
+      document.body.appendChild(r); setTimeout(function(){ r.remove(); },650);
+    }, {passive:true});
+    /* Spotlight + gentle tilt on cards */
+    document.querySelectorAll('.offer-card,.skill-group,.stat-card,.project,.profile-card').forEach(function(card){
+      card.classList.add('spot-card');
+      card.addEventListener('pointermove', function(ev){
+        var b = card.getBoundingClientRect();
+        card.style.setProperty('--mx', ((ev.clientX-b.left)/b.width*100)+'%');
+        card.style.setProperty('--my', ((ev.clientY-b.top)/b.height*100)+'%');
+      });
+    });
+    /* Magnetic primary buttons */
+    document.querySelectorAll('.btn-primary,.package-cta').forEach(function(btn){
+      btn.addEventListener('pointermove', function(ev){
+        var b=btn.getBoundingClientRect();
+        btn.style.transform='translate('+((ev.clientX-b.left-b.width/2)*.08)+'px,'+((ev.clientY-b.top-b.height/2)*.18)+'px)';
+      });
+      btn.addEventListener('pointerleave', function(){ btn.style.transform=''; });
+    });
+  }
+
   /* ---------- Init ---------- */
   applyTheme();
   applyMotion();
   render();
+  setupMotion();
   onScroll();
 })();
