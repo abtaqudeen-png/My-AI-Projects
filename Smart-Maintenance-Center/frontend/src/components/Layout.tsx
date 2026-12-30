@@ -210,12 +210,13 @@ export function Layout() {
           </span>
           <button
             type="button"
-            className="icon-btn"
+            className="icon-btn side-logout"
             onClick={logout}
             aria-label="تسجيل الخروج"
             title="تسجيل الخروج"
           >
             <LogOut size={18} />
+            <span>تسجيل الخروج</span>
           </button>
         </div>
       </aside>
