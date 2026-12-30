@@ -22,11 +22,20 @@ class Settings(BaseSettings):
     ACCESS_TOKEN_EXPIRE_MINUTES: int = 30
     ALGORITHM: str = "HS256"
 
-    # Reserved AI assistant switches. No provider is implemented yet and
-    # no AI API key is read anywhere; when the AI phase lands, its key
-    # must come from the environment only (never committed).
+    # Optional LLM assistant (phase 1: Cloudflare Workers AI over REST).
+    # It activates only when AI_ENABLED is true, AI_PROVIDER is
+    # "cloudflare", and both Cloudflare values below are set; otherwise
+    # the assistant stays honestly disabled and the guided/manual flow
+    # is untouched. The token is a secret: environment only, never
+    # committed, logged, or returned by any status response.
     AI_ENABLED: bool = False
     AI_PROVIDER: str = ""
+    AI_MODEL: str = "@cf/zai-org/glm-4.7-flash"
+    AI_TIMEOUT_SECONDS: float = Field(default=8.0, gt=0, le=25)
+    AI_MAX_OUTPUT_TOKENS: int = Field(default=300, ge=50, le=1000)
+    AI_DAILY_MESSAGE_LIMIT: int = Field(default=60, ge=1, le=1000)
+    CLOUDFLARE_ACCOUNT_ID: str = ""
+    CLOUDFLARE_API_TOKEN: SecretStr = SecretStr("")
 
     # Demo deployment (e.g. Vercel with ephemeral /tmp SQLite): seed the
     # documented demo accounts on startup. Never enable with real data.

@@ -59,7 +59,7 @@ uvicorn app.main:app --reload      # http://127.0.0.1:8000  (التوثيق في
 | `ALGORITHM` | لا | `HS256` |
 | `ENVIRONMENT` | لا | `development` |
 | `APP_NAME` / `APP_VERSION` | لا | `Smart Maintenance Center` / `1.0.0` |
-| `AI_ENABLED` / `AI_PROVIDER` | لا | `false` / فارغ — مفاتيح محجوزة للمساعد الذكي (انظر أدناه) |
+| `AI_ENABLED` / `AI_PROVIDER` | لا | `false` / فارغ — المساعد الاختياري معطّل افتراضيًا (انظر قسم المساعد الذكي) |
 | `ATTACHMENT_STORAGE` | لا | `database` — بايتات المرفقات داخل قاعدة البيانات (انظر المرحلة الثانية) |
 | `ATTACHMENT_MAX_BYTES` / `ATTACHMENT_MAX_PER_TICKET` | لا | `5242880` (5 ميغابايت) / `20` مرفقًا للبلاغ |
 | `REOPEN_WINDOW_DAYS` | لا | `14` — مهلة إعادة فتح العميل بعد الإنهاء |
@@ -235,8 +235,8 @@ python -m pytest -q
   `POST /customer/preventive-visits/{plan_id}/confirm`,
   `POST /customer/preventive-visits/{plan_id}/reschedule-request`,
   `GET /customer/preventive-visits/{plan_id}/calendar.ics`
-- AI (reserved, disabled): `GET /ai/status`, customer-only
-  `POST /ai/chat` (currently `501` until a provider is enabled),
+- AI (optional, disabled by default): `GET /ai/status`, customer-only
+  `POST /ai/chat` (`501` until the Cloudflare provider is configured),
   customer-only `POST /ai/handoff` (طلب تحدث مع موظف)
 
 Ticket status `new` means waiting for assignment (no eligible technician
@@ -257,35 +257,37 @@ yet); it is assigned automatically when a technician becomes available.
 - تسجيل الدخول يتحقق في الباك إند من تطابق نوع الحساب المختار مع
   دور الحساب الفعلي.
 
-## أماكن الذكاء الاصطناعي المحجوزة (غير مفعّلة بعد)
+## المساعد الذكي الاختياري (المرحلة الأولى: Cloudflare Workers AI)
 
-لا يوجد مزوّد ذكاء اصطناعي ولا مفتاح API ولا وكيل صوتي حاليًا، لكن
-أماكن التوصيل محجوزة حتى لا يُعاد العمل من جديد عند إضافته:
+نُفّذ مزوّد LLM اختياري داخل البنية القائمة، وهو **معطّل افتراضيًا**
+ولم يُفعَّل على أي نشر بعد. عند تفعيله يساعد العميل في فهم الوصف
+واستخلاص مسودة والسؤال عن الناقص فقط؛ لا ينشئ بلاغًا ولا يقرر نوع
+الصيانة أو الخطورة أو الأولوية، فقواعد السلامة في
+`analysis_service` هي المرجع الوحيد، وML اقتراح تصنيف أولي فقط،
+وأي بلاغ يمر بتدفق الملخص والتأكيد الحالي. الرسالة الحرجة تُصعَّد
+فورًا بتعليمات سلامة ثابتة دون استدعاء النموذج أصلًا، وفشل المزوّد
+أو مهلته أو نفاد حصته لا يمنع البلاغ اليدوي أو الموجه.
 
-- **الباك إند:** حزمة `backend/app/ai/` فيها العقد
-  (`schemas.py`: `AiStatusResponse`/`AiChatRequest`/`AiChatResponse`)،
-  وبروتوكول الخدمة والتنفيذ المعطّل الصريح (`service.py`:
-  `AiAssistantService`/`DisabledAiAssistant`/`get_ai_service()`)،
-  والمسارات (`router.py`): `GET /api/ai/status` لأي مستخدم مسجل
-  يعيد `enabled: false` حاليًا، و`POST /api/ai/chat` للعملاء فقط
-  يعيد `501` برسالة عربية صادقة بدل أي رد مختلق.
-- **قاعدة البيانات:** جدولا `ai_conversations` و`ai_messages`
-  (نموذج `backend/app/models/ai_conversation.py` ومايغريشن
-  `a7c1e9f4b2d6`)؛ كل محادثة ملك عميل واحد (`customer_id`) ويمكن
-  ربطها اختياريًا ببلاغ من بلاغاته (`ticket_id`)، وكل قراءة/كتابة
-  مستقبلية يجب أن تُقيّد بمعرف العميل المسجل مثل البلاغات تمامًا.
-- **الواجهة:** صفحة «المساعد الذكي» للعميل فقط على
-  `/customer/assistant` (`frontend/src/pages/AiAssistant.tsx`) بهيكل
-  محادثة جاهز وحقل إرسال معطّل ما دام المساعد غير مفعّل، ونقطتا
-  التوصيل `api.aiStatus()`/`api.aiChat()` في `frontend/src/lib/api.ts`.
-- **الإعدادات:** `AI_ENABLED=false` و`AI_PROVIDER=` في `.env`
-  (انظر `.env.example`)؛ مفتاح المزوّد مستقبلًا من متغيرات البيئة
-  فقط ولا يُرفع إلى Git أبدًا.
-
-لتفعيله لاحقًا: نفّذ مزوّدًا يطابق `AiAssistantService` في
-`backend/app/ai/service.py` يحفظ الرسائل في الجدولين مقيدة بالعميل،
-وأعده من `get_ai_service()` عند ضبط `AI_ENABLED=true` واسم المزوّد —
-دون تغيير عقد المسارات أو الواجهة.
+- **النموذج الافتراضي:** `@cf/zai-org/glm-4.7-flash` عبر REST API
+  من FastAPI بالمكتبة القياسية، بمهلة 8 ثوانٍ وإعادة واحدة للأخطاء
+  العابرة فقط وحد إخراج 300 رمز وحد رسائل يومي لكل عميل. المخرجات
+  مسودة منظمة باستدعاء أداة `submit_ticket_draft` تُتحقق بـPydantic
+  وقواعد الخادم؛ أي محاولة من النموذج لتحديد خطورة/أولوية تُرفض.
+  العربية غير موثقة بالاسم عند Cloudflare، فالتفعيل الحقيقي مشروط
+  باختبار عربي وقياس استخراج قبل ادعاء أي تحسن.
+- **التفعيل (لاحقًا، بمتغيرات بيئة الخادم فقط):**
+  `AI_ENABLED=true` و`AI_PROVIDER=cloudflare` و
+  `CLOUDFLARE_ACCOUNT_ID` و`CLOUDFLARE_API_TOKEN` بتوكن أقل صلاحية
+  Workers AI. غياب أيٍّ منها يبقي المساعد معطّلًا بصدق. لا مفتاح في
+  الكود أو Git أو السجلات أو ردود الحالة أبدًا.
+- **الخصوصية والعزل:** يُرسل للمزوّد فقط تعليمات النظام ورسالة
+  العميل وآخر رسائل محادثته هو مقصوصة؛ لا اسم ولا هاتف ولا بريد
+  ولا مبنى/شقة ولا محتوى بلاغات. المحادثات في جدولَي
+  `ai_conversations`/`ai_messages` القائمين (لا هجرة جديدة) مقيدة
+  بملكية العميل، ومحادثة أو بلاغ عميل آخر يعيد 404.
+- **الخطة المجانية:** 10,000 Neuron يوميًا عند Cloudflare تُصفَّر
+  منتصف الليل UTC؛ عند النفاد ينقطع المساعد وحده حتى اليوم التالي
+  ويبقى اليدوي عاملًا، دون فوترة تلقائية.
 
 ## تحكم المدير اليومي: SLA والتدقيق (المرحلة الأولى)
 

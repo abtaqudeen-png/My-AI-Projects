@@ -27,9 +27,9 @@ interface ChatMessage {
 /**
  * Guided conversation for creating a ticket.
  *
- * Honest labeling: the AI assistant itself is not enabled yet (the
- * backend reports enabled=false from GET /ai/status). What works here
- * is a rule-based guided conversation on the server: it extracts what
+ * Honest labeling: when the backend reports enabled=false from
+ * GET /ai/status, what works here is a rule-based guided conversation
+ * on the server: it extracts what
  * the customer mentioned, asks at most one clarifying question when
  * the fault type is unknown, shows the unified summary, and creates
  * the ticket only after the customer presses «إرسال طلب الصيانة».
@@ -54,6 +54,7 @@ export function AiAssistantPage() {
   const [handoffMessage, setHandoffMessage] = useState('');
   const [handoffBusy, setHandoffBusy] = useState(false);
   const [handoffResult, setHandoffResult] = useState('');
+  const [conversationId, setConversationId] = useState<number | undefined>();
 
   const nextIdRef = useRef(1);
   const messagesEndRef = useRef<HTMLDivElement | null>(null);
@@ -93,6 +94,15 @@ export function AiAssistantPage() {
     ]);
     setSending(true);
     try {
+      if (status?.enabled === true) {
+        const response = await api.aiChat(text, conversationId);
+        setConversationId(response.conversation_id);
+        setMessages((current) => [
+          ...current,
+          { id: nextIdRef.current++, role: 'assistant', text: response.reply },
+        ]);
+        return;
+      }
       const response = await api.converseTicket(nextCustomerMessages);
       setSummary(response.summary);
       setReady(response.ready_to_confirm);
@@ -132,6 +142,7 @@ export function AiAssistantPage() {
     setCustomerMessages([]);
     setSummary(null);
     setReady(false);
+    setConversationId(undefined);
     setDraft('');
     setChatError('');
   };
@@ -157,7 +168,15 @@ export function AiAssistantPage() {
               النظام ملخصًا بتصنيفه لنوع العطل والخطورة والأولوية لمراجعته
               قبل الإرسال. لن يُرسل أي بلاغ قبل تأكيدك.
             </div>
-          ) : null}
+          ) : (
+            <div className="notice-banner" role="status">
+              المساعد الذكي مفعّل لفهم وصفك واستخلاص مسودة فقط؛ لا ينشئ
+              بلاغًا ولا يقرر نوع العطل أو الخطورة أو الأولوية، فقواعد
+              النظام تحسمها. لإرسال البلاغ استخدم المحادثة الموجهة أو
+              الإرسال المباشر وراجع الملخص قبل التأكيد. تُرسل رسائلك في
+              هذه المحادثة إلى مزود النموذج دون اسمك أو هاتفك أو عنوانك.
+            </div>
+          )}
 
           <section className="card chat-card" aria-label="محادثة إنشاء طلب صيانة">
             <div className="chat-messages" aria-live="polite">

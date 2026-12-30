@@ -881,9 +881,9 @@ export const api = {
     );
   },
 
-  // AI assistant integration point. The backend currently reports
-  // enabled=false from /ai/status and answers /ai/chat with 501 until the
-  // assistant is configured; the UI must not call aiChat while disabled.
+  // AI assistant integration point. The backend reports enabled=true
+  // from /ai/status only when the optional LLM provider is fully
+  // configured; the UI must not call aiChat while disabled.
   aiStatus(): Promise<AiStatus> {
     return request<AiStatus>('/ai/status');
   },
@@ -896,11 +896,18 @@ export const api = {
       },
     });
   },
-  aiChat(message: string, ticketId?: number): Promise<AiChatResponse> {
+  aiChat(
+    message: string,
+    conversationId?: number,
+    ticketId?: number,
+  ): Promise<AiChatResponse> {
     return request<AiChatResponse>('/ai/chat', {
       method: 'POST',
       body: {
         message,
+        ...(conversationId !== undefined
+          ? { conversation_id: conversationId }
+          : {}),
         ...(ticketId !== undefined ? { ticket_id: ticketId } : {}),
       },
     });
