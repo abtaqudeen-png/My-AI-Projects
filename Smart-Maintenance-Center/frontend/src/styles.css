@@ -482,6 +482,11 @@ h3 {
   display: flex;
   flex-direction: column;
   gap: 6px;
+  /* Admin has many links: scroll the nav itself so the user block
+     with the logout button stays pinned inside the viewport. */
+  min-height: 0;
+  overflow-y: auto;
+  scrollbar-width: thin;
 }
 
 .side-link {
@@ -521,10 +526,20 @@ h3 {
 .side-user {
   margin-top: auto;
   display: flex;
+  flex: none;
+  flex-wrap: wrap;
   align-items: center;
   gap: 11px;
   padding-top: 18px;
   border-top: 1px solid rgba(255, 255, 255, 0.14);
+}
+
+.side-user .side-logout {
+  flex: 1 0 100%;
+  width: auto;
+  gap: 8px;
+  font: inherit;
+  font-weight: 700;
 }
 
 .avatar {
