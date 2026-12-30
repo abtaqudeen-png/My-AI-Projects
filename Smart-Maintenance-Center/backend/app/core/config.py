@@ -86,3 +86,64 @@ class Settings(BaseSettings):
 
 
 settings = Settings()
+
+
+def derive_storage_status(
+    database_url: str,
+    demo_mode: bool,
+    vercel_env: str | None = None,
+) -> dict:
+    """Honest persistence flag derived from the *actual* configuration.
+
+    DEMO_MODE alone says nothing about durability: an external
+    database is persistent even on Vercel, while SQLite on Vercel (or
+    under /tmp, or in memory) lives in one serverless instance and is
+    lost on cold starts -- parallel instances can even disagree. A
+    local SQLite file is persistent, but only on that machine. The
+    connection string itself is never included in the result.
+    """
+    url = (database_url or "").strip()
+    scheme = url.split(":", 1)[0].lower() if ":" in url else ""
+    on_vercel = (vercel_env or "").strip().lower() not in (
+        "", "0", "false", "no",
+    )
+
+    if scheme and not scheme.startswith("sqlite"):
+        return {
+            "demo_mode": demo_mode,
+            "storage_persistent": True,
+            "storage_kind": "external_database",
+            "message": (
+                "قاعدة بيانات خارجية دائمة مربوطة، لكن وضع العرض "
+                "التجريبي ما زال مفعّلًا."
+                if demo_mode
+                else "الحفظ دائم في قاعدة بيانات خارجية."
+            ),
+        }
+
+    # SQLite path: sqlite:////abs/path, sqlite:///relative, sqlite://
+    path = url.split("://", 1)[1] if "://" in url else ""
+    path = path.split("?", 1)[0]
+    # sqlite:////tmp/x.db leaves "//tmp/x.db"; normalize the slashes.
+    normalized = "/" + path.lstrip("/")
+    in_memory = not url or path.lstrip("/") in ("", ":memory:")
+    under_tmp = normalized == "/tmp" or normalized.startswith("/tmp/")
+    if in_memory or under_tmp or on_vercel:
+        return {
+            "demo_mode": demo_mode,
+            "storage_persistent": False,
+            "storage_kind": "temporary_serverless",
+            "message": (
+                "حفظ مؤقت تجريبي: قد تُفقد البلاغات عند إعادة تشغيل "
+                "الخادم حتى تُربط قاعدة بيانات دائمة."
+            ),
+        }
+
+    return {
+        "demo_mode": demo_mode,
+        "storage_persistent": True,
+        "storage_kind": "local_database",
+        "message": (
+            "الحفظ دائم محليًا في ملف قاعدة بيانات على هذا الجهاز فقط."
+        ),
+    }

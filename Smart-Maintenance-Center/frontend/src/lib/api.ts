@@ -48,6 +48,7 @@ import type {
   CustomerPreventiveVisit,
   DuplicateTicket,
   HumanHandoff,
+  SystemStatus,
 } from './types';
 
 export const TOKEN_KEY = 'smc_access_token';
@@ -117,6 +118,9 @@ async function request<T>(path: string, options: RequestOptions = {}): Promise<T
   try {
     response = await fetch(`${apiBase()}${path}`, {
       method: options.method ?? 'GET',
+      // API data is per-user and changes under us; a cached list once
+      // made a fresh ticket seem to vanish. Never serve GETs from cache.
+      cache: (options.method ?? 'GET') === 'GET' ? 'no-store' : undefined,
       headers: {
         ...(options.formData
           ? {}
@@ -184,6 +188,7 @@ async function fetchBlob(path: string): Promise<Blob> {
   let response: Response;
   try {
     response = await fetch(`${apiBase()}${path}`, {
+      cache: 'no-store',
       headers: token ? { Authorization: `Bearer ${token}` } : {},
     });
   } catch {
@@ -214,6 +219,7 @@ async function downloadFile(path: string, filename: string): Promise<void> {
   let response: Response;
   try {
     response = await fetch(`${apiBase()}${path}`, {
+      cache: 'no-store',
       headers: token ? { Authorization: `Bearer ${token}` } : {},
     });
   } catch {
@@ -281,6 +287,9 @@ export const api = {
     }[];
   }> {
     return request('/auth/demo-accounts', { skipAuthHeader: true });
+  },
+  systemStatus(): Promise<SystemStatus> {
+    return request<SystemStatus>('/system/status');
   },
 
   listTickets(status?: TicketStatus, limit = 200): Promise<Ticket[]> {
@@ -574,7 +583,7 @@ export const api = {
         overdue_only: filters.overdue_only || undefined,
         limit: undefined,
       })}`,
-      { headers: token ? { Authorization: `Bearer ${token}` } : {} },
+      { cache: 'no-store', headers: token ? { Authorization: `Bearer ${token}` } : {} },
     );
     if (!response.ok) {
       throw new ApiError(response.status, 'تعذّر تصدير البلاغات.');
@@ -636,7 +645,7 @@ export const api = {
     const token = getToken();
     const response = await fetch(
       `${apiBase()}/admin/reports/performance.csv${query({ ...params })}`,
-      { headers: token ? { Authorization: `Bearer ${token}` } : {} },
+      { cache: 'no-store', headers: token ? { Authorization: `Bearer ${token}` } : {} },
     );
     if (!response.ok) {
       throw new ApiError(response.status, 'تعذّر تصدير التقرير.');

@@ -219,6 +219,14 @@ function roleRoutes(role: Role, path: string) {
             }
           />
           <Route
+            path="completed"
+            element={
+              <Page>
+                <TicketsPage />
+              </Page>
+            }
+          />
+          <Route
             path="audit"
             element={
               <Page>

@@ -118,7 +118,7 @@ def list_assignments(
     """Full assignment/rejection/withdrawal log for the admin dashboard."""
     query = db.query(TicketAssignment).options(
         joinedload(TicketAssignment.technician),
-        joinedload(TicketAssignment.ticket),
+        joinedload(TicketAssignment.ticket).joinedload(Ticket.customer),
     )
     if status is not None:
         query = query.filter(TicketAssignment.status == status)

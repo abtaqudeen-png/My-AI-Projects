@@ -194,11 +194,21 @@ class AssignmentResponse(BaseModel):
     assigned_at: datetime
     responded_at: datetime | None = None
     closed_at: datetime | None = None
+    # Ticket context filled by the serializer so the admin log shows
+    # whose ticket this is and where the work stands, not just the
+    # assignment attempt itself.
+    customer_name: str | None = None
+    ticket_status: TicketStatus | None = None
+    ticket_created_at: datetime | None = None
+    preferred_visit_at: datetime | None = None
+    completed_at: datetime | None = None
 
     model_config = ConfigDict(from_attributes=True)
 
     _utc_times = field_validator(
-        "assigned_at", "responded_at", "closed_at", mode="after"
+        "assigned_at", "responded_at", "closed_at",
+        "ticket_created_at", "preferred_visit_at", "completed_at",
+        mode="after",
     )(_as_utc)
 
 

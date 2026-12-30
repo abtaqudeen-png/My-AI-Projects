@@ -7,6 +7,7 @@ import {
   Building2,
   BarChart3,
   CalendarClock,
+  CheckCircle2,
   ClipboardList,
   History,
   LayoutDashboard,
@@ -20,11 +21,26 @@ import {
 import { api } from '../lib/api';
 import { homePathForRole, useAuth } from '../lib/auth';
 import { roleLabels } from '../lib/labels';
+import type { SystemStatus } from '../lib/types';
 
 export function Layout() {
   const { user, logout } = useAuth();
   const location = useLocation();
   const [unread, setUnread] = useState(0);
+  const [systemStatus, setSystemStatus] = useState<SystemStatus | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    api
+      .systemStatus()
+      .then((status) => {
+        if (!cancelled) setSystemStatus(status);
+      })
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   const refreshUnread = useCallback(() => {
     if (document.visibilityState !== 'visible') return;
@@ -115,6 +131,12 @@ export function Layout() {
         to: `${home}/assignments`,
         label: 'سجل الإسنادات',
         icon: <History size={19} />,
+      },
+      {
+        to: `${home}/completed?status=completed`,
+        label: 'سجل الإنجازات',
+        short: 'الإنجازات',
+        icon: <CheckCircle2 size={19} />,
       },
       {
         to: `${home}/audit`,
@@ -216,6 +238,12 @@ export function Layout() {
           </button>
         </header>
         <main className="content">
+          {systemStatus && !systemStatus.storage_persistent ? (
+            <p className="demo-warning" role="alert">
+              حفظ مؤقت تجريبي: قد تُفقد البلاغات عند إعادة تشغيل الخادم
+              حتى تُربط قاعدة بيانات دائمة، فلا تعتمد عليه لعمل حقيقي.
+            </p>
+          ) : null}
           <Outlet />
         </main>
         <nav className="bottom-nav" aria-label="التنقل الرئيسي">

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useSearchParams } from 'react-router-dom';
 import { Download, PlusCircle, Printer, RefreshCw, Search } from 'lucide-react';
 import { PageHead } from '../components/Layout';
@@ -35,9 +35,17 @@ export function TicketsPage() {
   const { user } = useAuth();
   const toast = useToast();
   const location = useLocation();
-  const initialStatus = (location.state as { status?: TicketStatus } | null)
-    ?.status;
   const [searchParams] = useSearchParams();
+  const queryStatus = searchParams.get('status');
+  const isCompletedView = location.pathname.endsWith('/completed');
+  const initialStatus =
+    (location.state as { status?: TicketStatus } | null)?.status ??
+    (queryStatus &&
+    (ticketStatuses as readonly string[]).includes(queryStatus)
+      ? (queryStatus as TicketStatus)
+      : isCompletedView
+        ? 'completed'
+        : undefined);
   const isAdmin = user?.role === 'admin';
   const [tickets, setTickets] = useState<Ticket[]>([]);
   const [technicians, setTechnicians] = useState<User[]>([]);
@@ -90,21 +98,51 @@ export function TicketsPage() {
     apartment, dateFrom, dateTo, criticalOnly, overdueOnly, search, sort,
   ]);
 
-  const load = useCallback(async () => {
-    setLoading(true);
-    setError('');
-    try {
-      setTickets(await api.listTicketsFiltered(filters()));
-      setSelected(new Set());
-    } catch (err) {
-      setError(errorMessage(err));
-    } finally {
-      setLoading(false);
-    }
-  }, [filters]);
+  // Guards against out-of-order responses: only the latest request
+  // may replace the list (a slow silent refresh must not undo a
+  // newer filter change).
+  const loadSeq = useRef(0);
+  const load = useCallback(
+    async (silent = false) => {
+      const seq = ++loadSeq.current;
+      if (!silent) {
+        setLoading(true);
+        setError('');
+      }
+      try {
+        const result = await api.listTicketsFiltered(filters());
+        if (seq !== loadSeq.current) return;
+        setTickets(result);
+        if (!silent) setSelected(new Set());
+      } catch (err) {
+        if (seq !== loadSeq.current) return;
+        // A failed silent refresh keeps the list already on screen.
+        if (!silent) setError(errorMessage(err));
+      } finally {
+        if (!silent && seq === loadSeq.current) setLoading(false);
+      }
+    },
+    [filters],
+  );
 
   useEffect(() => {
     void load();
+  }, [load]);
+
+  // Silent refresh every 30s for every role, only while the tab is
+  // visible, plus one refresh when it becomes visible again -- so a
+  // ticket created/assigned/completed elsewhere appears without a
+  // manual reload and without flashing the skeleton.
+  useEffect(() => {
+    const refresh = () => {
+      if (document.visibilityState === 'visible') void load(true);
+    };
+    const timer = window.setInterval(refresh, 30000);
+    document.addEventListener('visibilitychange', refresh);
+    return () => {
+      window.clearInterval(timer);
+      document.removeEventListener('visibilitychange', refresh);
+    };
   }, [load]);
 
   useEffect(() => {
@@ -115,18 +153,20 @@ export function TicketsPage() {
 
   if (!user) return null;
   const home = homePathForRole(user.role);
-  const title =
-    user.role === 'admin'
+  const title = isCompletedView
+    ? 'سجل الإنجازات'
+    : user.role === 'admin'
       ? 'كل البلاغات'
       : user.role === 'technician'
         ? 'بلاغاتي المسندة'
         : 'بلاغاتي';
-  const subtitle =
-    user.role === 'admin'
+  const subtitle = isCompletedView
+    ? 'البلاغات المنجزة ووقت إنجازها، وتُحدَّث تلقائيًا كل 30 ثانية.'
+    : user.role === 'admin'
       ? 'متابعة جميع بلاغات الصيانة وإدارتها، مع فلاتر وتصدير وإجراءات جماعية.'
       : user.role === 'technician'
-        ? 'البلاغات المسندة إليك حاليًا وسجل بلاغاتك السابقة.'
-        : 'بلاغات الصيانة الخاصة بك وحالتها الحالية.';
+        ? 'البلاغات المسندة إليك حاليًا وحالتها، وتُحدَّث تلقائيًا كل 30 ثانية.'
+        : 'بلاغات الصيانة الخاصة بك وحالتها الحالية، وتُحدَّث تلقائيًا كل 30 ثانية.';
 
   const toggleSelected = (id: number) => {
     setSelected((prev) => {

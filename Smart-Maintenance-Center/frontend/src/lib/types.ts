@@ -191,6 +191,22 @@ export interface Assignment {
   assigned_at: string;
   responded_at: string | null;
   closed_at: string | null;
+  customer_name: string | null;
+  ticket_status: TicketStatus | null;
+  ticket_created_at: string | null;
+  preferred_visit_at: string | null;
+  completed_at: string | null;
+}
+
+/** Honest storage persistence from GET /api/system/status. */
+export interface SystemStatus {
+  demo_mode: boolean;
+  storage_persistent: boolean;
+  storage_kind:
+    | 'external_database'
+    | 'temporary_serverless'
+    | 'local_database';
+  message: string;
 }
 
 export type TicketEventType =

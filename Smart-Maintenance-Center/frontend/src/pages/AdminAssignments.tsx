@@ -7,6 +7,7 @@ import {
   EmptyState,
   ErrorBanner,
   Spinner,
+  TicketStatusBadge,
 } from '../components/ui';
 import { api, errorMessage } from '../lib/api';
 import {
@@ -47,6 +48,7 @@ export function AdminAssignmentsPage() {
         String(item.id),
         String(item.ticket_id),
         item.ticket_title ?? '',
+        item.customer_name ?? '',
         item.technician_name ?? '',
         item.response_reason ?? '',
       ]
@@ -74,7 +76,7 @@ export function AdminAssignmentsPage() {
           <input
             type="search"
             value={search}
-            placeholder="ابحث برقم البلاغ أو عنوانه أو اسم الفني أو السبب…"
+            placeholder="ابحث برقم البلاغ أو عنوانه أو العميل أو الفني أو السبب…"
             onChange={(event) => setSearch(event.target.value)}
             aria-label="بحث في الإسنادات"
           />
@@ -114,10 +116,15 @@ export function AdminAssignmentsPage() {
               <thead>
                 <tr>
                   <th>البلاغ</th>
+                  <th>العميل</th>
                   <th>الفني</th>
-                  <th>الحالة</th>
+                  <th>حالة الإسناد</th>
+                  <th>حالة البلاغ</th>
                   <th>وقت الإسناد</th>
-                  <th>الرد / الإغلاق</th>
+                  <th>الوقت المفضل</th>
+                  <th>وقت الرد</th>
+                  <th>وقت الإغلاق</th>
+                  <th>وقت الإنجاز</th>
                   <th>السبب</th>
                 </tr>
               </thead>
@@ -130,13 +137,30 @@ export function AdminAssignmentsPage() {
                         {item.ticket_title ? ` — ${item.ticket_title}` : ''}
                       </Link>
                     </td>
+                    <td data-label="العميل">{item.customer_name ?? '—'}</td>
                     <td data-label="الفني">{item.technician_name ?? `فني #${item.technician_id}`}</td>
-                    <td data-label="الحالة">
+                    <td data-label="حالة الإسناد">
                       <AssignmentStatusBadge status={item.status} />
                     </td>
+                    <td data-label="حالة البلاغ">
+                      {item.ticket_status ? (
+                        <TicketStatusBadge status={item.ticket_status} />
+                      ) : (
+                        '—'
+                      )}
+                    </td>
                     <td data-label="وقت الإسناد">{formatDateTime(item.assigned_at)}</td>
-                    <td data-label="الرد / الإغلاق">
-                      {formatDateTime(item.closed_at ?? item.responded_at)}
+                    <td data-label="الوقت المفضل">
+                      {formatDateTime(item.preferred_visit_at)}
+                    </td>
+                    <td data-label="وقت الرد">
+                      {formatDateTime(item.responded_at)}
+                    </td>
+                    <td data-label="وقت الإغلاق">
+                      {formatDateTime(item.closed_at)}
+                    </td>
+                    <td data-label="وقت الإنجاز">
+                      {formatDateTime(item.completed_at)}
                     </td>
                     <td data-label="السبب">{item.response_reason ?? '—'}</td>
                   </tr>

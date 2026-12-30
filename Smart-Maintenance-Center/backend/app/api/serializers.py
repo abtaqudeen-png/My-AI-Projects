@@ -1,5 +1,16 @@
 """Response serializers that add human-readable names to ORM rows."""
 
+from datetime import timezone
+
+
+def _utc(value):
+    """SQLite returns naive datetimes; stored times are UTC. Fields
+    assigned after model validation skip its UTC validator, so mark
+    them here to keep the same wire format as validated fields."""
+    if value is not None and value.tzinfo is None:
+        return value.replace(tzinfo=timezone.utc)
+    return value
+
 from app.models.ticket import Ticket
 from app.models.ticket_assignment import TicketAssignment
 from app.models.ticket_history import TicketHistory
@@ -32,6 +43,15 @@ def assignment_response(assignment: TicketAssignment) -> AssignmentResponse:
         assignment.technician.full_name if assignment.technician else None
     )
     data.ticket_title = assignment.ticket.title if assignment.ticket else None
+    ticket = assignment.ticket
+    if ticket is not None:
+        data.customer_name = (
+            ticket.customer.full_name if ticket.customer else None
+        )
+        data.ticket_status = ticket.status
+        data.ticket_created_at = _utc(ticket.created_at)
+        data.preferred_visit_at = _utc(ticket.preferred_visit_at)
+        data.completed_at = _utc(ticket.completed_at)
     return data
 
 

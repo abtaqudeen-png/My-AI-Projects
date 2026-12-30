@@ -361,7 +361,11 @@ export function TicketDetailPage() {
           </div>
           {ticket.preferred_visit_at ? (
             <div>
-              <dt>موعد الزيارة المفضل لديك</dt>
+              <dt>
+                {user.role === 'customer'
+                  ? 'موعد الزيارة المفضل لديك'
+                  : 'موعد الزيارة المفضل للعميل'}
+              </dt>
               <dd>
                 {formatDateTime(ticket.preferred_visit_at)}
                 {ticket.preferred_visit_note

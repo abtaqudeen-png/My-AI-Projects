@@ -206,6 +206,31 @@ export function useTicketCreation(): TicketCreation {
         setPhase('idle');
         return;
       }
+      // Read-back verification before any success message or photo
+      // upload: on temporary per-instance storage a created ticket
+      // can be invisible to the next request, and claiming success
+      // then would be false. Photos are never uploaded to a ticket
+      // we could not verify.
+      try {
+        const verified = await api.getTicket(ticket.id);
+        if (
+          verified.id !== ticket.id ||
+          verified.description !== ticket.description ||
+          verified.customer_id !== ticket.customer_id
+        ) {
+          throw new Error('verification mismatch');
+        }
+        ticket = verified;
+      } catch {
+        setCreatedTicket(ticket);
+        setError(
+          `أُنشئ البلاغ برقم ${ticket.id} لكن تعذّر التحقق من ظهوره؛ ` +
+            'قد يكون الحفظ مؤقتًا تجريبيًا. راجع «بلاغاتي» قبل إعادة ' +
+            'الإرسال حتى لا يتكرر البلاغ، ولم تُرفع أي صور بعد.',
+        );
+        setPhase('idle');
+        return;
+      }
       setCreatedTicket(ticket);
       const selected = photosRef.current;
       if (selected.length === 0) {
@@ -396,8 +421,8 @@ export function CreationExtras({
           />
         </label>
         <small className="field-hint">
-          تُرفع الصور تلقائيًا بعد إنشاء البلاغ. إن فشل رفع صورة يبقى البلاغ
-          محفوظًا ويمكنك إعادة المحاولة.
+          تُرفع الصور تلقائيًا بعد إنشاء البلاغ والتحقق من ظهوره. إن فشل
+          رفع صورة يمكنك إعادة المحاولة دون إعادة إنشاء البلاغ.
         </small>
         {creation.photos.length > 0 ? (
           <ul className="photo-grid">
@@ -494,8 +519,10 @@ export function CreationStatus({ creation }: { creation: TicketCreation }) {
           </h2>
           {creation.phase === 'partial' ? (
             <p className="muted-note">
-              بلاغك محفوظ ولن يضيع. أعد محاولة رفع الصور الفاشلة، أو انتقل
-              إلى البلاغ وارفعها لاحقًا من قسم المرفقات.
+              أُنشئ بلاغك وتحقّقنا من ظهوره. أعد محاولة رفع الصور
+              الفاشلة، أو انتقل إلى البلاغ وارفعها لاحقًا من قسم
+              المرفقات. وإن ظهر شريط الحفظ المؤقت أعلى الصفحة فالحفظ
+              تجريبي مؤقت حتى تُربط قاعدة بيانات دائمة.
             </p>
           ) : null}
           <ul className="upload-list">

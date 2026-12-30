@@ -1932,6 +1932,7 @@ a.assistant-card:hover {
 /* ---------- Phase 2: comments, attachments, rating ---------- */
 
 .demo-warning {
+  margin: 0 0 16px;
   background: var(--amber-bg, #fef3c7);
   color: #92400e;
   border: 1px solid #f59e0b;

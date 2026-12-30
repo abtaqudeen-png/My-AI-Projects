@@ -134,16 +134,21 @@ def list_tickets(
             ),
         )
     if search:
-        like = f"%{search.strip()}%"
-        query = query.filter(
-            or_(
-                Ticket.title.ilike(like),
-                Ticket.description.ilike(like),
-                Ticket.maintenance_type.ilike(like),
-                Ticket.building_number.ilike(like),
-                Ticket.apartment_number.ilike(like),
-            )
-        )
+        term = search.strip()
+        like = f"%{term}%"
+        conditions = [
+            Ticket.title.ilike(like),
+            Ticket.description.ilike(like),
+            Ticket.maintenance_type.ilike(like),
+            Ticket.building_number.ilike(like),
+            Ticket.apartment_number.ilike(like),
+        ]
+        # The search box promises lookup by ticket number; a purely
+        # numeric term (optionally written "#12") matches the id too.
+        digits = term[1:] if term.startswith("#") else term
+        if digits.isdigit():
+            conditions.append(Ticket.id == int(digits))
+        query = query.filter(or_(*conditions))
     if sort in ("urgency", "priority"):
         now = _now()
         severity_rank = case(

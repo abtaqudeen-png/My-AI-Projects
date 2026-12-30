@@ -16,6 +16,7 @@ from app.api.notifications import router as notifications_router
 from app.api.phase4 import admin_router as phase4_admin_router
 from app.api.phase4 import customer_router, parts_router, preventive_router
 from app.api.phase4 import ticket_router as ticket_cost_router
+from app.api.system import router as system_router
 from app.api.tickets import router as tickets_router
 from app.core.config import settings
 from app.db.init_db import init_db
@@ -38,6 +39,18 @@ app = FastAPI(
     description="Smart Maintenance Center API",
     lifespan=lifespan,
 )
+
+@app.middleware("http")
+async def api_no_store(request: Request, call_next):
+    """API data is per-user and must never be cached by browsers or
+    intermediaries -- a cached list once made a fresh ticket seem to
+    vanish. Attachment downloads already send the same header, so
+    setting it here keeps their behavior unchanged."""
+    response = await call_next(request)
+    if request.url.path.startswith("/api"):
+        response.headers["Cache-Control"] = "private, no-store"
+    return response
+
 
 app.add_middleware(
     CORSMiddleware,
@@ -73,6 +86,7 @@ async def http_exception_handler(request: Request, exc: StarletteHTTPException):
     return JSONResponse(status_code=exc.status_code, content={"detail": detail})
 
 
+app.include_router(system_router, prefix="/api")
 app.include_router(auth_router, prefix="/api")
 app.include_router(admin_router, prefix="/api")
 app.include_router(technician_router, prefix="/api")
