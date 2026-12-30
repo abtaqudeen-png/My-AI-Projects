@@ -345,3 +345,67 @@ def test_daily_limit_blocks_provider_but_not_manual(
     ).status_code == 429
     assert calls["count"] == 1
     assert create_ticket(client, headers)["id"]
+
+
+def test_glm_choices_envelope_and_null_fields_are_parsed(
+    client, db_session, monkeypatch
+):
+    """GLM-4.7-Flash answers in result.choices[0].message.tool_calls
+    with function.arguments as a JSON string and explicit nulls --
+    the live shape that previously produced a 503 for every message."""
+    import json as _json
+
+    _configure_cloudflare(monkeypatch)
+    make_customer(db_session, "cust1")
+    headers = login(client, "cust1", "customer")
+    payloads = []
+
+    def glm_transport(url, headers_, payload, timeout):
+        payloads.append(payload)
+        return {
+            "success": True,
+            "result": {
+                "choices": [
+                    {
+                        "message": {
+                            "role": "assistant",
+                            "content": "",
+                            "reasoning_content": "thinking",
+                            "tool_calls": [
+                                {
+                                    "id": "call_1",
+                                    "type": "function",
+                                    "function": {
+                                        "name": "submit_ticket_draft",
+                                        "arguments": _json.dumps(
+                                            {
+                                                "reply": "فهمت، يوجد تسرب تحت المغسلة.",
+                                                "description": "تسرب ماء تحت مغسلة المطبخ",
+                                                "fault_location": "المطبخ",
+                                                "started_since": None,
+                                                "missing_information": None,
+                                                "ready_for_review": True,
+                                            },
+                                            ensure_ascii=False,
+                                        ),
+                                    },
+                                }
+                            ],
+                        },
+                        "finish_reason": "tool_calls",
+                    }
+                ]
+            },
+        }
+
+    _install_fake_provider(monkeypatch, glm_transport)
+    response = client.post(
+        "/api/ai/chat",
+        json={"message": "يوجد تسرب ماء تحت مغسلة المطبخ"},
+        headers=headers,
+    )
+    assert response.status_code == 200, response.text
+    assert "تسرب ماء تحت مغسلة المطبخ" in response.json()["reply"]
+    # Forced tool choice and enough output budget for a reasoning model.
+    assert payloads[0]["tool_choice"]["function"]["name"] == "submit_ticket_draft"
+    assert payloads[0]["max_tokens"] >= 1000

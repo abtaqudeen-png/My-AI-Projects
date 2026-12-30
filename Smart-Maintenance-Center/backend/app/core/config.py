@@ -31,8 +31,8 @@ class Settings(BaseSettings):
     AI_ENABLED: bool = False
     AI_PROVIDER: str = ""
     AI_MODEL: str = "@cf/zai-org/glm-4.7-flash"
-    AI_TIMEOUT_SECONDS: float = Field(default=8.0, gt=0, le=25)
-    AI_MAX_OUTPUT_TOKENS: int = Field(default=300, ge=50, le=1000)
+    AI_TIMEOUT_SECONDS: float = Field(default=15.0, gt=0, le=25)
+    AI_MAX_OUTPUT_TOKENS: int = Field(default=1000, ge=50, le=2000)
     AI_DAILY_MESSAGE_LIMIT: int = Field(default=60, ge=1, le=1000)
     CLOUDFLARE_ACCOUNT_ID: str = ""
     CLOUDFLARE_API_TOKEN: SecretStr = SecretStr("")

@@ -100,9 +100,9 @@ _DRAFT_TOOL = {
             "additionalProperties": False,
             "properties": {
                 "reply": {"type": "string"},
-                "description": {"type": ["string", "null"]},
-                "fault_location": {"type": ["string", "null"]},
-                "started_since": {"type": ["string", "null"]},
+                "description": {"type": "string"},
+                "fault_location": {"type": "string"},
+                "started_since": {"type": "string"},
                 "missing_information": {
                     "type": "array",
                     "items": {"type": "string"},
@@ -305,6 +305,10 @@ class CloudflareAiAssistant:
         payload = {
             "messages": messages,
             "tools": [_DRAFT_TOOL],
+            "tool_choice": {
+                "type": "function",
+                "function": {"name": "submit_ticket_draft"},
+            },
             "max_tokens": settings.AI_MAX_OUTPUT_TOKENS,
             "stream": False,
         }
@@ -331,9 +335,43 @@ class CloudflareAiAssistant:
         raise ServiceError(503, PROVIDER_FAILURE_MESSAGE)
 
     @staticmethod
-    def _parse_draft(body: dict) -> TicketDraft:
+    def _coerce_draft(arguments: dict) -> TicketDraft | None:
+        # Models routinely emit explicit nulls for optional fields;
+        # normalise those, but keep extra="forbid" so severity /
+        # priority / type smuggling is still rejected wholesale.
+        cleaned = dict(arguments)
+        for key in ("description", "fault_location", "started_since"):
+            if cleaned.get(key) is None:
+                cleaned.pop(key, None)
+        if cleaned.get("missing_information") is None:
+            cleaned["missing_information"] = []
+        if cleaned.get("ready_for_review") is None:
+            cleaned["ready_for_review"] = False
+        try:
+            return TicketDraft.model_validate(cleaned)
+        except ValidationError:
+            return None
+
+    @classmethod
+    def _parse_draft(cls, body: dict) -> TicketDraft:
         result = body.get("result") if isinstance(body.get("result"), dict) else body
-        tool_calls = result.get("tool_calls") or []
+        # GLM-4.7-Flash (reasoning models) answer in the OpenAI-style
+        # envelope: result.choices[0].message.tool_calls[].function.
+        # Older Workers AI models use flat result.tool_calls[]. Accept
+        # both; the draft contract validation is identical either way.
+        tool_calls: list = []
+        choices = result.get("choices")
+        if isinstance(choices, list):
+            for choice in choices:
+                if not isinstance(choice, dict):
+                    continue
+                message = choice.get("message")
+                if isinstance(message, dict) and isinstance(
+                    message.get("tool_calls"), list
+                ):
+                    tool_calls.extend(message["tool_calls"])
+        if isinstance(result.get("tool_calls"), list):
+            tool_calls.extend(result["tool_calls"])
         for call in tool_calls:
             if not isinstance(call, dict):
                 continue
@@ -346,16 +384,45 @@ class CloudflareAiAssistant:
                 try:
                     arguments = json.loads(arguments)
                 except ValueError:
-                    break
+                    continue
             if not isinstance(arguments, dict):
-                break
+                continue
+            draft = cls._coerce_draft(arguments)
+            if draft is not None:
+                return draft
+        # Some models leak the forced tool call as raw JSON text in
+        # message.content / result.response. Accept it only if it
+        # parses as JSON and passes the same strict draft contract;
+        # free prose is still never shown to the customer.
+        texts: list[str] = []
+        if isinstance(choices, list):
+            for choice in choices:
+                if isinstance(choice, dict) and isinstance(
+                    choice.get("message"), dict
+                ):
+                    content = choice["message"].get("content")
+                    if isinstance(content, str):
+                        texts.append(content)
+        if isinstance(result.get("response"), str):
+            texts.append(result["response"])
+        for text in texts:
+            text = text.strip()
+            if not text.startswith("{"):
+                continue
             try:
-                return TicketDraft.model_validate(arguments)
-            except ValidationError:
-                break
-        # Free text without the structured tool call, or a draft that
-        # violates the contract (e.g. tries to set severity), is a
-        # provider failure -- never shown to the customer as-is.
+                parsed = json.loads(text)
+            except ValueError:
+                continue
+            if isinstance(parsed, dict):
+                # Leaked envelope {"name": ..., "arguments": {...}}
+                inner = parsed.get("arguments")
+                if parsed.get("name") == "submit_ticket_draft" and isinstance(
+                    inner, dict
+                ):
+                    parsed = inner
+                draft = cls._coerce_draft(parsed)
+                if draft is not None:
+                    return draft
         raise ProviderError(None)
 
     # -- main entry ---------------------------------------------------
