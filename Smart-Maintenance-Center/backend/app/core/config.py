@@ -1,7 +1,9 @@
 
+from dataclasses import dataclass, field
 from pathlib import Path
+from urllib.parse import urlparse
 
-from pydantic import Field
+from pydantic import Field, SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -73,10 +75,18 @@ class Settings(BaseSettings):
     def cors_origins_list(self) -> list[str]:
         return [origin.strip() for origin in self.CORS_ORIGINS.split(",") if origin.strip()]
 
-    # Database
-    DATABASE_URL: str = (
-        f"sqlite:///{(PROJECT_ROOT / 'data' / 'smart_maintenance.db').as_posix()}"
-    )
+    # Database. DATABASE_URL empty means "not set explicitly": the
+    # resolver below then falls back to the local SQLite file (or to
+    # Turso when its pair is set). Keeping empty distinct from the
+    # default is what lets a Turso + explicit DATABASE_URL conflict
+    # be rejected instead of silently picking one.
+    DATABASE_URL: str = ""
+
+    # Turso/libSQL remote-only (no embedded replica). Both variables
+    # must be set together; the token is a secret and is never placed
+    # in a URL, status response, log line, or error message.
+    TURSO_DATABASE_URL: str = ""
+    TURSO_AUTH_TOKEN: SecretStr = SecretStr("")
 
     model_config = SettingsConfigDict(
         env_file=PROJECT_ROOT / ".env",
@@ -87,11 +97,178 @@ class Settings(BaseSettings):
 
 settings = Settings()
 
+# Explicit database kinds. Behaviour that used to be inferred from the
+# dialect name (PRAGMA, BEGIN IMMEDIATE, directory creation, storage
+# honesty) is keyed off this instead, because Turso also speaks the
+# sqlite dialect but is a remote database.
+DATABASE_KIND_LOCAL_SQLITE = "local_sqlite"
+DATABASE_KIND_TURSO = "turso"
+DATABASE_KIND_POSTGRES = "postgres"
+
+DEFAULT_LOCAL_DATABASE_URL = (
+    f"sqlite:///{(PROJECT_ROOT / 'data' / 'smart_maintenance.db').as_posix()}"
+)
+
+
+class DatabaseConfigError(ValueError):
+    """Invalid database configuration. Messages name variables only;
+    they never echo a URL, host, or token value."""
+
+
+@dataclass(frozen=True)
+class DatabaseConfig:
+    kind: str
+    # SQLAlchemy URL. For Turso this contains host + secure=true only;
+    # the auth token travels separately in connect_args.
+    sqlalchemy_url: str
+    connect_args: dict = field(default_factory=dict, repr=False)
+
+    @property
+    def is_external(self) -> bool:
+        return self.kind in (DATABASE_KIND_TURSO, DATABASE_KIND_POSTGRES)
+
+
+def _secret_value(value) -> str:
+    if value is None:
+        return ""
+    if isinstance(value, SecretStr):
+        return value.get_secret_value().strip()
+    return str(value).strip()
+
+
+def build_turso_sqlalchemy_url(turso_database_url: str) -> str:
+    """Validate a Turso/libSQL remote URL and build the SQLAlchemy URL.
+
+    Accepts libsql://host[:port] (what `turso db show --url` prints)
+    and the https:// / wss:// equivalents. Rejects local/file forms,
+    embedded credentials or tokens, and non-root paths, so a local
+    file can never be mistaken for the remote database.
+    """
+    raw = (turso_database_url or "").strip()
+    parsed = urlparse(raw)
+    scheme = parsed.scheme.lower()
+    if scheme not in ("libsql", "https", "wss"):
+        raise DatabaseConfigError(
+            "TURSO_DATABASE_URL must be a remote libsql:// (or https://) "
+            "URL; local/file/sqlite forms are not accepted."
+        )
+    if parsed.username or parsed.password:
+        raise DatabaseConfigError(
+            "TURSO_DATABASE_URL must not contain credentials; put the "
+            "token in TURSO_AUTH_TOKEN only."
+        )
+    query = parsed.query.lower()
+    if "auth" in query or "token" in query:
+        raise DatabaseConfigError(
+            "TURSO_DATABASE_URL must not contain a token; put it in "
+            "TURSO_AUTH_TOKEN only."
+        )
+    host = (parsed.hostname or "").lower()
+    if not host:
+        raise DatabaseConfigError(
+            "TURSO_DATABASE_URL must contain a remote host."
+        )
+    if (
+        host in ("localhost", "127.0.0.1", "::1")
+        or host.endswith(".local")
+        or "." not in host
+    ):
+        raise DatabaseConfigError(
+            "TURSO_DATABASE_URL must point at a remote host, not a "
+            "local address."
+        )
+    if parsed.path not in ("", "/"):
+        raise DatabaseConfigError(
+            "TURSO_DATABASE_URL must not contain a path; the database "
+            "is identified by its host."
+        )
+    try:
+        port = parsed.port
+    except ValueError:
+        raise DatabaseConfigError(
+            "TURSO_DATABASE_URL contains an invalid port."
+        ) from None
+    host_part = f"[{host}]" if ":" in host else host
+    if port:
+        host_part = f"{host_part}:{port}"
+    return f"sqlite+libsql://{host_part}?secure=true"
+
+
+def resolve_database_config(
+    database_url: str = "",
+    turso_database_url: str = "",
+    turso_auth_token=None,
+) -> DatabaseConfig:
+    """Resolve the one database this process uses. Priority is explicit:
+
+    1. Turso pair (TURSO_DATABASE_URL + TURSO_AUTH_TOKEN) -> remote
+       libSQL. Half a pair is an error, and combining the pair with an
+       explicit DATABASE_URL is an error (never a silent choice).
+    2. Explicit DATABASE_URL -> Postgres (postgres://, postgresql://)
+       or local SQLite (sqlite://...). Other schemes are an error.
+    3. Neither -> the default local SQLite file (development/tests).
+    """
+    explicit_url = (database_url or "").strip()
+    turso_url = (turso_database_url or "").strip()
+    token = _secret_value(turso_auth_token)
+
+    if bool(turso_url) != bool(token):
+        missing = "TURSO_AUTH_TOKEN" if turso_url else "TURSO_DATABASE_URL"
+        raise DatabaseConfigError(
+            f"Incomplete Turso configuration: {missing} is missing. "
+            "Set both TURSO_DATABASE_URL and TURSO_AUTH_TOKEN, or "
+            "neither."
+        )
+    if turso_url and explicit_url:
+        raise DatabaseConfigError(
+            "Conflicting database configuration: TURSO_DATABASE_URL/"
+            "TURSO_AUTH_TOKEN and DATABASE_URL are both set. Keep only "
+            "one database configuration."
+        )
+    if turso_url:
+        return DatabaseConfig(
+            kind=DATABASE_KIND_TURSO,
+            sqlalchemy_url=build_turso_sqlalchemy_url(turso_url),
+            connect_args={"auth_token": token},
+        )
+    if explicit_url:
+        scheme = explicit_url.split(":", 1)[0].lower()
+        if scheme in ("postgres", "postgresql"):
+            rest = explicit_url.split("://", 1)[1] if "://" in explicit_url else ""
+            return DatabaseConfig(
+                kind=DATABASE_KIND_POSTGRES,
+                sqlalchemy_url=f"postgresql+psycopg://{rest}",
+            )
+        if scheme == "sqlite":
+            return DatabaseConfig(
+                kind=DATABASE_KIND_LOCAL_SQLITE,
+                sqlalchemy_url=explicit_url,
+            )
+        raise DatabaseConfigError(
+            "DATABASE_URL scheme is not supported; use sqlite:// for "
+            "local SQLite, postgres:// for Postgres, or the "
+            "TURSO_DATABASE_URL/TURSO_AUTH_TOKEN pair for Turso."
+        )
+    return DatabaseConfig(
+        kind=DATABASE_KIND_LOCAL_SQLITE,
+        sqlalchemy_url=DEFAULT_LOCAL_DATABASE_URL,
+    )
+
+
+def settings_database_config(current=None) -> DatabaseConfig:
+    current = current if current is not None else settings
+    return resolve_database_config(
+        current.DATABASE_URL,
+        current.TURSO_DATABASE_URL,
+        current.TURSO_AUTH_TOKEN,
+    )
+
 
 def derive_storage_status(
     database_url: str,
     demo_mode: bool,
     vercel_env: str | None = None,
+    database_kind: str | None = None,
 ) -> dict:
     """Honest persistence flag derived from the *actual* configuration.
 
@@ -108,7 +285,11 @@ def derive_storage_status(
         "", "0", "false", "no",
     )
 
-    if scheme and not scheme.startswith("sqlite"):
+    # Turso/Postgres are external and persistent even on Vercel. The
+    # kind is explicit because Turso's URL also starts with sqlite+.
+    if database_kind in (DATABASE_KIND_TURSO, DATABASE_KIND_POSTGRES) or (
+        database_kind is None and scheme and not scheme.startswith("sqlite")
+    ):
         return {
             "demo_mode": demo_mode,
             "storage_persistent": True,

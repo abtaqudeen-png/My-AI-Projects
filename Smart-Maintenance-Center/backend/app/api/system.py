@@ -11,7 +11,11 @@ from fastapi import APIRouter, Depends
 from pydantic import BaseModel
 
 from app.api.auth import get_current_user
-from app.core.config import derive_storage_status, settings
+from app.core.config import (
+    derive_storage_status,
+    settings,
+    settings_database_config,
+)
 from app.models.user import User
 
 router = APIRouter(prefix="/system", tags=["System"])
@@ -30,10 +34,14 @@ def system_status(
 ) -> SystemStatusResponse:
     # Read settings/environment at request time so the answer always
     # reflects the configuration this instance actually booted with.
+    # Only the resolved kind and (for local SQLite) its path shape are
+    # used; the Turso token and every URL stay out of the response.
+    config = settings_database_config()
     return SystemStatusResponse(
         **derive_storage_status(
-            settings.DATABASE_URL,
+            config.sqlalchemy_url,
             settings.DEMO_MODE,
             os.environ.get("VERCEL"),
+            database_kind=config.kind,
         )
     )

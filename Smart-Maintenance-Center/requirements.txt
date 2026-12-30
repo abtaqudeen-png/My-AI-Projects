@@ -9,3 +9,7 @@ pwdlib[argon2]
 PyJWT
 alembic
 psycopg[binary]
+
+# Turso/libSQL remote-only dialect (experimental upstream; see README).
+# Pinned: it pulls libsql-experimental>=0.0.53.
+sqlalchemy-libsql==0.2.0

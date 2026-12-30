@@ -15,7 +15,16 @@ from pathlib import Path
 BACKEND_DIR = Path(__file__).resolve().parent.parent / "backend"
 sys.path.insert(0, str(BACKEND_DIR))
 
-if os.environ.get("VERCEL") and not os.environ.get("DATABASE_URL"):
+# Fall back to ephemeral /tmp SQLite only when no database is
+# configured at all. If either Turso variable is present, never mask a
+# half-finished Turso setup with temporary storage: the resolver then
+# either uses Turso (both set) or fails loudly (only one set).
+if (
+    os.environ.get("VERCEL")
+    and not os.environ.get("DATABASE_URL")
+    and not os.environ.get("TURSO_DATABASE_URL")
+    and not os.environ.get("TURSO_AUTH_TOKEN")
+):
     os.environ["DATABASE_URL"] = "sqlite:////tmp/smart_maintenance.db"
 
 from app.core.config import settings  # noqa: E402

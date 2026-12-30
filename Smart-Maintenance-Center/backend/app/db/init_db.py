@@ -2,8 +2,8 @@ from pathlib import Path
 
 from sqlalchemy.engine import make_url
 
-from app.core.config import settings
-from app.db.database import Base, engine
+from app.core.config import DATABASE_KIND_LOCAL_SQLITE
+from app.db.database import Base, database_config, engine
 
 # Import every model so its table is registered on Base.metadata.
 from app.models.audit_log import AuditLog  # noqa: F401
@@ -23,8 +23,12 @@ from app.models.user import User  # noqa: F401
 
 
 def _ensure_sqlite_directory() -> None:
-    url = make_url(settings.DATABASE_URL)
-    if url.get_dialect().name == "sqlite" and url.database not in (None, ":memory:"):
+    # Only a local SQLite file has a directory to create; Turso is
+    # remote (its URL also uses the sqlite dialect) and Postgres too.
+    if database_config.kind != DATABASE_KIND_LOCAL_SQLITE:
+        return
+    url = make_url(database_config.sqlalchemy_url)
+    if url.database not in (None, ":memory:"):
         Path(url.database).expanduser().parent.mkdir(parents=True, exist_ok=True)
 
 

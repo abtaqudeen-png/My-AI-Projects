@@ -2,11 +2,11 @@ from logging.config import fileConfig
 from pathlib import Path
 
 from alembic import context
-from sqlalchemy import engine_from_config, pool
+from sqlalchemy import pool
 from sqlalchemy.engine import make_url
 
-from app.core.config import settings
-from app.db.database import Base
+from app.core.config import DATABASE_KIND_LOCAL_SQLITE, settings_database_config
+from app.db.database import Base, create_engine_from_config
 
 # Import every model so autogenerate sees the full metadata.
 from app.models.audit_log import AuditLog  # noqa: F401
@@ -26,9 +26,15 @@ from app.models.user import User  # noqa: F401
 
 config = context.config
 
-# The application settings (DATABASE_URL from the environment / .env) are the
-# single source of truth, overriding the placeholder in alembic.ini.
-config.set_main_option("sqlalchemy.url", settings.DATABASE_URL.replace("%", "%%"))
+# The resolved application database configuration (Turso pair, or
+# DATABASE_URL, or the local SQLite default) is the single source of
+# truth, overriding the placeholder in alembic.ini. The Turso token is
+# never written into the Alembic URL/config; online migrations get it
+# through the same engine factory as the app (connect_args only).
+database_config = settings_database_config()
+config.set_main_option(
+    "sqlalchemy.url", database_config.sqlalchemy_url.replace("%", "%%")
+)
 
 if config.config_file_name is not None:
     fileConfig(config.config_file_name)
@@ -37,8 +43,10 @@ target_metadata = Base.metadata
 
 
 def _ensure_sqlite_directory() -> None:
-    url = make_url(settings.DATABASE_URL)
-    if url.get_dialect().name == "sqlite" and url.database not in (None, ":memory:"):
+    if database_config.kind != DATABASE_KIND_LOCAL_SQLITE:
+        return
+    url = make_url(database_config.sqlalchemy_url)
+    if url.database not in (None, ":memory:"):
         Path(url.database).expanduser().parent.mkdir(parents=True, exist_ok=True)
 
 
@@ -56,10 +64,8 @@ def run_migrations_offline() -> None:
 
 def run_migrations_online() -> None:
     _ensure_sqlite_directory()
-    connectable = engine_from_config(
-        config.get_section(config.config_ini_section, {}),
-        prefix="sqlalchemy.",
-        poolclass=pool.NullPool,
+    connectable = create_engine_from_config(
+        database_config, poolclass=pool.NullPool
     )
     with connectable.connect() as connection:
         context.configure(connection=connection, target_metadata=target_metadata)
