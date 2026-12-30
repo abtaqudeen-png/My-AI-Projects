@@ -32,11 +32,47 @@ def _ensure_sqlite_directory() -> None:
         Path(url.database).expanduser().parent.mkdir(parents=True, exist_ok=True)
 
 
-def init_db() -> None:
+def _is_already_exists(exc: Exception) -> bool:
+    return "already exists" in str(exc).lower()
+
+
+def _create_object(obj, bind) -> None:
+    import time
+
+    for attempt in range(10):
+        try:
+            obj.create(bind=bind, checkfirst=True)
+            return
+        except Exception as exc:
+            message = str(exc).lower()
+            if _is_already_exists(exc):
+                return
+            # A racing instance holds the single-writer lock; wait for
+            # it instead of crashing this instance's cold start.
+            if attempt < 9 and ("locked" in message or "busy" in message):
+                time.sleep(0.2 * (attempt + 1))
+                continue
+            raise
+
+
+def init_db(bind=None) -> None:
     """Create all database tables (Alembic remains the migration path for
-    existing databases; this only creates tables that do not exist yet)."""
+    existing databases; this only creates tables that do not exist yet).
+
+    Safe when several serverless instances cold-start together against
+    one shared database (Turso): checkfirst reflection and CREATE are
+    not atomic, so a racing instance may create a table/index between
+    our check and our CREATE. That specific "already exists" outcome
+    means the object we wanted is there, so it is ignored per object;
+    every other error still propagates. Creating objects one by one
+    also completes a schema left partial by an earlier crashed init.
+    """
     _ensure_sqlite_directory()
-    Base.metadata.create_all(bind=engine)
+    bind = engine if bind is None else bind
+    for table in Base.metadata.sorted_tables:
+        _create_object(table, bind)
+        for index in table.indexes:
+            _create_object(index, bind)
 
 
 if __name__ == "__main__":

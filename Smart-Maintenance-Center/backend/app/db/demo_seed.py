@@ -37,10 +37,46 @@ DEMO_ACCOUNTS = [
 ]
 
 
+_RACE_MARKERS = (
+    "unique constraint",
+    "already exists",
+    "database is locked",
+    "database table is locked",
+    "busy",
+)
+
+
 def seed_demo_data(db: Session | None = None) -> None:
+    """Seed, tolerating concurrent cold starts on a shared database.
+
+    Several serverless instances may seed the same Turso database at
+    once: the loser of a unique-constraint race rolls back and retries,
+    and its next pass finds the winner's rows and simply re-asserts
+    them. Only race-shaped errors are retried; anything else raises.
+    """
+    import time
+
     owns_session = db is None
     if owns_session:
         db = SessionLocal()
+    try:
+        for attempt in range(8):
+            try:
+                _seed_once(db)
+                return
+            except Exception as exc:
+                db.rollback()
+                if attempt == 7 or not any(
+                    marker in str(exc).lower() for marker in _RACE_MARKERS
+                ):
+                    raise
+                time.sleep(0.15 * (attempt + 1))
+    finally:
+        if owns_session:
+            db.close()
+
+
+def _seed_once(db: Session) -> None:
     try:
         users = {}
         for username, full_name, role, password in DEMO_ACCOUNTS:
@@ -182,6 +218,3 @@ def seed_demo_data(db: Session | None = None) -> None:
     except Exception:
         db.rollback()
         raise
-    finally:
-        if owns_session:
-            db.close()
