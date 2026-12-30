@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import { ArrowRight, Loader2, SearchCheck } from 'lucide-react';
 import { PageHead } from '../components/Layout';
 import {
@@ -22,7 +22,40 @@ import type { TicketAnalysis } from '../lib/types';
  */
 export function NewTicketPage() {
   const creation = useTicketCreation();
-  const [description, setDescription] = useState('');
+  const location = useLocation();
+  // Draft bridge from the AI assistant: description arrives prefilled
+  // via navigation state, with a one-shot sessionStorage fallback so
+  // a refresh/back does not lose it. Consumed once, never persisted.
+  const [fromDraft] = useState<boolean>(() => {
+    const state = location.state as { draftDescription?: string } | null;
+    if (state?.draftDescription) return true;
+    try {
+      return Boolean(sessionStorage.getItem('ai-ticket-draft'));
+    } catch {
+      return false;
+    }
+  });
+  const [description, setDescription] = useState<string>(() => {
+    const state = location.state as { draftDescription?: string } | null;
+    if (state?.draftDescription) {
+      try {
+        sessionStorage.removeItem('ai-ticket-draft');
+      } catch {
+        // Ignore: state already carries the draft.
+      }
+      return state.draftDescription;
+    }
+    try {
+      const stored = sessionStorage.getItem('ai-ticket-draft');
+      if (stored) {
+        sessionStorage.removeItem('ai-ticket-draft');
+        return stored;
+      }
+    } catch {
+      // Ignore: start with an empty description.
+    }
+    return '';
+  });
   const [summary, setSummary] = useState<TicketAnalysis | null>(null);
   const [analyzing, setAnalyzing] = useState(false);
   const [error, setError] = useState('');
@@ -94,6 +127,13 @@ export function NewTicketPage() {
         </>
       ) : (
         <form className="card form-card" onSubmit={analyze} noValidate>
+          {fromDraft ? (
+            <div className="notice-banner" role="status">
+              هذا الوصف من مسودة المساعد الذكي؛ راجعه وحرّره إن شئت، ثم
+              اضغط «تحليل ومراجعة الطلب» لعرض الملخص قبل التأكيد. لن
+              يُرسل أي بلاغ قبل تأكيدك.
+            </div>
+          ) : null}
           <label className="field">
             <span>وصف المشكلة *</span>
             <textarea

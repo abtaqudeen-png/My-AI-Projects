@@ -198,6 +198,16 @@ def test_cloudflare_chat_success_isolation_and_no_personal_data(
     assert response.status_code == 200, response.text
     conversation_id = response.json()["conversation_id"]
     assert "لم يُنشأ أي بلاغ بعد" in response.json()["reply"]
+    # Draft bridge: structured draft is handed to the UI so it can
+    # offer «إنشاء بلاغ من هذه المسودة» prefilled for review. It
+    # carries no type/severity/priority decision.
+    assert response.json()["draft"] == {
+        "description": "تسرب مياه أسفل المغسلة",
+        "fault_location": "الحمام",
+        "started_since": None,
+        "ready_for_review": True,
+    }
+    assert "إنشاء بلاغ من هذه المسودة" in response.json()["reply"]
 
     # Exactly one provider call, to the configured model, with only
     # system + customer words: no name/building/apartment anywhere.
@@ -294,6 +304,8 @@ def test_critical_message_escalates_without_calling_model(
     )
     assert response.status_code == 200, response.text
     assert "صعّدناها فورًا" in response.json()["reply"]
+    # Critical safety replies carry no draft, so no create button.
+    assert response.json()["draft"] is None
 
     from app.models.emergency import EmergencyEvent
 

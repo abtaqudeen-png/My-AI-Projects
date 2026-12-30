@@ -273,9 +273,17 @@ export interface AiStatus {
   message: string;
 }
 
+export interface AiTicketDraft {
+  description: string;
+  fault_location: string | null;
+  started_since: string | null;
+  ready_for_review: boolean;
+}
+
 export interface AiChatResponse {
   conversation_id: number;
   reply: string;
+  draft: AiTicketDraft | null;
 }
 
 export interface AdminStats {

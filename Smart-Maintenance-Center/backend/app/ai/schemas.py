@@ -24,9 +24,24 @@ class AiChatRequest(BaseModel):
     _strip_message = field_validator("message", mode="before")(_strip)
 
 
+class AiTicketDraftResponse(BaseModel):
+    """Extracted draft handed to the UI so it can offer one-tap
+    ticket creation from the draft. Carries no type/severity/
+    priority: the rules decide those in the summary-and-confirm
+    flow the customer still goes through."""
+
+    description: str
+    fault_location: str | None = None
+    started_since: str | None = None
+    ready_for_review: bool = False
+
+
 class AiChatResponse(BaseModel):
     conversation_id: int
     reply: str
+    # Present only when the model extracted a usable description.
+    # Always None for critical-safety escalation replies.
+    draft: AiTicketDraftResponse | None = None
 
 
 class HandoffRequest(BaseModel):

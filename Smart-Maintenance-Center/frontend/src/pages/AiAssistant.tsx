@@ -5,7 +5,14 @@ import {
   useState,
   type FormEvent,
 } from 'react';
-import { Bot, Headset, Loader2, SendHorizonal } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import {
+  Bot,
+  ClipboardPlus,
+  Headset,
+  Loader2,
+  SendHorizonal,
+} from 'lucide-react';
 import { PageHead } from '../components/Layout';
 import {
   CreationExtras,
@@ -16,12 +23,25 @@ import {
 import { TicketSummary } from '../components/TicketSummary';
 import { ErrorBanner, Spinner, useToast } from '../components/ui';
 import { api, errorMessage } from '../lib/api';
-import type { AiStatus, TicketAnalysis } from '../lib/types';
+import type { AiStatus, AiTicketDraft, TicketAnalysis } from '../lib/types';
 
 interface ChatMessage {
   id: number;
   role: 'user' | 'assistant';
   text: string;
+  draft?: AiTicketDraft | null;
+}
+
+/** Compose the editable ticket description from an extracted draft. */
+function draftDescription(draft: AiTicketDraft): string {
+  const lines = [draft.description.trim()];
+  if (draft.fault_location?.trim()) {
+    lines.push(`المكان: ${draft.fault_location.trim()}`);
+  }
+  if (draft.started_since?.trim()) {
+    lines.push(`بدأت المشكلة: ${draft.started_since.trim()}`);
+  }
+  return lines.join('\n');
 }
 
 /**
@@ -99,7 +119,12 @@ export function AiAssistantPage() {
         setConversationId(response.conversation_id);
         setMessages((current) => [
           ...current,
-          { id: nextIdRef.current++, role: 'assistant', text: response.reply },
+          {
+            id: nextIdRef.current++,
+            role: 'assistant',
+            text: response.reply,
+            draft: response.draft,
+          },
         ]);
         return;
       }
@@ -172,9 +197,10 @@ export function AiAssistantPage() {
             <div className="notice-banner" role="status">
               المساعد الذكي مفعّل لفهم وصفك واستخلاص مسودة فقط؛ لا ينشئ
               بلاغًا ولا يقرر نوع العطل أو الخطورة أو الأولوية، فقواعد
-              النظام تحسمها. لإرسال البلاغ استخدم المحادثة الموجهة أو
-              الإرسال المباشر وراجع الملخص قبل التأكيد. تُرسل رسائلك في
-              هذه المحادثة إلى مزود النموذج دون اسمك أو هاتفك أو عنوانك.
+              النظام تحسمها. حين تظهر مسودة، اضغط «إنشاء بلاغ من هذه
+              المسودة» أسفل الرد لتنتقل بها معبّأة إلى المراجعة، ثم راجع
+              الملخص وأكّد الإرسال. تُرسل رسائلك في هذه المحادثة إلى مزود
+              النموذج دون اسمك أو هاتفك أو عنوانك، فلا تكتبها في رسائلك.
             </div>
           )}
 
@@ -193,13 +219,41 @@ export function AiAssistantPage() {
                 </div>
               ) : (
                 messages.map((message) => (
-                  <div
-                    key={message.id}
-                    className={`chat-row chat-row-${message.role}`}
-                  >
-                    <div className={`chat-bubble chat-bubble-${message.role}`}>
-                      {message.text}
+                  <div key={message.id}>
+                    <div className={`chat-row chat-row-${message.role}`}>
+                      <div className={`chat-bubble chat-bubble-${message.role}`}>
+                        {message.text}
+                      </div>
                     </div>
+                    {message.role === 'assistant' &&
+                    message.draft?.description ? (
+                      <div className="chat-draft-action">
+                        <Link
+                          to="/customer/tickets/new"
+                          state={{
+                            draftDescription: draftDescription(message.draft),
+                          }}
+                          className="btn btn-primary"
+                          onClick={() => {
+                            try {
+                              sessionStorage.setItem(
+                                'ai-ticket-draft',
+                                draftDescription(message.draft!),
+                              );
+                            } catch {
+                              // Navigation state alone still carries it.
+                            }
+                          }}
+                        >
+                          <ClipboardPlus size={17} />
+                          إنشاء بلاغ من هذه المسودة
+                        </Link>
+                        <span className="empty-hint">
+                          ستنتقل بالوصف معبّأً لمراجعته وتحريره، ولن يُرسل
+                          البلاغ قبل تأكيدك.
+                        </span>
+                      </div>
+                    ) : null}
                   </div>
                 ))
               )}
