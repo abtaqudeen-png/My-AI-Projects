@@ -41,7 +41,7 @@ def _create_object(obj, bind) -> None:
 
     for attempt in range(10):
         try:
-            obj.create(bind=bind, checkfirst=True)
+            obj.create(bind=bind, checkfirst=False)
             return
         except Exception as exc:
             message = str(exc).lower()
@@ -69,7 +69,16 @@ def init_db(bind=None) -> None:
     """
     _ensure_sqlite_directory()
     bind = engine if bind is None else bind
+    # Fast path for the common cold start over a remote database: one
+    # reflection query instead of checkfirst per table/index (dozens of
+    # network round trips). Only missing tables are created, together
+    # with their indexes, which also completes a partial schema.
+    from sqlalchemy import inspect
+
+    existing = set(inspect(bind).get_table_names())
     for table in Base.metadata.sorted_tables:
+        if table.name in existing:
+            continue
         _create_object(table, bind)
         for index in table.indexes:
             _create_object(index, bind)
