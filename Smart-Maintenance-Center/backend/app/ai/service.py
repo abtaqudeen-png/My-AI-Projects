@@ -500,6 +500,7 @@ class CloudflareAiAssistant:
                 {"role": "user", "content": message},
             ]
         )
+        draft = self._complete_from_customer_words(draft, history, message)
         reply_text = self._render_reply(draft)
         saved_id = self._save_exchange(
             db, customer, conversation, ticket, message, reply_text
@@ -528,6 +529,36 @@ class CloudflareAiAssistant:
             "reply": reply_text,
             "draft": draft_payload,
         }
+
+    @staticmethod
+    def _complete_from_customer_words(draft, history, message):
+        """Fallback when the model replies in prose only.
+
+        Live GLM replies often carry no structured description, which
+        left the customer chatting with no draft and no way forward.
+        When the customer's own words clearly describe a known fault
+        (rules analysis), build the draft from those words verbatim;
+        the customer still reviews and confirms, and rules still
+        classify. An unclear fault stays a clarification, no draft.
+        """
+        customer_words = " ".join(
+            [h["content"] for h in history if h["role"] == "user"]
+            + [message]
+        ).strip()
+        analysis = analyze_description(customer_words)
+        if analysis.is_emergency or analysis.maintenance_type == "أخرى":
+            return draft
+        updates = {}
+        if not (draft.description and draft.description.strip()):
+            updates["description"] = customer_words[:2000]
+        if not draft.fault_location and analysis.fault_location:
+            updates["fault_location"] = analysis.fault_location
+        if not draft.started_since and analysis.started_since:
+            updates["started_since"] = analysis.started_since
+        location = updates.get("fault_location") or draft.fault_location
+        if location:
+            updates["missing_information"] = []
+        return draft.model_copy(update=updates) if updates else draft
 
     @staticmethod
     def _is_complete(draft: TicketDraft) -> bool:

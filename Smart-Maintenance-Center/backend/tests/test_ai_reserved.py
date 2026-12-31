@@ -452,3 +452,37 @@ def test_ready_flag_without_description_never_promises_a_button(
     assert response.json()["draft"] is None
     assert "زر" not in response.json()["reply"]
     assert "اضغط" not in response.json()["reply"]
+
+
+def test_prose_only_reply_still_yields_complete_draft(
+    client, db_session, monkeypatch
+):
+    """Live regression: GLM answered in prose with no structured
+    description, leaving the customer chatting with no draft and no
+    way to create a ticket. The draft must be built from the
+    customer's own clear words so auto-transfer can happen."""
+    _configure_cloudflare(monkeypatch)
+
+    def fake_transport(url, headers, payload, timeout):
+        return _draft_body(
+            reply="سجلت شكوى من تسرب ماء تحت مغسلة المطبخ منذ ساعتين.",
+            description=None,
+            fault_location=None,
+            ready_for_review=False,
+            missing_information=["مكان العطل"],
+        )
+
+    _install_fake_provider(monkeypatch, fake_transport)
+    make_customer(db_session, "cust1")
+    headers = login(client, "cust1", "customer")
+    response = client.post(
+        "/api/ai/chat",
+        json={"message": "يوجد تسرب ماء تحت مغسلة المطبخ منذ ساعتين"},
+        headers=headers,
+    )
+    assert response.status_code == 200, response.text
+    draft = response.json()["draft"]
+    assert draft is not None
+    assert "تسرب ماء" in draft["description"]
+    assert draft["ready_for_review"] is True
+    assert "اكتملت المعلومات" in response.json()["reply"]
