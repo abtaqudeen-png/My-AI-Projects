@@ -56,7 +56,7 @@ export function AdminAuditLogPage() {
     <>
       <PageHead
         title="سجل التدقيق"
-        subtitle="من غيّر ماذا ومتى: تعديلات التصنيف، الإسناد والإلغاء، الإجراءات الجماعية، تصعيد SLA، وعمليات المستخدمين. لا تُسجَّل كلمات المرور أبدًا."
+        
         actions={
           <button type="button" className="btn btn-ghost" onClick={() => void load()}>
             <RefreshCw size={16} /> تحديث

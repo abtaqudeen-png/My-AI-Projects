@@ -62,7 +62,7 @@ export function AdminAssignmentsPage() {
     <>
       <PageHead
         title="سجل الإسنادات"
-        subtitle="كل محاولات إسناد البلاغات إلى الفنيين، بما فيها الرفض والاعتذار وأسبابهما."
+        
         actions={
           <button type="button" className="btn btn-ghost" onClick={() => void load()}>
             <RefreshCw size={16} /> تحديث

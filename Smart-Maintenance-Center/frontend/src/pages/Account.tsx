@@ -156,7 +156,7 @@ export function AccountPage() {
     <>
       <PageHead
         title="حسابي"
-        subtitle="بياناتك الشخصية وكلمة المرور وتفضيلات الإشعارات والدعم."
+        
       />
 
       {loading ? (

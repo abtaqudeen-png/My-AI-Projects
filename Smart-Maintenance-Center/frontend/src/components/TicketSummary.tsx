@@ -25,11 +25,7 @@ export function TicketSummary({
 }) {
   return (
     <section className="card form-card" aria-label="ملخص طلب الصيانة">
-      <h2>ملخص طلب الصيانة</h2>
-      <p className="empty-hint">
-        هذا تصنيف النظام لنوع العطل والخطورة والأولوية بناءً على وصفك.
-        راجع الملخص قبل الإرسال.
-      </p>
+      <h2>راجع بلاغك</h2>
 
       {summary.is_emergency ? (
         <div className="error-banner" role="alert">
@@ -104,7 +100,7 @@ export function TicketSummary({
           ) : (
             <SendHorizonal size={17} />
           )}
-          {busy ? (busyLabel ?? 'جارٍ إرسال الطلب…') : 'إرسال طلب الصيانة'}
+          {busy ? (busyLabel ?? 'جارٍ الإرسال…') : 'إرسال البلاغ'}
         </button>
       </div>
     </section>

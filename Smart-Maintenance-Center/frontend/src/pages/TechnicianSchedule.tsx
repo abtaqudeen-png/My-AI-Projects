@@ -69,7 +69,7 @@ export function TechnicianSchedulePage() {
     <>
       <PageHead
         title="جدولي وتوفري"
-        subtitle="ملفك كما ضبطته الإدارة، وحالة توفرك التي تغيّرها بنفسك، والتزاماتك القادمة مرتبة بموعد الوصول."
+        
         actions={
           <button type="button" className="btn btn-ghost" onClick={() => void load()}>
             <RefreshCw size={16} /> تحديث

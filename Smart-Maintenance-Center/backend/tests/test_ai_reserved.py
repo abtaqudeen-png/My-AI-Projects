@@ -197,17 +197,17 @@ def test_cloudflare_chat_success_isolation_and_no_personal_data(
     )
     assert response.status_code == 200, response.text
     conversation_id = response.json()["conversation_id"]
-    assert "لم يُنشأ أي بلاغ بعد" in response.json()["reply"]
-    # Draft bridge: structured draft is handed to the UI so it can
-    # offer «إنشاء بلاغ من هذه المسودة» prefilled for review. It
-    # carries no type/severity/priority decision.
+    assert "اكتملت المعلومات، راجع بلاغك وأرسله" in response.json()["reply"]
+    # Auto-transfer: structured draft is handed to the UI so it can
+    # move straight to the prefilled review page. It carries no
+    # type/severity/priority decision.
     assert response.json()["draft"] == {
         "description": "تسرب مياه أسفل المغسلة",
         "fault_location": "الحمام",
         "started_since": None,
         "ready_for_review": True,
     }
-    assert "إنشاء بلاغ من هذه المسودة" in response.json()["reply"]
+    assert "زر" not in response.json()["reply"]
 
     # Exactly one provider call, to the configured model, with only
     # system + customer words: no name/building/apartment anywhere.
@@ -417,7 +417,38 @@ def test_glm_choices_envelope_and_null_fields_are_parsed(
         headers=headers,
     )
     assert response.status_code == 200, response.text
-    assert "تسرب ماء تحت مغسلة المطبخ" in response.json()["reply"]
+    assert response.json()["draft"]["description"] == "تسرب ماء تحت مغسلة المطبخ"
+    assert response.json()["draft"]["ready_for_review"] is True
     # Forced tool choice and enough output budget for a reasoning model.
     assert payloads[0]["tool_choice"]["function"]["name"] == "submit_ticket_draft"
     assert payloads[0]["max_tokens"] >= 1000
+
+
+def test_ready_flag_without_description_never_promises_a_button(
+    client, db_session, monkeypatch
+):
+    """Regression: model says ready + press the create button, but
+    returns no description, so no draft/button exists in the UI.
+    The reply must not mention a button and readiness stays false."""
+    _configure_cloudflare(monkeypatch)
+
+    def fake_transport(url, headers, payload, timeout):
+        return _draft_body(
+            reply="تمام، اضغط زر إنشاء البلاغ الآن.",
+            description=None,
+            ready_for_review=True,
+            missing_information=["مكان العطل"],
+        )
+
+    _install_fake_provider(monkeypatch, fake_transport)
+    make_customer(db_session, "cust1")
+    headers = login(client, "cust1", "customer")
+    response = client.post(
+        "/api/ai/chat",
+        json={"message": "عندي مشكلة"},
+        headers=headers,
+    )
+    assert response.status_code == 200, response.text
+    assert response.json()["draft"] is None
+    assert "زر" not in response.json()["reply"]
+    assert "اضغط" not in response.json()["reply"]

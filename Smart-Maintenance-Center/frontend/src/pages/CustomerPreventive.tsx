@@ -126,7 +126,7 @@ export function CustomerPreventivePage() {
     <>
       <PageHead
         title="زياراتي الدورية"
-        subtitle="زيارات الصيانة الدورية المجدولة لوحدتك: أكّد حضورك أو اطلب موعدًا آخر أو أضف الزيارة إلى تقويمك."
+        
       />
 
       {loading ? (

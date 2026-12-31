@@ -1621,16 +1621,20 @@ a.assistant-card:hover {
   color: var(--muted);
 }
 
-.chat-draft-action {
+.chat-draft-bar {
+  position: sticky;
+  bottom: 0;
   display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 10px;
-  margin-top: 10px;
+  margin-top: 14px;
+  padding: 10px 0 2px;
+  background: var(--card, #fff);
 }
 
-.chat-draft-action .btn {
-  min-height: 44px;
+.chat-draft-bar .btn {
+  flex: 1;
+  justify-content: center;
+  min-height: 48px;
+  font-size: 1rem;
 }
 
 .chat-form {

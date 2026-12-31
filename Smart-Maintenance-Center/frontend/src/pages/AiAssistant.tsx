@@ -5,7 +5,7 @@ import {
   useState,
   type FormEvent,
 } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import {
   Bot,
   ClipboardPlus,
@@ -17,7 +17,6 @@ import { PageHead } from '../components/Layout';
 import {
   CreationExtras,
   CreationStatus,
-  IntakeChoice,
   useTicketCreation,
 } from '../components/TicketCreation';
 import { TicketSummary } from '../components/TicketSummary';
@@ -59,6 +58,7 @@ function draftDescription(draft: AiTicketDraft): string {
  */
 export function AiAssistantPage() {
   const toast = useToast();
+  const navigate = useNavigate();
   const creation = useTicketCreation();
   const [status, setStatus] = useState<AiStatus | null>(null);
   const [loadingStatus, setLoadingStatus] = useState(true);
@@ -74,6 +74,8 @@ export function AiAssistantPage() {
   const [handoffMessage, setHandoffMessage] = useState('');
   const [handoffBusy, setHandoffBusy] = useState(false);
   const [handoffResult, setHandoffResult] = useState('');
+  const [showHandoff, setShowHandoff] = useState(false);
+  const [latestDraft, setLatestDraft] = useState<AiTicketDraft | null>(null);
   const [conversationId, setConversationId] = useState<number | undefined>();
 
   const nextIdRef = useRef(1);
@@ -117,6 +119,24 @@ export function AiAssistantPage() {
       if (status?.enabled === true) {
         const response = await api.aiChat(text, conversationId);
         setConversationId(response.conversation_id);
+        if (response.draft?.description) {
+          setLatestDraft(response.draft);
+        }
+        // Complete information: go straight to the prefilled ticket
+        // page for review and sending. No button to hunt for.
+        if (response.draft?.description && response.draft.ready_for_review) {
+          const description = draftDescription(response.draft);
+          try {
+            sessionStorage.setItem('ai-ticket-draft', description);
+          } catch {
+            // Navigation state alone still carries it.
+          }
+          toast('success', 'اكتملت المعلومات، راجع بلاغك وأرسله.');
+          navigate('/customer/tickets/new', {
+            state: { draftDescription: description, fromAssistant: true },
+          });
+          return;
+        }
         setMessages((current) => [
           ...current,
           {
@@ -168,6 +188,7 @@ export function AiAssistantPage() {
     setSummary(null);
     setReady(false);
     setConversationId(undefined);
+    setLatestDraft(null);
     setDraft('');
     setChatError('');
   };
@@ -176,10 +197,12 @@ export function AiAssistantPage() {
     <>
       <PageHead
         title="المساعد الذكي"
-        subtitle="اشرح المشكلة بكلماتك، وستجمع المحادثة الموجهة المعلومات اللازمة وتعرض ملخصًا قبل الإرسال."
+        actions={
+          <Link to="/customer/tickets/new" className="btn btn-ghost">
+            بلاغ مباشر
+          </Link>
+        }
       />
-
-      <IntakeChoice active="guided" />
 
       {loadingStatus ? (
         <Spinner label="جارٍ التحقق من حالة المساعد الذكي…" />
@@ -187,22 +210,10 @@ export function AiAssistantPage() {
         <ErrorBanner message={statusError} onRetry={() => void loadStatus()} />
       ) : (
         <>
-          {status?.enabled !== true ? (
-            <div className="notice-banner" role="status">
-              هذه محادثة موجهة تساعدك على شرح المشكلة خطوة بخطوة، ثم يعرض
-              النظام ملخصًا بتصنيفه لنوع العطل والخطورة والأولوية لمراجعته
-              قبل الإرسال. لن يُرسل أي بلاغ قبل تأكيدك.
-            </div>
-          ) : (
-            <div className="notice-banner" role="status">
-              المساعد الذكي مفعّل لفهم وصفك واستخلاص مسودة فقط؛ لا ينشئ
-              بلاغًا ولا يقرر نوع العطل أو الخطورة أو الأولوية، فقواعد
-              النظام تحسمها. حين تظهر مسودة، اضغط «إنشاء بلاغ من هذه
-              المسودة» أسفل الرد لتنتقل بها معبّأة إلى المراجعة، ثم راجع
-              الملخص وأكّد الإرسال. تُرسل رسائلك في هذه المحادثة إلى مزود
-              النموذج دون اسمك أو هاتفك أو عنوانك، فلا تكتبها في رسائلك.
-            </div>
-          )}
+          <p className="muted-note">
+            اشرح المشكلة، وعند اكتمال المعلومات ننقلك لمراجعة البلاغ
+            وإرساله. لا تكتب اسمك أو هاتفك هنا.
+          </p>
 
           <section className="card chat-card" aria-label="محادثة إنشاء طلب صيانة">
             <div className="chat-messages" aria-live="polite">
@@ -213,8 +224,7 @@ export function AiAssistantPage() {
                   </span>
                   <p className="empty-title">اشرح المشكلة بكلماتك</p>
                   <p className="empty-hint">
-                    مثال: «يوجد تسرب ماء من سقف الحمام منذ الصباح». لن نسألك
-                    عن رقم المبنى أو الشقة أو نوع العطل.
+                    مثال: «تسرب ماء من سقف الحمام منذ الصباح».
                   </p>
                 </div>
               ) : (
@@ -225,35 +235,6 @@ export function AiAssistantPage() {
                         {message.text}
                       </div>
                     </div>
-                    {message.role === 'assistant' &&
-                    message.draft?.description ? (
-                      <div className="chat-draft-action">
-                        <Link
-                          to="/customer/tickets/new"
-                          state={{
-                            draftDescription: draftDescription(message.draft),
-                          }}
-                          className="btn btn-primary"
-                          onClick={() => {
-                            try {
-                              sessionStorage.setItem(
-                                'ai-ticket-draft',
-                                draftDescription(message.draft!),
-                              );
-                            } catch {
-                              // Navigation state alone still carries it.
-                            }
-                          }}
-                        >
-                          <ClipboardPlus size={17} />
-                          إنشاء بلاغ من هذه المسودة
-                        </Link>
-                        <span className="empty-hint">
-                          ستنتقل بالوصف معبّأً لمراجعته وتحريره، ولن يُرسل
-                          البلاغ قبل تأكيدك.
-                        </span>
-                      </div>
-                    ) : null}
                   </div>
                 ))
               )}
@@ -271,6 +252,29 @@ export function AiAssistantPage() {
             {chatError ? (
               <div className="error-banner" role="alert">
                 {chatError}
+              </div>
+            ) : null}
+
+            {latestDraft?.description ? (
+              <div className="chat-draft-bar">
+                <Link
+                  to="/customer/tickets/new"
+                  state={{ draftDescription: draftDescription(latestDraft) }}
+                  className="btn btn-primary"
+                  onClick={() => {
+                    try {
+                      sessionStorage.setItem(
+                        'ai-ticket-draft',
+                        draftDescription(latestDraft),
+                      );
+                    } catch {
+                      // Navigation state alone still carries it.
+                    }
+                  }}
+                >
+                  <ClipboardPlus size={17} />
+                  إنشاء البلاغ الآن
+                </Link>
               </div>
             ) : null}
 
@@ -331,51 +335,49 @@ export function AiAssistantPage() {
             </>
           ) : null}
 
-          <section className="card form-card" aria-label="التحدث مع موظف">
-            <h2 className="section-title">
-              <Headset size={19} /> التحدث مع موظف
-            </h2>
-            <p className="muted-note">
-              إن لم تساعدك المحادثة، اطلب أن يتواصل معك موظف من الإدارة.
-              هذا الطلب يُسجَّل لدى الإدارة للمتابعة، وليس محادثة مباشرة
-              فورية.
-            </p>
-            <label className="field">
-              <span>رسالة للموظف (اختياري)</span>
-              <textarea
-                rows={3}
-                value={handoffMessage}
-                maxLength={2000}
-                disabled={handoffBusy}
-                placeholder="اكتب باختصار ما تحتاج مساعدة فيه…"
-                onChange={(event) => setHandoffMessage(event.target.value)}
-              />
-            </label>
-            {handoffResult ? (
-              <div className="notice-banner" role="status">
-                {handoffResult}
+          {showHandoff ? (
+            <section className="card form-card" aria-label="التحدث مع موظف">
+              <label className="field">
+                <span>رسالة للموظف (اختياري)</span>
+                <textarea
+                  rows={2}
+                  value={handoffMessage}
+                  maxLength={2000}
+                  disabled={handoffBusy}
+                  placeholder="ما تحتاج مساعدة فيه…"
+                  onChange={(event) => setHandoffMessage(event.target.value)}
+                />
+              </label>
+              {handoffResult ? (
+                <div className="notice-banner" role="status">
+                  {handoffResult}
+                </div>
+              ) : null}
+              <div className="form-actions">
+                <button
+                  type="button"
+                  className="btn btn-secondary"
+                  disabled={handoffBusy}
+                  onClick={() => void requestHandoff()}
+                >
+                  {handoffBusy ? (
+                    <Loader2 className="spin" size={17} />
+                  ) : (
+                    <Headset size={17} />
+                  )}
+                  إرسال الطلب للإدارة
+                </button>
               </div>
-            ) : null}
-            <p className="muted-note">
-              ملاحظة خصوصية: محادثتك هنا محفوظة في حسابك، وطلب التحدث مع
-              موظف ورسالتك يطلع عليهما فريق الإدارة لمتابعتك.
-            </p>
-            <div className="form-actions">
-              <button
-                type="button"
-                className="btn btn-secondary"
-                disabled={handoffBusy}
-                onClick={() => void requestHandoff()}
-              >
-                {handoffBusy ? (
-                  <Loader2 className="spin" size={17} />
-                ) : (
-                  <Headset size={17} />
-                )}
-                التحدث مع موظف
-              </button>
-            </div>
-          </section>
+            </section>
+          ) : (
+            <button
+              type="button"
+              className="btn btn-ghost"
+              onClick={() => setShowHandoff(true)}
+            >
+              <Headset size={16} /> التحدث مع موظف
+            </button>
+          )}
         </>
       )}
     </>

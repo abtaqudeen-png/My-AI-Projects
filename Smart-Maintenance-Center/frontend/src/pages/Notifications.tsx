@@ -89,7 +89,7 @@ export function NotificationsPage() {
     <>
       <PageHead
         title="الإشعارات"
-        subtitle="تنبيهات البلاغات والإسنادات وتغيّر الحالات."
+        
         actions={
           <>
             <button type="button" className="btn btn-ghost" onClick={() => void load()}>

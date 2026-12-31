@@ -40,7 +40,7 @@ export function AdminBuildingsPage() {
     <>
       <PageHead
         title="لوحة المباني والوحدات"
-        subtitle="كل مبنى ووحداته: البلاغات المفتوحة والحرجة والمتأخرة والمكتملة، وسكان الوحدة، وآخر بلاغ. اضغط الوحدة لعرض بلاغاتها مفلترة."
+        
         actions={
           <button type="button" className="btn btn-ghost" onClick={() => void load()}>
             <RefreshCw size={16} /> تحديث

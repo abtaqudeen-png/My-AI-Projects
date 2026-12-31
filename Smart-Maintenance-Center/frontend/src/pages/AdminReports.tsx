@@ -158,7 +158,6 @@ export function AdminReportsPage() {
     <>
       <PageHead
         title="تقارير الأداء وزمن الإصلاح"
-        subtitle="زمن الاستجابة من الإنشاء أو إعادة الفتح حتى القبول أو إسناد الإدارة، وزمن الإصلاح من الإنشاء حتى الإنهاء، وزمن العمل من البدء حتى الإنهاء. تجاوز SLA يعني الإنهاء بعد مهلة الإصلاح أو بقاء البلاغ مفتوحًا بعدها."
         actions={
           <>
             <button type="button" className="btn btn-ghost" onClick={() => void load()}>

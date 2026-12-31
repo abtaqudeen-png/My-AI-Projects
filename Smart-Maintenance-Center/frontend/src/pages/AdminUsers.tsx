@@ -309,7 +309,7 @@ export function AdminUsersPage() {
     <>
       <PageHead
         title="إدارة المستخدمين"
-        subtitle="إنشاء حسابات العملاء والفنيين والمديرين، وتفعيلها أو تعطيلها، وإعادة تعيين كلمات المرور."
+        
         actions={
           <>
             <button type="button" className="btn btn-ghost" onClick={() => void load()}>

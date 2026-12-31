@@ -1,11 +1,10 @@
-import { useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { ArrowRight, Loader2, SearchCheck } from 'lucide-react';
+import { Loader2, SearchCheck } from 'lucide-react';
 import { PageHead } from '../components/Layout';
 import {
   CreationExtras,
   CreationStatus,
-  IntakeChoice,
   useTicketCreation,
 } from '../components/TicketCreation';
 import { TicketSummary } from '../components/TicketSummary';
@@ -77,6 +76,22 @@ export function NewTicketPage() {
     }
   };
 
+  // Arriving from the assistant with complete information: analyze
+  // at once so the customer only reviews and presses send.
+  const autoAnalyzedRef = useRef(false);
+  useEffect(() => {
+    if (!fromDraft || autoAnalyzedRef.current) return;
+    if (description.trim().length < 5) return;
+    autoAnalyzedRef.current = true;
+    setAnalyzing(true);
+    api
+      .analyzeTicket(description.trim())
+      .then(setSummary)
+      .catch((err) => setError(errorMessage(err)))
+      .finally(() => setAnalyzing(false));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [fromDraft]);
+
   const busyLabel =
     creation.phase === 'checking'
       ? 'جارٍ التحقق من بلاغات مشابهة…'
@@ -87,16 +102,16 @@ export function NewTicketPage() {
   return (
     <>
       <PageHead
-        title="إنشاء طلب صيانة جديد"
-        subtitle="اكتب وصف المشكلة فقط؛ يحدد النظام نوع العطل والخطورة والأولوية، ويأخذ رقم المبنى والشقة من حسابك."
+        title="بلاغ جديد"
         actions={
-          <Link to="/customer/tickets" className="btn btn-ghost">
-            <ArrowRight size={16} /> العودة إلى بلاغاتي
+          <Link to="/customer/assistant" className="btn btn-ghost">
+            المساعد الذكي
           </Link>
         }
       />
-
-      <IntakeChoice active="direct" />
+      {fromDraft && !summary ? (
+        <p className="muted-note">اكتملت المعلومات، راجع بلاغك وأرسله.</p>
+      ) : null}
 
       {summary ? (
         <>
@@ -127,13 +142,6 @@ export function NewTicketPage() {
         </>
       ) : (
         <form className="card form-card" onSubmit={analyze} noValidate>
-          {fromDraft ? (
-            <div className="notice-banner" role="status">
-              هذا الوصف من مسودة المساعد الذكي؛ راجعه وحرّره إن شئت، ثم
-              اضغط «تحليل ومراجعة الطلب» لعرض الملخص قبل التأكيد. لن
-              يُرسل أي بلاغ قبل تأكيدك.
-            </div>
-          ) : null}
           <label className="field">
             <span>وصف المشكلة *</span>
             <textarea
@@ -146,11 +154,6 @@ export function NewTicketPage() {
               autoFocus
             />
           </label>
-          <p className="empty-hint">
-            لا حاجة لاختيار نوع العطل أو الخطورة أو الأولوية، ولا لإدخال رقم
-            المبنى أو الشقة؛ كلها تُستخرج تلقائيًا وتراجعها في الملخص قبل
-            الإرسال. وفي الملخص يمكنك إضافة صور وموعد زيارة مفضل.
-          </p>
 
           {error ? (
             <div className="error-banner" role="alert">
@@ -172,7 +175,7 @@ export function NewTicketPage() {
               ) : (
                 <SearchCheck size={17} />
               )}
-              {analyzing ? 'جارٍ تحليل الوصف…' : 'تحليل ومراجعة الطلب'}
+              {analyzing ? 'جارٍ التجهيز…' : 'مراجعة وإرسال'}
             </button>
           </div>
         </form>

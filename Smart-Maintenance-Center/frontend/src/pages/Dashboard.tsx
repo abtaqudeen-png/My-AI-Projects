@@ -11,13 +11,10 @@ import {
   Clock3,
   PlusCircle,
   RefreshCw,
-  ShieldCheck,
   Siren,
   Star,
   UserRound,
-  Users,
   Wrench,
-  XCircle,
 } from 'lucide-react';
 import { PageHead } from '../components/Layout';
 import { TicketCard } from '../components/TicketCard';
@@ -25,15 +22,10 @@ import { EmptyState, ErrorBanner, SkeletonCards } from '../components/ui';
 import { api, errorMessage } from '../lib/api';
 import { homePathForRole, useAuth } from '../lib/auth';
 import {
-  assignmentStatusLabels,
   dueStateLabels,
   frequencyLabels,
-  assignmentStatuses,
-  formatClock,
   formatDateTime,
   notificationTypeLabels,
-  ticketStatusLabels,
-  ticketStatuses,
 } from '../lib/labels';
 import type {
   AdminAlerts,
@@ -88,7 +80,6 @@ export function DashboardPage() {
   const [notifications, setNotifications] = useState<AppNotification[]>([]);
   const [upcoming, setUpcoming] = useState<PreventivePlan[]>([]);
   const [visits, setVisits] = useState<CustomerPreventiveVisit[]>([]);
-  const [lastUpdated, setLastUpdated] = useState<Date | null>(null);
   const [preventiveDue, setPreventiveDue] = useState<number | null>(null);
   const [mlQueue, setMlQueue] = useState<number | null>(null);
   const [loading, setLoading] = useState(true);
@@ -140,7 +131,6 @@ export function DashboardPage() {
       setAlerts(alertsData);
       setUpcoming(upcomingData);
       setVisits(visitsData);
-      setLastUpdated(new Date());
       setPreventiveDue(
         preventiveData
           ? preventiveData.due_count + preventiveData.overdue_count
@@ -174,18 +164,11 @@ export function DashboardPage() {
     ['new', 'assigned', 'accepted', 'in_progress'].includes(ticket.status),
   );
 
-  const greeting =
-    user.role === 'admin'
-      ? 'نظرة شاملة على بلاغات الصيانة والمستخدمين والفنيين.'
-      : user.role === 'technician'
-        ? 'بلاغاتك المسندة وما يحتاج إلى ردّك أو تنفيذك الآن.'
-        : 'تابع بلاغات الصيانة الخاصة بك وأنشئ بلاغًا جديدًا عند الحاجة.';
 
   return (
     <>
       <PageHead
         title={`مرحبًا، ${user.full_name}`}
-        subtitle={greeting}
         actions={
           <>
             <button type="button" className="btn btn-ghost" onClick={() => void load()}>
@@ -200,9 +183,6 @@ export function DashboardPage() {
         }
       />
 
-      {user.role === 'customer' && lastUpdated ? (
-        <p className="last-updated">آخر تحديث {formatClock(lastUpdated)}</p>
-      ) : null}
 
       {loading ? (
         <SkeletonCards />
@@ -212,9 +192,7 @@ export function DashboardPage() {
         <>
           {user.role === 'customer' ? (
             <div className="stats-grid">
-              <StatCard icon={<ClipboardList size={22} />} label="كل بلاغاتي" value={tickets.length} to={`${home}/tickets`} />
-              <StatCard icon={<Clock3 size={22} />} label="بلاغات جارية" value={active.length} tone="tone-amber" />
-              <StatCard icon={<Wrench size={22} />} label="قيد التنفيذ" value={countByStatus(tickets, 'in_progress')} tone="tone-blue" />
+              <StatCard icon={<Clock3 size={22} />} label="بلاغات جارية" value={active.length} tone="tone-amber" to={`${home}/tickets`} />
               <StatCard icon={<CheckCircle2 size={22} />} label="مكتملة" value={countByStatus(tickets, 'completed')} tone="tone-green" />
             </div>
           ) : null}
@@ -226,11 +204,7 @@ export function DashboardPage() {
               </span>
               <span className="assistant-card-text">
                 <strong>المساعد الذكي</strong>
-                <small>
-                  أنشئ بلاغك بالمحادثة الموجهة خطوة بخطوة، وراجع ملخص
-                  تصنيف النظام قبل الإرسال. أو استخدم «بلاغ جديد» للإرسال
-                  المباشر.
-                </small>
+                <small>اشرح المشكلة ونجهّز بلاغك للإرسال.</small>
               </span>
               <ChevronLeft size={20} className="assistant-card-arrow" />
             </Link>
@@ -245,8 +219,8 @@ export function DashboardPage() {
                 <strong>زياراتي الدورية</strong>
                 <small>
                   {visits.length === 0
-                    ? 'لا زيارات دورية مجدولة لوحدتك حاليًا. اضغط للاطلاع.'
-                    : `لديك ${visits.length} زيارة دورية؛ القادمة: ${formatDateTime(visits[0].next_due_at)}. أكّد حضورك أو اطلب تغيير الموعد.`}
+                    ? 'لا زيارات مجدولة حاليًا.'
+                    : `القادمة: ${formatDateTime(visits[0].next_due_at)}`}
                 </small>
               </span>
               <ChevronLeft size={20} className="assistant-card-arrow" />
@@ -269,10 +243,6 @@ export function DashboardPage() {
                 <StatCard icon={<Clock3 size={22} />} label="بانتظار الإسناد" value={stats.waiting_assignment} tone="tone-amber" />
                 <StatCard icon={<Wrench size={22} />} label="بلاغات مفتوحة" value={stats.open_tickets} tone="tone-blue" />
                 <StatCard icon={<CheckCircle2 size={22} />} label="مكتملة" value={stats.completed_tickets} tone="tone-green" />
-                <StatCard icon={<XCircle size={22} />} label="ملغاة" value={stats.cancelled_tickets} tone="tone-red" />
-                <StatCard icon={<Users size={22} />} label="كل المستخدمين" value={stats.total_users} tone="tone-violet" to={`${home}/users`} />
-                <StatCard icon={<UserRound size={22} />} label="العملاء" value={stats.customers} />
-                <StatCard icon={<ShieldCheck size={22} />} label="الفنيون النشطون" value={stats.active_technicians} tone="tone-green" />
                 <StatCard
                   icon={<Star size={22} />}
                   label={`متوسط تقييم العملاء (${stats.ratings_count} تقييم)`}
@@ -356,49 +326,6 @@ export function DashboardPage() {
 
               <div className="two-columns">
                 <section className="card">
-                  <h2 className="section-title">البلاغات حسب الحالة</h2>
-                  <ul className="bar-list">
-                    {ticketStatuses.map((status) => {
-                      const value = stats.tickets_by_status[status] ?? 0;
-                      const pct =
-                        stats.total_tickets > 0
-                          ? Math.round((value / stats.total_tickets) * 100)
-                          : 0;
-                      return (
-                        <li key={status}>
-                          <span>{ticketStatusLabels[status]}</span>
-                          <span className="bar-track" aria-hidden="true">
-                            <span className={`bar-fill status-bg-${status}`} style={{ width: `${pct}%` }} />
-                          </span>
-                          <strong>{value}</strong>
-                        </li>
-                      );
-                    })}
-                  </ul>
-                  <h2 className="section-title section-title-spaced">
-                    الإسنادات حسب الحالة (المجموع {stats.total_assignments})
-                  </h2>
-                  <ul className="bar-list">
-                    {assignmentStatuses.map((status) => {
-                      const value = stats.assignments_by_status[status] ?? 0;
-                      const pct =
-                        stats.total_assignments > 0
-                          ? Math.round((value / stats.total_assignments) * 100)
-                          : 0;
-                      return (
-                        <li key={status}>
-                          <span>{assignmentStatusLabels[status]}</span>
-                          <span className="bar-track" aria-hidden="true">
-                            <span className="bar-fill bar-fill-teal" style={{ width: `${pct}%` }} />
-                          </span>
-                          <strong>{value}</strong>
-                        </li>
-                      );
-                    })}
-                  </ul>
-                </section>
-
-                <section className="card">
                   <h2 className="section-title">أعباء الفنيين</h2>
                   {stats.technician_workloads.length === 0 ? (
                     <EmptyState title="لا يوجد فنيون بعد" hint="أنشئ حسابات فنيين من إدارة المستخدمين." />
@@ -439,10 +366,6 @@ export function DashboardPage() {
                       </table>
                     </div>
                   )}
-                  <p className="muted-note">
-                    المديرون: {stats.admins} · الفنيون: {stats.technicians} ·
-                    المستخدمون النشطون: {stats.active_users} من {stats.total_users}
-                  </p>
                 </section>
               </div>
             </>
