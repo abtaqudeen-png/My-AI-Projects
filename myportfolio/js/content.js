@@ -56,7 +56,7 @@ window.SITE = {
     availability: "متاح لمشاريع جديدة، أعمل عن بُعد",
     stats: [
       { value: "+3", label: "سنوات خبرة مهنية" },
-      { value: "6", label: "مشاريع معروضة" },
+      { value: "7", label: "مشاريع معروضة" },
       { value: "AR / EN", label: "منصات ثنائية اللغة" }
     ],
     dailyTools: {
@@ -175,6 +175,14 @@ window.SITE = {
           tags: ["Python", "Telegram", "AI", "API"],
           image: "assets/projects/ai-customer-service.svg",
           link: "https://github.com/abtaqudeen-png/My-AI-Projects/tree/main/AI-Customer-Service-Agent"
+        },
+        {
+          title: "موقع وحيد الزيلعي للسباكة",
+          desc: "موقع عربي RTL لمقاولات السباكة والصرف الصناعي للمصانع والمنشآت، يعرض 14 مشروعًا منفذًا بشعارات جهاتها، لكل مشروع صفحة مستقلة، مع تواصل مباشر عبر الاتصال وواتساب.",
+          meta: { sector: "المقاولات الصناعية", type: "موقع تعريفي بمشاريع منفذة", value: "عرض الأعمال السابقة والوصول السريع لطلب عرض سعر" },
+          tags: ["HTML", "CSS", "JavaScript", "RTL", "Vercel"],
+          image: "assets/projects/waheed-al-zailai.png",
+          link: "https://waheed-al-zailai.vercel.app"
         }
       ]
     },
@@ -265,7 +273,7 @@ window.SITE = {
     availability: "Available for new projects, working remotely",
     stats: [
       { value: "+3", label: "Years of professional experience" },
-      { value: "6", label: "Featured projects" },
+      { value: "7", label: "Featured projects" },
       { value: "AR / EN", label: "Bilingual platforms" }
     ],
     dailyTools: {
@@ -384,6 +392,14 @@ window.SITE = {
           tags: ["Python", "Telegram", "AI", "API"],
           image: "assets/projects/ai-customer-service.svg",
           link: "https://github.com/abtaqudeen-png/My-AI-Projects/tree/main/AI-Customer-Service-Agent"
+        },
+        {
+          title: "Waheed Al-Zailai Plumbing Website",
+          desc: "An Arabic RTL website for industrial plumbing and drainage contracting for factories and facilities, showcasing 14 completed projects with client logos, each on its own page, with direct call and WhatsApp contact.",
+          meta: { sector: "Industrial contracting", type: "Portfolio website with completed projects", value: "Showcasing past work with fast quote requests" },
+          tags: ["HTML", "CSS", "JavaScript", "RTL", "Vercel"],
+          image: "assets/projects/waheed-al-zailai.png",
+          link: "https://waheed-al-zailai.vercel.app"
         }
       ]
     },
